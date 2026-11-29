@@ -128,7 +128,7 @@ export function resolveGlobalPermissions(
   role: string | undefined,
   permissions: string[] = []
 ): GlobalPermissions {
-  const isAdmin = role === "admin" || role === "super_admin";
+  const isAdmin = role === "admin" || role === "super_admin" || role === "erp_admin";
   const isManager = isAdmin || role === "manager" || role === "branch_manager";
   const hasPerm = (p: string) => permissions.includes(p);
 

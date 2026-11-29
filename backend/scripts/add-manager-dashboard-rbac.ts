@@ -5,7 +5,7 @@
 // Why this exists: a fresh `prisma/seed.ts` only creates a base catalog of 37
 // permission codes, but the routes require more (e.g. admin.user.view), and the
 // seeded `branch_manager` role was missing `sales.order.view_all`. Only the
-// `admin` / `super_admin` roles bypass permission checks, so a branch manager
+// `admin` roles bypass permission checks, so a branch manager
 // got 403 on /sales-documents/performance, /admin/users and /admin/warehouses.
 //
 // This does NOT delete or overwrite anything — unlike prisma/seed.ts, it is

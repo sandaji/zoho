@@ -22,6 +22,7 @@ import { formatCurrency } from "@/lib/utils";
 
 import { frontendEnv } from "@/lib/env";
 import { authFetch } from "@/lib/api-client";
+import { hasAdminRole } from "@/lib/role-routing";
 const API_URL = frontendEnv.NEXT_PUBLIC_API_URL;
 
 interface PurchaseOrderDetail {
@@ -330,7 +331,7 @@ export default function PurchaseOrderDetailPage() {
   // Workflow: procurement submits -> Finance acknowledges -> MD / admin approves.
   // These mirror the backend rules (which are the real enforcement).
   const permissions = user?.permissions || [];
-  const isAdminRole = user?.role === "super_admin" || user?.role === "admin";
+  const isAdminRole = hasAdminRole(user);
   const isRequester = po.requestedBy?.id === user?.id;
   // Same KSH amount tiers as the backend
   const approvalLevel =

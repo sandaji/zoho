@@ -207,7 +207,7 @@ async function main() {
     branchId: string;
     assignRole?: boolean;
   }[] = [
-    { email: "admin@swiftpos.com", name: "Ijamy Vincent", role: "super_admin", branchId: mainWarehouse.id },
+    { email: "admin@swiftpos.com", name: "Ijamy Vincent", role: "admin", branchId: mainWarehouse.id },
     { email: "manager@swiftpos.com", name: "SwiftPos Sandaji", role: "branch_manager", branchId: westlandsBranch.id },
     { email: "max@swiftpos.com", name: "maxwell Omenya", role: "store_clerk", branchId: mainWarehouse.id },
     { email: "cashier@swiftpos.co.ke", name: "Alice Mideva", role: "cashier", branchId: westlandsBranch.id },

@@ -273,7 +273,7 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
   },
   {
     id: "system",
-    label: "System Administration",
+    label: "",
     icon: Crown,
     showSubNavigation: true,
     section: "system",
@@ -375,31 +375,39 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
     icon: Settings,
     section: "settings",
     accent: sharedAccent("text-slate-700 dark:text-slate-200", "text-slate-600 dark:text-slate-400", "bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-white", "bg-slate-400 dark:bg-slate-300"),
-    roles: ["admin", "super_admin", "branch_manager", "manager", "accountant", "hr", "warehouse_staff", "driver", "procurement", "user"],
+    roles: ["admin", "super_admin", "erp_admin", "branch_manager", "manager", "accountant", "hr", "warehouse_staff", "driver", "procurement", "user"],
     pages: [{ id: "settings", label: "Settings", href: "/dashboard/settings", icon: Settings }],
   },
 ];
 
 export const ADMIN_NAVIGATION_GROUPS: AdminNavigationGroup[] = [
   { label: "System", pages: [{ id: "overview", label: "Overview", href: "/dashboard/admin?section=overview", icon: LayoutDashboard }] },
-  { label: "Infrastructure", pages: [
-    { id: "branches", label: "Branches", href: "/dashboard/admin?section=branches", icon: Building2 },
-    { id: "warehouses", label: "Warehouses", href: "/dashboard/admin?section=warehouses", icon: Warehouse },
-  ] },
-  { label: "Security & Users", pages: [
-    { id: "users", label: "Users", href: "/dashboard/admin?section=users", icon: Users },
-    { id: "roles", label: "Roles & Permissions", href: "/dashboard/admin?section=roles", icon: Shield },
-  ] },
-  { label: "Business Operations", pages: [
-    { id: "products", label: "Products", href: "/dashboard/admin?section=products", icon: Package },
-    { id: "sales", label: "Sales", href: "/dashboard/admin?section=sales", icon: ShoppingCart },
-    { id: "deliveries", label: "Deliveries", href: "/dashboard/admin?section=deliveries", icon: Truck },
-  ] },
-  { label: "Finance", pages: [
-    { id: "finance", label: "Finance", href: "/dashboard/admin?section=finance", icon: DollarSign },
-    { id: "payroll", label: "Payroll", href: "/dashboard/admin?section=payroll", icon: Wallet },
-    { id: "credit-notes", label: "Credit Notes", href: "/dashboard/admin?section=credit_notes", icon: RefreshCw },
-  ] },
+  {
+    label: "Infrastructure", pages: [
+      { id: "branches", label: "Branches", href: "/dashboard/admin?section=branches", icon: Building2 },
+      { id: "warehouses", label: "Warehouses", href: "/dashboard/admin?section=warehouses", icon: Warehouse },
+    ]
+  },
+  {
+    label: "Security & Users", pages: [
+      { id: "users", label: "Users", href: "/dashboard/admin?section=users", icon: Users },
+      { id: "roles", label: "Roles & Permissions", href: "/dashboard/admin?section=roles", icon: Shield },
+    ]
+  },
+  {
+    label: "Business Operations", pages: [
+      { id: "products", label: "Products", href: "/dashboard/admin?section=products", icon: Package },
+      { id: "sales", label: "Sales", href: "/dashboard/admin?section=sales", icon: ShoppingCart },
+      { id: "deliveries", label: "Deliveries", href: "/dashboard/admin?section=deliveries", icon: Truck },
+    ]
+  },
+  {
+    label: "Finance", pages: [
+      { id: "finance", label: "Finance", href: "/dashboard/admin?section=finance", icon: DollarSign },
+      { id: "payroll", label: "Payroll", href: "/dashboard/admin?section=payroll", icon: Wallet },
+      { id: "credit-notes", label: "Credit Notes", href: "/dashboard/admin?section=credit_notes", icon: RefreshCw },
+    ]
+  },
 ];
 
 export function canAccessNavigationItem(
@@ -407,7 +415,7 @@ export function canAccessNavigationItem(
   role: string,
   hasAnyPermission: (permissions: string[]) => boolean,
 ) {
-  if (role === "admin" || role === "super_admin") return true;
+  if (role === "admin" || role === "super_admin" || role === "erp_admin") return true;
   return (!item.permissions?.length || hasAnyPermission(item.permissions))
     && (!item.roles?.length || item.roles.includes(role));
 }

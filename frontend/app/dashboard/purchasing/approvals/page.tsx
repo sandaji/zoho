@@ -6,6 +6,7 @@ import { PendingApprovalsCard } from "@/components/purchasing/pending-approvals"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertCircle, Lightbulb, ShieldCheck } from "lucide-react";
+import { hasAdminRole } from "@/lib/role-routing";
 
 export default function ApprovalsPage() {
   const { user } = useAuth();
@@ -14,14 +15,15 @@ export default function ApprovalsPage() {
   useEffect(() => {
     if (user) {
       const approvalPermissions = [
-        "system.role.super_admin",
         "purchasing.order.approve_standard",
         "purchasing.order.approve_high",
         "purchasing.order.approve_executive",
       ];
 
       const userPermissions = user.permissions || [];
-      const canApprove = approvalPermissions.some((perm) => userPermissions.includes(perm));
+      const canApprove =
+        hasAdminRole(user) ||
+        approvalPermissions.some((perm) => userPermissions.includes(perm));
 
       setHasPermission(canApprove);
     }
@@ -94,7 +96,7 @@ export default function ApprovalsPage() {
                   EXECUTIVE
                 </span>
                 <p className="mt-2 text-sm font-medium">Over KSH 100,000</p>
-                <p className="mt-1 text-xs text-muted-foreground">Super Admin or CEO</p>
+                <p className="mt-1 text-xs text-muted-foreground">Admin or CEO</p>
               </div>
             </div>
 

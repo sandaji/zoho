@@ -261,18 +261,17 @@ function createPrismaClient(): CustomPrismaClient {
       $allModels: {
         async $allOperations({ model, operation, args, query }) {
           const context = getRequestContext();
-          const isSuperAdmin =
-            context.role === "admin" || context.role === "super_admin";
+          const isAdmin = context.role === "admin";
 
           // ─── 1. BRANCH ISOLATION ──────────────────────────────────────────
-          // Confine branch users to their own branch's rows. Exempt: admin /
-          // super_admin, and anyone holding org.branches.view_all (head office).
+          // Confine branch users to their own branch's rows. Exempt: admin and
+          // anyone holding org.branches.view_all (head office).
           const isolationPath = ISOLATION_CONFIGS[model as string];
           const customIsolation = CUSTOM_ISOLATION[model as string];
           if (
             ISOLATION_ENABLED &&
             context.branchId &&
-            !isSuperAdmin &&
+            !isAdmin &&
             model !== "AuditLog" &&
             (isolationPath || customIsolation) &&
             ISOLATED_OPERATIONS.includes(operation) &&

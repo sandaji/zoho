@@ -16,8 +16,7 @@ export interface Employee {
   | "hr"
   | "accountant"
   | "manager"
-  | "admin"
-  | "super_admin";
+  | "admin";
   branchId?: string;
   branch?: { id: string; name: string; code: string };
   employeeCode?: string | null;

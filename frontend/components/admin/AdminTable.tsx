@@ -137,13 +137,13 @@ export function AdminTable<T extends Record<string, any>>({
 
   if (loading) {
     return (
-      <Card className="rounded-xl border border-emerald-100 bg-white shadow-sm">
+      <Card className="rounded-xl border-border/60 bg-card shadow-sm">
         <CardHeader>
-          <CardTitle className="text-sm text-emerald-900">{title}</CardTitle>
+          <CardTitle className="text-sm text-foreground">{title}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-10 animate-pulse rounded-lg bg-emerald-50" />
+            <div key={i} className="h-10 animate-pulse rounded-lg bg-muted" />
           ))}
         </CardContent>
       </Card>
@@ -151,13 +151,13 @@ export function AdminTable<T extends Record<string, any>>({
   }
 
   return (
-    <Card className="rounded-xl border border-emerald-100 bg-white shadow-sm">
+    <Card className="rounded-xl border-border/60 bg-card shadow-sm">
       <CardHeader>
         <div className="flex items-center justify-between gap-4">
-          <CardTitle className="text-sm font-bold text-emerald-900">{title}</CardTitle>
+          <CardTitle className="text-sm font-bold text-foreground">{title}</CardTitle>
           <div className="flex items-center gap-3">
             <div className="relative w-60">
-              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-emerald-400" />
+              <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
               <Input
                 placeholder="Search…"
                 value={search}
@@ -165,7 +165,7 @@ export function AdminTable<T extends Record<string, any>>({
                   setSearch(e.target.value);
                   table.setPageIndex(0);
                 }}
-                className="h-9 border-emerald-200 pl-8 text-sm focus-visible:ring-emerald-500"
+                className="h-9 border-input bg-background pl-8 text-sm focus-visible:ring-ring"
                 aria-label="Search table"
               />
             </div>
@@ -176,18 +176,18 @@ export function AdminTable<T extends Record<string, any>>({
 
       <CardContent>
         {filteredData.length === 0 ? (
-          <div className="py-12 text-center text-sm text-emerald-400">
+          <div className="py-12 text-center text-sm text-muted-foreground">
             {search ? "No results found" : emptyText}
           </div>
         ) : (
           <>
-            <div className="rounded-lg border border-emerald-100 overflow-hidden">
+            <div className="overflow-hidden rounded-lg border border-border">
               <Table>
                 <TableHeader>
                   {table.getHeaderGroups().map((headerGroup) => (
                     <TableRow
                       key={headerGroup.id}
-                      className="border-emerald-100 bg-emerald-50/70 hover:bg-emerald-50/70"
+                      className="border-border bg-muted/70 hover:bg-muted/70"
                     >
                       {headerGroup.headers.map((header) => {
                         const sorted = header.column.getIsSorted();
@@ -195,7 +195,7 @@ export function AdminTable<T extends Record<string, any>>({
                           <TableHead
                             key={header.id}
                             className={cn(
-                              "text-xs font-semibold uppercase tracking-wide text-emerald-600",
+                              "text-xs font-semibold uppercase tracking-wide text-muted-foreground",
                               header.column.getCanSort() && "cursor-pointer select-none"
                             )}
                             onClick={header.column.getToggleSortingHandler()}
@@ -225,8 +225,8 @@ export function AdminTable<T extends Record<string, any>>({
                     <TableRow
                       key={row.id}
                       className={cn(
-                        "border-emerald-50 transition-colors",
-                        onRowClick ? "cursor-pointer hover:bg-emerald-50/60" : "hover:bg-emerald-50/40"
+                        "border-border/60 transition-colors",
+                        onRowClick ? "cursor-pointer hover:bg-muted/60" : "hover:bg-muted/40"
                       )}
                       onClick={() => onRowClick?.(row.original)}
                     >
@@ -235,7 +235,7 @@ export function AdminTable<T extends Record<string, any>>({
                         return (
                           <TableCell
                             key={cell.id}
-                            className={cn("text-sm text-slate-700", meta?.className)}
+                            className={cn("text-sm text-foreground", meta?.className)}
                           >
                             <table.FlexRender cell={cell} />
                           </TableCell>

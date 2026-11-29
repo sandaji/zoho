@@ -69,7 +69,7 @@ export const authorize = (requiredRoles: string[]) => {
       return;
     }
 
-    // Super admin bypass
+    // Administrator bypass
     if (hasAdminRole(req.user)) {
       next();
       return;
@@ -97,7 +97,7 @@ export const authorize = (requiredRoles: string[]) => {
  */
 export const hasRole = (requiredRoles: string[]) => {
   return (req: Request, res: Response, next: NextFunction): void => {
-    // Super admin bypass
+    // Administrator bypass
     if (req.user && hasAdminRole(req.user)) {
       next();
       return;

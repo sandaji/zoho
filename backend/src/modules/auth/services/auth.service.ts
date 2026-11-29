@@ -19,6 +19,34 @@ import { PermissionService } from "./permission.service";
 // Public self-registration always receives this least-privileged role.
 const DEFAULT_REGISTRATION_ROLE = "cashier";
 
+/**
+ * Deactivated accounts can never sign in or refresh a session.
+ *
+ * hasSystemAccess marks employees who are only records (for example drivers
+ * who appear as names on deliveries) rather than people who use the app. It is
+ * enforced only when ENFORCE_SYSTEM_ACCESS=true, so it can be switched on after
+ * the flag has been set correctly for everyone who should be able to sign in.
+ */
+function assertAccountCanSignIn(user: {
+  isActive: boolean;
+  hasSystemAccess: boolean;
+}): void {
+  if (!user.isActive) {
+    throw new AppError(
+      ErrorCode.FORBIDDEN,
+      403,
+      "This account is deactivated. Please contact your administrator.",
+    );
+  }
+  if (process.env.ENFORCE_SYSTEM_ACCESS === "true" && !user.hasSystemAccess) {
+    throw new AppError(
+      ErrorCode.FORBIDDEN,
+      403,
+      "This account does not have system access. Please contact your administrator.",
+    );
+  }
+}
+
 export class AuthService {
   /**
    * Login user with email and password
@@ -74,6 +102,10 @@ export class AuthService {
         "Invalid email or password",
       );
     }
+
+    // Checked after the password so the message cannot be used to discover
+    // which emails have accounts.
+    assertAccountCanSignIn(user);
 
     // Get user permissions and roles
     const permissions = await PermissionService.getUserPermissions(user.id);
@@ -326,7 +358,7 @@ export class AuthService {
 
     const roles = await PermissionService.getUserRoles(user.id);
     if (user.role && !roles.includes(user.role)) roles.push(user.role);
-    if (!roles.includes("admin") && !roles.includes("super_admin")) {
+    if (!roles.includes("admin")) {
       throw new AppError(
         ErrorCode.FORBIDDEN,
         403,
@@ -422,6 +454,8 @@ export class AuthService {
         "Invalid or expired refresh token",
       );
     }
+
+    assertAccountCanSignIn(user);
 
     // Get permissions for the new token
     const permissions = await PermissionService.getUserPermissions(user.id);

@@ -27,6 +27,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useHasPermission } from "@/hooks/use-permissions";
 import { API_BASE_URL, API_ENDPOINTS } from "@/lib/api-config";
 import { getAuthHeadersWithToken } from "@/lib/api-utils";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -53,8 +54,12 @@ interface ReportTrendPoint {
 
 interface ReportOrder {
   id: string;
+  /** SALES_ORDER = dispatched sales order; INVOICE = POS sale or direct invoice. */
+  source?: "SALES_ORDER" | "INVOICE";
+  /** True when the cost is the product's standard cost rather than a recorded cost. */
+  cogsEstimated?: boolean;
   soNumber: string;
-  customerId: string;
+  customerId: string | null;
   customerName: string;
   totalAmount: number;
   cogs: number;
@@ -62,6 +67,19 @@ interface ReportOrder {
   profitAmount: number;
   profitMargin: number;
   dispatchedAt: string;
+}
+
+interface ReportChannel {
+  channel: "SALES_ORDERS" | "INVOICES";
+  label: string;
+  revenue: number;
+  cogs: number;
+  grossProfit: number;
+  orderCount: number;
+  cogsBasis: "actual" | "estimated" | "mixed";
+  estimatedCount?: number;
+  returnsRevenue?: number;
+  returnsCount?: number;
 }
 
 interface FinancialReport {
@@ -83,7 +101,10 @@ interface FinancialReport {
     grossProfitMargin: number;
     orderCount: number;
   };
+  channels?: ReportChannel[];
+  warnings?: string[];
   trend: ReportTrendPoint[];
+  /** Top orders by gross profit (the field keeps its original name). */
   highMarginOrders: ReportOrder[];
   generatedAt: string;
 }
@@ -147,7 +168,12 @@ function chooseGroupBy(startDate: string, endDate: string): GroupBy {
 }
 
 function csvCell(value: string | number): string {
-  return '"' + String(value).replace(/"/g, '""') + '"';
+  let text = String(value);
+  // Spreadsheet apps run text that starts with = + - @ as a formula, and values
+  // such as customer names are user input. A leading quote keeps them as text.
+  // (Real numbers, including negatives, are not strings and are left alone.)
+  if (typeof value === "string" && /^[=+\-@\t\r]/.test(text)) text = "'" + text;
+  return '"' + text.replace(/"/g, '""') + '"';
 }
 
 function downloadReportCsv(report: FinancialReport) {
@@ -161,6 +187,14 @@ function downloadReportCsv(report: FinancialReport) {
       report.monthlyRevenue.grossProfit,
       report.monthlyRevenue.orderCount,
     ],
+    ...(report.channels ?? []).map((channel) => [
+      "Channel: " + channel.label,
+      report.filters.startDate + " to " + report.filters.endDate,
+      channel.revenue,
+      channel.cogs,
+      channel.grossProfit,
+      channel.orderCount,
+    ]),
     [],
     ["Trend", "Revenue (KES)", "COGS (KES)", "Gross Profit (KES)", "Orders"],
     ...report.trend.map((point) => [
@@ -171,7 +205,7 @@ function downloadReportCsv(report: FinancialReport) {
       point.orderCount,
     ]),
     [],
-    ["Top orders by margin", "Customer", "Revenue (KES)", "COGS (KES)", "Profit (KES)", "Margin"],
+    ["Top orders by profit", "Customer", "Revenue (KES)", "COGS (KES)", "Profit (KES)", "Margin %", "Cost basis"],
     ...report.highMarginOrders.map((order) => [
       order.soNumber,
       order.customerName,
@@ -179,10 +213,14 @@ function downloadReportCsv(report: FinancialReport) {
       order.cogs,
       order.profitAmount,
       order.profitMargin,
+      order.cogsEstimated ? "Estimated" : "Recorded",
     ]),
   ];
   const csv = rows.map((row) => row.map(csvCell).join(",")).join("\r\n");
-  const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  // The BOM makes Excel read the file as UTF-8 (names with accents, etc.).
+  const url = URL.createObjectURL(
+    new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" })
+  );
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download =
@@ -194,9 +232,10 @@ function downloadReportCsv(report: FinancialReport) {
 export default function ReportsPage() {
   const { user, token, isLoading: authLoading } = useAuth();
   const { hasAnyPermission } = useHasPermission();
+  // The API requires finance.reports.view (admins pass automatically). Other
+  // permissions used to open this page and then fail with a 403.
   const canViewReports = hasAnyPermission([
     "finance.reports.view",
-    "finance.report.aging",
     "admin.user.manage",
   ]);
   const canSelectBranch = hasAnyPermission(["admin.branch.manage"]) && !user?.branchId;
@@ -211,6 +250,7 @@ export default function ReportsPage() {
   const [report, setReport] = useState<FinancialReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [forbidden, setForbidden] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
@@ -293,15 +333,22 @@ export default function ReportsPage() {
     });
     if (branchId !== "all") params.set("branchId", branchId);
 
+    // Keep the previous report on screen (dimmed) while the new one loads,
+    // instead of blanking the page on every filter change.
     setLoading(true);
     setError(null);
-    setReport(null);
+    setForbidden(false);
 
     authFetch(API_BASE_URL + API_ENDPOINTS.REPORT_FINANCIALS + "?" + params.toString(), {
       headers: getAuthHeadersWithToken(token),
       signal: controller.signal,
     })
       .then(async (response) => {
+        if (response.status === 403) {
+          setForbidden(true);
+          setReport(null);
+          return;
+        }
         const payload = await response.json().catch(() => null);
         if (!response.ok) {
           throw new Error(
@@ -353,7 +400,7 @@ export default function ReportsPage() {
     );
   }
 
-  if (!canViewReports) {
+  if (!canViewReports || forbidden) {
     return (
       <div className="mx-auto max-w-7xl p-6">
         <Card>
@@ -381,7 +428,7 @@ export default function ReportsPage() {
             Financial overview
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Review dispatched sales, cost of goods, profit, and current stock value.
+            Review sales from dispatched orders, invoices and POS, cost of goods, profit, and current stock value.
           </p>
         </div>
         <div className="flex gap-2">
@@ -495,7 +542,16 @@ export default function ReportsPage() {
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
       ) : report ? (
-        <>
+        <div className={cn("space-y-6", loading && "opacity-60 transition-opacity")}>
+          {(report.warnings ?? []).map((warning) => (
+            <div
+              key={warning}
+              role="status"
+              className="rounded-lg border border-warning-border bg-warning-muted px-4 py-3 text-sm text-warning-strong"
+            >
+              {warning}
+            </div>
+          ))}
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
             <MetricCard
               label="Revenue"
@@ -505,12 +561,16 @@ export default function ReportsPage() {
             <MetricCard
               label="Cost of goods"
               value={formatCurrency(summary?.cogs ?? 0)}
-              detail="Based on dispatched stock"
+              detail={
+                (report.channels ?? []).some((channel) => channel.cogsBasis !== "actual")
+                  ? "Includes estimated cost for some sales"
+                  : "Based on recorded stock cost"
+              }
             />
             <MetricCard
               label="Gross profit"
               value={formatCurrency(summary?.grossProfit ?? 0)}
-              detail={(summary?.orderCount ?? 0) + " dispatched orders"}
+              detail={(summary?.orderCount ?? 0) + " sales"}
               icon={<TrendingUp className="h-4 w-4" />}
             />
             <MetricCard
@@ -531,6 +591,66 @@ export default function ReportsPage() {
             />
           </div>
 
+          {(report.channels ?? []).length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Where the revenue comes from</CardTitle>
+                <CardDescription>
+                  Sales orders use the actual cost recorded when stock was dispatched.
+                  Invoices and POS use the cost posted to the ledger, and the product
+                  standard cost where none was posted.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Channel</TableHead>
+                        <TableHead className="text-right">Sales</TableHead>
+                        <TableHead className="text-right">Revenue</TableHead>
+                        <TableHead className="text-right">Cost</TableHead>
+                        <TableHead className="text-right">Gross profit</TableHead>
+                        <TableHead>Cost basis</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {(report.channels ?? []).map((channel) => (
+                        <TableRow key={channel.channel}>
+                          <TableCell className="font-medium">{channel.label}</TableCell>
+                          <TableCell className="text-right">
+                            {channel.orderCount.toLocaleString("en-KE")}
+                          </TableCell>
+                          <TableCell className="text-right">{formatCurrency(channel.revenue)}</TableCell>
+                          <TableCell className="text-right">{formatCurrency(channel.cogs)}</TableCell>
+                          <TableCell className="text-right">{formatCurrency(channel.grossProfit)}</TableCell>
+                          <TableCell>
+                            <Badge variant={channel.cogsBasis === "actual" ? "success" : "warning"}>
+                              {channel.cogsBasis === "actual"
+                                ? "Recorded"
+                                : channel.cogsBasis === "estimated"
+                                  ? "Estimated"
+                                  : "Partly estimated"}
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+                {(report.channels ?? []).map((channel) =>
+                  (channel.returnsCount ?? 0) > 0 ? (
+                    <p key={channel.channel + "-returns"} className="mt-3 text-xs text-muted-foreground">
+                      Includes {channel.returnsCount} approved credit note
+                      {channel.returnsCount === 1 ? "" : "s"} reducing revenue by{" "}
+                      {formatCurrency(Math.abs(channel.returnsRevenue ?? 0))}.
+                    </p>
+                  ) : null
+                )}
+              </CardContent>
+            </Card>
+          )}
+
           <Card>
             <CardHeader>
               <CardTitle>Revenue, cost, and profit trend</CardTitle>
@@ -546,9 +666,11 @@ export default function ReportsPage() {
               ) : (
                 <ResponsiveContainer width="100%" height={320}>
                   <ComposedChart data={report.trend} margin={{ top: 8, right: 12, bottom: 4, left: 12 }}>
-                    <CartesianGrid strokeDasharray="3 3" />
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                     <XAxis
                       dataKey="period"
+                      stroke="var(--border)"
+                      tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
                       tickFormatter={(value: string) =>
                         new Date(value + "T00:00:00Z").toLocaleDateString("en-KE", {
                           month: "short",
@@ -558,8 +680,18 @@ export default function ReportsPage() {
                       }
                       minTickGap={24}
                     />
-                    <YAxis tickFormatter={(value) => formatCompactCurrency(Number(value))} />
+                    <YAxis
+                      stroke="var(--border)"
+                      tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+                      tickFormatter={(value) => formatCompactCurrency(Number(value))}
+                    />
                     <Tooltip
+                      contentStyle={{
+                        background: "var(--card)",
+                        border: "1px solid var(--border)",
+                        borderRadius: 8,
+                        color: "var(--foreground)",
+                      }}
                       labelFormatter={(label) =>
                         new Date(String(label) + "T00:00:00Z").toLocaleDateString("en-KE", {
                           year: "numeric",
@@ -571,13 +703,13 @@ export default function ReportsPage() {
                       formatter={(value) => formatCurrency(Number(value))}
                     />
                     <Legend />
-                    <Bar dataKey="revenue" name="Revenue" fill="#1060D0" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="cogs" name="Cost of goods" fill="#D09020" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="revenue" name="Revenue" fill="var(--primary)" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="cogs" name="Cost of goods" fill="var(--warning)" radius={[4, 4, 0, 0]} />
                     <Line
                       dataKey="grossProfit"
                       name="Gross profit"
                       type="monotone"
-                      stroke="#168050"
+                      stroke="var(--success)"
                       strokeWidth={2}
                       dot={false}
                     />
@@ -589,9 +721,9 @@ export default function ReportsPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Top orders by gross margin</CardTitle>
+              <CardTitle>Top sales by gross profit</CardTitle>
               <CardDescription>
-                Highest-margin orders dispatched during the selected period.
+                The sales that earned the most gross profit in the selected period, across dispatched orders, invoices and POS.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -615,11 +747,25 @@ export default function ReportsPage() {
                     <TableBody>
                       {report.highMarginOrders.map((order) => (
                         <TableRow key={order.id}>
-                          <TableCell className="font-medium">{order.soNumber}</TableCell>
+                          <TableCell className="font-medium">
+                            {order.soNumber}
+                            {order.source === "INVOICE" && (
+                              <span className="ml-2 text-xs font-normal text-muted-foreground">
+                                Invoice / POS
+                              </span>
+                            )}
+                          </TableCell>
                           <TableCell>{order.customerName}</TableCell>
                           <TableCell className="text-right">{formatCurrency(order.revenue)}</TableCell>
-                          <TableCell className="text-right">{formatCurrency(order.cogs)}</TableCell>
-                          <TableCell className="text-right font-medium text-emerald-700 dark:text-emerald-300">
+                          <TableCell className="text-right">
+                            {formatCurrency(order.cogs)}
+                            {order.cogsEstimated && (
+                              <span title="Estimated from the product standard cost" className="ml-1 text-muted-foreground">
+                                *
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right font-medium text-success-strong">
                             {formatCurrency(order.profitAmount)}
                           </TableCell>
                           <TableCell className="text-right">{formatPercentage(order.profitMargin)}</TableCell>
@@ -657,7 +803,7 @@ export default function ReportsPage() {
               timeStyle: "short",
             })}
           </p>
-        </>
+        </div>
       ) : (
         !error && (
           <Card>

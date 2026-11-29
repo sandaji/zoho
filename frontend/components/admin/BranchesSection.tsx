@@ -98,7 +98,7 @@ export default function BranchesSection() {
       key: "isActive",
       label: "Status",
       render: (isActive) => (
-        <Badge variant={isActive ? "default" : "secondary"}>
+        <Badge variant={isActive ? "success" : "secondary"}>
           {isActive ? "Active" : "Inactive"}
         </Badge>
       ),
@@ -204,13 +204,13 @@ export default function BranchesSection() {
                       onChange={(e) =>
                         setEditData({ ...editData, isActive: e.target.value === "active" })
                       }
-                      className="mt-1 w-full px-3 py-2 border border-input rounded-md text-sm"
+                      className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
                     >
                       <option value="active">Active</option>
                       <option value="inactive">Inactive</option>
                     </select>
                   ) : (
-                    <Badge variant={selectedBranch.isActive ? "default" : "secondary"}>
+                    <Badge variant={selectedBranch.isActive ? "success" : "secondary"}>
                       {selectedBranch.isActive ? "Active" : "Inactive"}
                     </Badge>
                   )}

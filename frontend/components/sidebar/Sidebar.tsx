@@ -1,4 +1,5 @@
 "use client";
+// frontend/components/sidebar/sidebar.tsx
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -310,17 +311,17 @@ function SidebarContentInternal() {
       <SidebarHeader className={cn("border-b border-sidebar-border", isCollapsed ? "items-center p-2" : "p-3")}>
         <div className={cn("flex", isCollapsed ? "flex-col items-center gap-2" : "items-center justify-between gap-2.5")}>
           <div className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground shadow-sm">
+            {/* <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground shadow-sm">
               SP
-            </div>
+            </div> */}
             {!isCollapsed && (
               <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm font-bold tracking-tight text-sidebar-foreground">
-                  SwiftPos ERP
+                <span className="truncate text-sm font-bold pl-4 tracking-tight text-sidebar-foreground">
+                  SwiftPos
                 </span>
-                <span className="truncate text-[10px] text-sidebar-foreground/65">
+                {/* <span className="truncate text-[10px] text-sidebar-foreground/65">
                   {currentBranch?.name ?? "Enterprise Management"}
-                </span>
+                </span> */}
               </div>
             )}
           </div>
@@ -363,7 +364,7 @@ function SidebarContentInternal() {
                     className="min-h-9 gap-2 rounded-md px-2.5"
                   >
                     <Building2 className="h-3.5 w-3.5" />
-                    <span className="min-w-0 flex-1 truncate">{branch.name}</span>
+                    <span className="min-w-0 flex-1 truncate text-primary text-sm">{branch.name}</span>
                     {user.branchId === branch.id && <Check className="h-3.5 w-3.5 text-primary" />}
                   </DropdownMenuItem>
                 ))}
@@ -620,7 +621,7 @@ export function SidebarLayout({ children }: { children: React.ReactNode }) {
       <main className="flex-1 overflow-y-auto">
         <div className="sticky top-0 z-30 flex h-14 items-center border-b bg-background px-4 lg:hidden">
           <SidebarTrigger />
-          <span className="ml-2 font-semibold">SwiftPos ERP</span>
+          <span className="ml-2 font-semibold">SwiftPos</span>
         </div>
         <ModuleNavbar />
         {children}

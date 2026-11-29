@@ -37,7 +37,7 @@ export function AdminSidebar({ userName }: AdminSidebarProps) {
             <Crown className="h-5 w-5 text-emerald-900" />
           </div>
           <div>
-            <p className="text-sm font-bold leading-none text-white">Super Admin</p>
+            <p className="text-sm font-bold leading-none text-white">Admin</p>
             {userName && <p className="mt-0.5 text-[11px] text-emerald-300">{userName}</p>}
           </div>
         </div>

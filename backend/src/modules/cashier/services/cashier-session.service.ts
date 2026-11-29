@@ -122,7 +122,7 @@ export class CashierSessionService {
     // branch managers any session in their own branch.
     if (input.closedById && session.userId !== input.closedById) {
       const role = input.closedByRole;
-      const isAdmin = role === 'admin' || role === 'super_admin';
+      const isAdmin = role === 'admin';
       const isBranchManager =
         role === 'branch_manager' &&
         !!input.closedByBranchId &&

@@ -21,6 +21,7 @@ import { computeCartTotals, lineDiscount } from "@/lib/sales-calculator";
 import { POSCashier } from "@/components/pos/POSCashier";
 import { POSMpesaStk } from "@/components/pos/POSMpesaStk";
 import { authFetch } from "@/lib/api-client";
+import { hasAdminRole } from "@/lib/role-routing";
 
 // ------------------ Types ------------------
 type PaymentMethod = "cash" | "card" | "mpesa" | "cheque" | "bank_transfer" | "credit";
@@ -300,7 +301,7 @@ export default function POSPage() {
 
     // Non-admin users must have an open cashier session (the server enforces
     // this too); stop early with a clear message and the way forward.
-    const isAdminUser = user?.role === "admin" || user?.role === "super_admin";
+    const isAdminUser = hasAdminRole(user);
     if (!isAdminUser && !sessionLoading && !session) {
       toast("Open a cashier session before making a sale", "warning");
       setShowOpenDialog(true);

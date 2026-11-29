@@ -43,7 +43,7 @@ export class SalesService {
 
     // Validate inputs
     const context = getRequestContext();
-    const isAdmin = context.role === "admin" || context.role === "super_admin";
+    const isAdmin = context.role === "admin";
 
     // Branch isolation: ensure the SO is created for the user's branch
     if (!isAdmin && context.branchId && branchId !== context.branchId) {

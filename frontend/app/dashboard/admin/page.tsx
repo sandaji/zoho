@@ -111,7 +111,7 @@ export default function AdminDashboardPage() {
       return;
     }
 
-    // Admin/super_admin role, but this specific section's permissions aren't
+    // Admin role, but this specific section's permissions aren't
     // held (e.g. an admin without admin.role.manage hitting ?section=roles
     // directly) — send them to the first admin section they can actually see,
     // or out of /dashboard/admin entirely if they can see none of it.

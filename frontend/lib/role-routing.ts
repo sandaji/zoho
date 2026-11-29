@@ -10,7 +10,9 @@ import { UserRole } from "./auth-context";
  */
 export const ROLE_DASHBOARD_ROUTES: Record<string, string> = {
   admin: "/dashboard/admin",
-  super_admin: "/dashboard/admin", // super_admin has same access as admin
+  // Legacy role codes stay mapped until existing client sessions expire.
+  super_admin: "/dashboard/admin",
+  erp_admin: "/dashboard/admin",
   branch_manager: "/dashboard/branch/manager",
   manager: "/dashboard", // head-office Manager: no dedicated dashboard yet
   accountant: "/dashboard/finance",
@@ -30,7 +32,6 @@ export const ROLE_DASHBOARD_ROUTES: Record<string, string> = {
   procurement_officer: "/dashboard/purchasing",
   user: "/dashboard", // fallback for generic users
   // Seeded roles (see backend/scripts/maintenance/update-rbac.ts)
-  erp_admin: "/dashboard/admin",
   ceo: "/dashboard/executive",
   auditor: "/dashboard/audit/findings",
   sales_manager: "/dashboard/executive?view=sales",
@@ -49,8 +50,8 @@ export const ROLE_DASHBOARD_ROUTES: Record<string, string> = {
  * Higher priority comes first
  */
 export const ROLE_PRIORITY = [
-  "super_admin",
   "admin",
+  "super_admin",
   "erp_admin",
   "ceo",
   "auditor",
@@ -89,10 +90,10 @@ export function hasAdminRole(user: {
 } | null | undefined): boolean {
   if (!user) return false;
 
+  const adminRoleCodes = ["admin", "super_admin", "erp_admin"];
   return (
-    user.role === "admin" ||
-    user.role === "super_admin" ||
-    user.roles?.some((role) => role === "admin" || role === "super_admin") === true
+    (user.role !== null && user.role !== undefined && adminRoleCodes.includes(user.role)) ||
+    user.roles?.some((role) => adminRoleCodes.includes(role)) === true
   );
 }
 
@@ -115,7 +116,8 @@ export function getRoleDashboardRoute(roles: UserRole | string | string[]): stri
  */
 export const ROLE_DISPLAY_NAMES: Record<string, string> = {
   admin: "Administrator",
-  super_admin: "Super Admin",
+  super_admin: "Admin",
+  erp_admin: "Admin",
   branch_manager: "Branch Manager",
   manager: "Manager",
   finance_manager: "Finance Manager (Head Office)",
@@ -133,7 +135,6 @@ export const ROLE_DISPLAY_NAMES: Record<string, string> = {
   warehouse_staff: "Warehouse Staff",
   driver: "Driver",
   user: "User",
-  erp_admin: "ERP Administrator",
   ceo: "CEO / MD",
   auditor: "Auditor",
   sales_manager: "Sales Manager",

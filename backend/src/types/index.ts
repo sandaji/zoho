@@ -54,8 +54,7 @@ export type UserRole =
   | "warehouse_staff"
   | "driver"
   | "manager"
-  | "admin"
-  | "super_admin";
+  | "admin";
 
 // ============================================================================
 // AUTH & TOKEN TYPES

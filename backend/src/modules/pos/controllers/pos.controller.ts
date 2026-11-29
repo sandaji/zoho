@@ -23,6 +23,7 @@ import {
 import { validationError, AppError, ErrorCode } from "@core/errors/errors";
 import { logger } from "@core/utils/logger";
 import { createPosSaleSchema } from "../pos-sale.validation";
+import { hasAdminRole } from "@core/utils/role.helper";
 
 export class POSController {
   private posService = new PosService();
@@ -50,7 +51,7 @@ export class POSController {
         throw new AppError(ErrorCode.UNAUTHORIZED, 401, "Not authenticated");
       }
 
-      const isAdmin = authUser.role === "admin" || authUser.role === "super_admin";
+      const isAdmin = hasAdminRole(authUser);
       const canViewAllBranches =
         isAdmin || (await userHasCrossBranchAccess(authUser.userId));
       const requestedBranchId = dto.branchId?.trim() || undefined;
@@ -124,8 +125,7 @@ export class POSController {
       if (!authUser) {
         throw new AppError(ErrorCode.UNAUTHORIZED, 401, "Not authenticated");
       }
-      const isAdmin =
-        authUser.role === "admin" || authUser.role === "super_admin";
+      const isAdmin = hasAdminRole(authUser);
       const userId = authUser.userId;
       const branchId = isAdmin
         ? dto.branchId || authUser.branchId

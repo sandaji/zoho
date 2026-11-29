@@ -15,6 +15,7 @@ import { formatCurrency } from "@/lib/utils";
 import { Button } from "../ui/button";
 import { SalesStatus } from "@/lib/types";
 import { useToast } from "@/lib/toast-context";
+import { hasAdminRole } from "@/lib/role-routing";
 
 const statusVariant = (status: string) => {
   switch (status) {
@@ -69,7 +70,7 @@ export default function CreditNotesSection() {
     }
   };
 
-  const isManagerOrAdmin = user && ["admin", "super_admin", "manager"].includes(user.role);
+  const isManagerOrAdmin = hasAdminRole(user) || user?.role === "manager";
 
   const columns: Column<CreditNote>[] = [
     { key: "documentId", label: "ID" },

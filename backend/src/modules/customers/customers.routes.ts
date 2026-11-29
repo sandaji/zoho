@@ -9,7 +9,7 @@ const router = Router();
 // All routes require authentication
 router.use(authMiddleware);
 
-// RBAC: Only SUPER_ADMIN, BRANCH_MANAGER, and SALES_REP can access customers
+// RBAC: Administrators, branch managers, and sales reps can access customers.
 // Quick search for POS (before :id route to avoid conflict)
 router.get(
   "/search",

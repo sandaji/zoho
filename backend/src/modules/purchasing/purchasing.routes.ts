@@ -9,9 +9,8 @@ import {
 
 // Anyone who can give final approval to an LPO. (The old lists spelled the
 // high tier 'approve_high', which no role holds — so those routes were closed to
-// everyone except super admin.)
+// administrators.)
 const LPO_APPROVER_PERMISSIONS = [
-  "system.role.super_admin",
   "purchasing.order.approve_standard",
   "purchasing.order.approve_high_value",
   "purchasing.order.approve_executive",
@@ -22,7 +21,7 @@ const controller = new PurchasingController();
 const requisitionController = new RequisitionController();
 
 // ========== VENDOR ROUTES ==========
-// RBAC: Only SUPER_ADMIN, BRANCH_MANAGER, and PROCUREMENT_OFFICER can access
+// RBAC: Administrators, branch managers, and procurement officers can access.
 
 // GET /vendors - View vendors
 router.get(

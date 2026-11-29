@@ -55,6 +55,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
 import { authFetch } from "@/lib/api-client";
+import { hasAdminRole } from "@/lib/role-routing";
 
 interface EmployeeOption {
   id: string;
@@ -95,7 +96,7 @@ function escapeCsv(value: unknown) {
 export default function PayrollDashboard() {
   const { token, user } = useAuth();
   const { hasAnyPermission } = useHasPermission();
-  const isAdministrator = user?.role === "admin" || user?.role === "super_admin";
+  const isAdministrator = hasAdminRole(user);
   const canViewPayroll = isAdministrator || hasAnyPermission(["hr.payroll.view", "hr.payroll.manage"]);
   const canManagePayroll = isAdministrator || hasAnyPermission(["hr.payroll.manage"]);
 

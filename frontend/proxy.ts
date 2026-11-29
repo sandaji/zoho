@@ -9,15 +9,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { getRoleDashboardRoute } from "./lib/role-routing";
 
 const PROTECTED_ROUTES: { path: string; allowedRoles: string[] }[] = [
-  { path: "/dashboard/admin",      allowedRoles: ["admin", "super_admin"] },
-  { path: "/dashboard/employees",  allowedRoles: ["admin", "super_admin", "hr", "hr_manager", "hr_officer", "branch_manager"] },
-  { path: "/dashboard/finance",    allowedRoles: ["admin", "super_admin", "accountant", "manager", "branch_manager", "finance_manager", "branch_finance_manager", "senior_accountant", "junior_accountant", "director"] },
-  { path: "/dashboard/payroll",    allowedRoles: ["admin", "super_admin", "hr", "hr_manager", "accountant", "finance_manager", "branch_finance_manager"] },
-  { path: "/dashboard/fleet",      allowedRoles: ["admin", "super_admin", "driver", "manager", "branch_manager"] },
-  { path: "/dashboard/pos",        allowedRoles: ["admin", "super_admin", "cashier", "manager", "branch_manager"] },
-  { path: "/dashboard/inventory",  allowedRoles: ["admin", "super_admin", "warehouse_staff", "manager", "branch_manager"] },
-  { path: "/dashboard/purchasing", allowedRoles: ["admin", "super_admin", "procurement", "procurement_officer", "manager", "branch_manager"] },
-  { path: "/dashboard/branches",   allowedRoles: ["admin", "super_admin"] },
+  { path: "/dashboard/admin",      allowedRoles: ["admin"] },
+  { path: "/dashboard/employees",  allowedRoles: ["admin", "hr", "hr_manager", "hr_officer", "branch_manager"] },
+  { path: "/dashboard/finance",    allowedRoles: ["admin", "accountant", "manager", "branch_manager", "finance_manager", "branch_finance_manager", "senior_accountant", "junior_accountant", "director"] },
+  { path: "/dashboard/payroll",    allowedRoles: ["admin", "hr", "hr_manager", "accountant", "finance_manager", "branch_finance_manager"] },
+  { path: "/dashboard/fleet",      allowedRoles: ["admin", "driver", "manager", "branch_manager"] },
+  { path: "/dashboard/pos",        allowedRoles: ["admin", "cashier", "manager", "branch_manager"] },
+  { path: "/dashboard/inventory",  allowedRoles: ["admin", "warehouse_staff", "manager", "branch_manager"] },
+  { path: "/dashboard/purchasing", allowedRoles: ["admin", "procurement", "procurement_officer", "manager", "branch_manager"] },
+  { path: "/dashboard/branches",   allowedRoles: ["admin"] },
 ];
 
 export function proxy(request: NextRequest) {
@@ -40,9 +40,15 @@ export function proxy(request: NextRequest) {
     try {
       const user = JSON.parse(decodeURIComponent(authUserRaw));
       if (Array.isArray(user?.roles) && user.roles.length > 0) {
-        userRoles = user.roles;
+        userRoles = user.roles.map((role: string) =>
+          role === "super_admin" || role === "erp_admin" ? "admin" : role
+        );
       } else if (user?.role) {
-        userRoles = [user.role];
+        userRoles = [
+          user.role === "super_admin" || user.role === "erp_admin"
+            ? "admin"
+            : user.role,
+        ];
       }
     } catch {
       // Malformed cookie — treat as unauthenticated

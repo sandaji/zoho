@@ -1577,7 +1577,7 @@ export class SalesService {
       throw new AppError(ErrorCode.NOT_FOUND, 404, "Manager not found");
     }
 
-    if (!["admin", "super_admin", "manager"].includes(manager.role)) {
+    if (!["admin", "manager"].includes(manager.role)) {
       throw new AppError(
         ErrorCode.FORBIDDEN,
         403,

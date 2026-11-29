@@ -515,16 +515,10 @@ async function main() {
   // ==========================================
   const roles = [
     {
-      code: "super_admin",
-      name: "System Administrator",
+      code: "admin",
+      name: "Admin",
       isSystem: true,
-      description: "Full access to everything",
-    },
-    {
-      code: "erp_admin",
-      name: "ERP Administrator",
-      isSystem: true,
-      description: "Functional administration",
+      description: "Full system access",
     },
     {
       code: "it_support",
@@ -766,12 +760,9 @@ async function main() {
 
   // --- Assignments ---
 
-  // Super Admin: Everything (GLOBAL)
+  // Admin: Everything (GLOBAL)
   const allPerms = Array.from(permissionMap.keys());
-  await assignAll("super_admin", allPerms, AccessScope.GLOBAL);
-
-  // ERP Admin: Full functional access
-  await assignAll("erp_admin", allPerms, AccessScope.GLOBAL); // Or restrict system settings?
+  await assignAll("admin", allPerms, AccessScope.GLOBAL);
 
   // IT Support
   await assign("it_support", "admin.user.manage", AccessScope.GLOBAL);
@@ -1098,8 +1089,8 @@ async function main() {
     AccessScope.BRANCH,
   );
 
-  // Head-office oversight switch (org.branches.view_all). super_admin and
-  // erp_admin already get it via allPerms, and auditor/ceo via readOnlyPerms
+  // Head-office oversight switch (org.branches.view_all). Admin already gets
+  // it via allPerms, and auditor/ceo via readOnlyPerms.
   // (the code contains "view"). These are the other head-of-function roles that
   // already hold GLOBAL grants above — the switch just makes that intent real at
   // the data layer. Branch-level roles (branch_manager, branch_finance_manager,
@@ -1589,7 +1580,7 @@ async function main() {
   // ==========================================================================
   // Separation of duties: take back approvals that older runs of this script
   // (or the seed) granted to roles that should no longer hold them.
-  //   - LPO approval is the MD / admin's (ceo, super_admin, erp_admin only)
+  //   - LPO approval is the MD / admin's (ceo and admin)
   //   - Finance acknowledges LPOs; it does not approve them or requisitions,
   //     and it does not convert requisitions (procurement does)
   // Only the roles named here are touched, so custom roles built on the Roles
@@ -1638,6 +1629,43 @@ async function main() {
       role: { code: { in: ["finance_manager", "branch_finance_manager"] } },
       permission: { code: { startsWith: "finance.voucher.approve_" } },
     },
+  });
+
+  // Collapse historical administrator aliases after granting the canonical
+  // admin role its current full-access permissions.
+  await prisma.$transaction(async (tx) => {
+    const adminRole = await tx.role.findUnique({
+      where: { code: "admin" },
+      select: { id: true },
+    });
+    if (!adminRole) throw new Error("Canonical admin role was not created.");
+
+    const legacyRoles = await tx.role.findMany({
+      where: { code: { in: ["super_admin", "erp_admin"] } },
+      select: { id: true },
+    });
+
+    for (const legacyRole of legacyRoles) {
+      const assignments = await tx.roleAssignment.findMany({
+        where: { roleId: legacyRole.id },
+        select: { userId: true },
+      });
+      if (assignments.length > 0) {
+        await tx.roleAssignment.createMany({
+          data: assignments.map(({ userId }) => ({
+            userId,
+            roleId: adminRole.id,
+          })),
+          skipDuplicates: true,
+        });
+      }
+      await tx.role.delete({ where: { id: legacyRole.id } });
+    }
+
+    await tx.user.updateMany({
+      where: { role: { in: ["super_admin", "erp_admin"] } },
+      data: { role: "admin" },
+    });
   });
 
   console.log(

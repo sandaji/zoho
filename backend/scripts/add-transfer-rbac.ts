@@ -47,24 +47,24 @@ async function main() {
     console.log(`  ✓ ${p.code}`);
   }
 
-  // Grant to super_admin at GLOBAL scope, matching how every other
+  // Grant to admin at GLOBAL scope, matching how every other
   // permission is already granted to this role.
-  const superAdmin = await prisma.role.findUnique({
-    where: { code: "super_admin" },
+  const admin = await prisma.role.findUnique({
+    where: { code: "admin" },
   });
-  if (superAdmin) {
+  if (admin) {
     for (const permissionId of permissionIds) {
       await prisma.rolePermission.upsert({
         where: {
-          roleId_permissionId: { roleId: superAdmin.id, permissionId },
+          roleId_permissionId: { roleId: admin.id, permissionId },
         },
         update: { scope: "GLOBAL" },
-        create: { roleId: superAdmin.id, permissionId, scope: "GLOBAL" },
+        create: { roleId: admin.id, permissionId, scope: "GLOBAL" },
       });
     }
-    console.log("  ✓ Granted to super_admin (GLOBAL)");
+    console.log("  ✓ Granted to admin (GLOBAL)");
   } else {
-    console.log("  ⏭ Role super_admin not found, skipping");
+    console.log("  ⏭ Role admin not found, skipping");
   }
 
   // Per-role grants. Design (see ERP role definitions):

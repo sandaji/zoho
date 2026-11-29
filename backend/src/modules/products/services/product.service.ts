@@ -611,7 +611,7 @@ export class ProductService {
       // VENDOR LOCKING: Changes to vendorId require approval
       if (data.vendorId && data.vendorId !== existing.vendorId) {
         // Here we would normally create an approval request instead of updating.
-        // For discipline, we check if the user is SUPER_ADMIN.
+        // For discipline, this should be approved by an administrator.
         // However, the service doesn't have the user context.
         // We'll throw an error if a non-approved change is attempted
         // AND provide a method to create approval requests.
