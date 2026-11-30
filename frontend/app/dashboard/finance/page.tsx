@@ -2,25 +2,14 @@
 
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   TrendingUp,
   TrendingDown,
   RefreshCw,
-  ChevronDown,
   DollarSign,
-  Wallet,
   FileText,
-  CreditCard,
-  Target,
-  TrendingUpIcon,
-  Download,
   AlertCircle,
   Landmark,
   Receipt,
@@ -33,7 +22,6 @@ import type { FinancialSummary } from "./types";
 import type { FiscalPeriod } from "./types";
 
 // Core dashboard components (all backed by real Chart of Accounts / GL data)
-import { KPIMetricsPanel } from "../../../components/finance/kpi-metrics-panel";
 import { FinancialAlerts } from "../../../components/finance/financial-alerts";
 import { PeriodSelector } from "../../../components/finance/period-selector";
 import { QuickActions } from "../../../components/finance/quick-actions";
@@ -51,9 +39,9 @@ const FinanceDashboardPage = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [activeSection, setActiveSection] = useState("Dashboard");
   const [summary, setSummary] = useState<FinancialSummary | null>(null);
   const [selectedPeriod, setSelectedPeriod] = useState<FiscalPeriod | null>(null);
+  const [activeTab, setActiveTab] = useState("overview");
 
   const loadDashboardData = async () => {
     try {
@@ -99,49 +87,14 @@ const FinanceDashboardPage = () => {
 
   return (
     <div className="min-h-screen bg-background p-6">
-      {/* Header with Navigation Dropdown */}
+      {/* Header */}
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
-          <h1 className="text-3xl font-bold text-foreground">Finance</h1>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="gap-2">
-                <span className="font-medium">{activeSection}</span>
-                <ChevronDown className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-48">
-              <DropdownMenuItem onClick={() => setActiveSection("Dashboard")}>
-                <Wallet className="mr-2 h-4 w-4" />
-                Dashboard
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setActiveSection("Payments")}>
-                <DollarSign className="mr-2 h-4 w-4" />
-                Payments
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setActiveSection("Transactions")}>
-                <TrendingUpIcon className="mr-2 h-4 w-4" />
-                Transactions
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setActiveSection("Invoices")}>
-                <FileText className="mr-2 h-4 w-4" />
-                Invoices
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setActiveSection("Cards")}>
-                <CreditCard className="mr-2 h-4 w-4" />
-                Cards
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setActiveSection("Savings")}>
-                <Target className="mr-2 h-4 w-4" />
-                Savings
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        <h1 className="text-3xl font-bold text-foreground">Finance</h1>
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="w-full sm:w-48">
+          {/* Only the P&L preview uses the period. Hidden (not unmounted) on
+              other tabs so the selection is kept. */}
+          <div className={cn("w-full sm:w-48", activeTab !== "performance" && "hidden")}>
             <PeriodSelector onPeriodChange={setSelectedPeriod} />
           </div>
           <div className="flex gap-3">
@@ -154,10 +107,7 @@ const FinanceDashboardPage = () => {
               <RefreshCw className={cn("h-4 w-4", refreshing && "animate-spin")} />
               <span className="hidden sm:inline">Refresh</span>
             </Button>
-            <Button className="gap-2 bg-primary hover:bg-primary/90">
-              <Download className="h-4 w-4" />
-              <span className="hidden sm:inline">Export</span>
-            </Button>
+            <QuickActions />
           </div>
         </div>
       </div>
@@ -279,50 +229,41 @@ const FinanceDashboardPage = () => {
         </Card>
       </div>
 
-      {/* KPI Metrics Panel */}
-      <div className="mb-6">
-        <KPIMetricsPanel />
-      </div>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="gap-6">
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="banking">Banking &amp; Tax</TabsTrigger>
+          <TabsTrigger value="performance">Performance</TabsTrigger>
+        </TabsList>
 
-      {/* Alerts & Quick Actions Row */}
-      <div className="grid grid-cols-1 gap-6 mb-6 lg:grid-cols-3">
-        <div className="lg:col-span-2">
-          <FinancialAlerts maxAlerts={4} onViewAll={() => setActiveSection("Dashboard")} />
-        </div>
-        <QuickActions />
-      </div>
+        <TabsContent value="overview" className="space-y-6">
+          <FinancialAlerts maxAlerts={4} />
+          <RevenueExpenseChart />
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <ARAgingSummary />
+            <APStatusSummary />
+          </div>
+        </TabsContent>
 
-      {/* Revenue vs Expenses Chart */}
-      <div className="mb-6">
-        <RevenueExpenseChart />
-      </div>
+        <TabsContent value="banking">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <BankAccountsSummary />
+            <ReconciliationStatus />
+            <TaxSummary />
+          </div>
+        </TabsContent>
 
-      {/* AR / AP Aging Detail Row */}
-      <div className="grid grid-cols-1 gap-6 mb-6 lg:grid-cols-2">
-        <ARAgingSummary />
-        <APStatusSummary />
-      </div>
-
-      {/* Bank Accounts & P&L Row */}
-      <div className="grid grid-cols-1 gap-6 mb-6 lg:grid-cols-2">
-        <BankAccountsSummary />
-        <PLQuickPreview
-          startDate={selectedPeriod?.startDate}
-          endDate={selectedPeriod?.endDate}
-        />
-      </div>
-
-      {/* Tax & Reconciliation Row */}
-      <div className="grid grid-cols-1 gap-6 mb-6 lg:grid-cols-2">
-        <TaxSummary />
-        <ReconciliationStatus />
-      </div>
-
-      {/* Period Trends & Top Customers/Vendors Row */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <PeriodTrends />
-        <TopCustomersVendors />
-      </div>
+        <TabsContent value="performance">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <PLQuickPreview
+              startDate={selectedPeriod?.startDate}
+              endDate={selectedPeriod?.endDate}
+            />
+            <PeriodTrends />
+            <TopCustomersVendors />
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 };

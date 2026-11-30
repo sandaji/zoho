@@ -45,6 +45,14 @@ describe("refresh tokens", () => {
     assert.deepEqual(verifyRefreshToken(token), { userId: "user-1" });
   });
 
+  test("a refresh token can carry an admin's branch context", () => {
+    const token = generateRefreshToken("user-1", "branch-7");
+    assert.deepEqual(verifyRefreshToken(token), {
+      userId: "user-1",
+      branchContext: "branch-7",
+    });
+  });
+
   test("a refresh token is not accepted as an access token", () => {
     assert.throws(() => verifyToken(generateRefreshToken("user-1")));
   });

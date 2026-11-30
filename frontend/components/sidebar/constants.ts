@@ -1,9 +1,11 @@
 import type { UserRole } from "@/lib/types/admin";
 
+/** The one product name used in the sidebar and the mobile header. */
+export const APP_NAME = "SwiftPos ERP";
+
 export const ROLE_LABELS: Record<UserRole | string, string> = {
   admin: "Admin",
-  super_admin: "Admin",
-  erp_admin: "Admin",
+  super_admin: "Super Admin",
   branch_manager: "Branch Manager",
   manager: "Manager",
   accountant: "Accountant",
@@ -17,8 +19,7 @@ export const ROLE_LABELS: Record<UserRole | string, string> = {
 
 export const ROLE_COLORS: Record<UserRole | string, string> = {
   admin: "bg-purple-500/10 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300 border-purple-500/20",
-  super_admin: "bg-purple-500/10 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300 border-purple-500/20",
-  erp_admin: "bg-purple-500/10 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300 border-purple-500/20",
+  super_admin: "bg-amber-500/10 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300 border-amber-500/20",
   branch_manager: "bg-blue-500/10 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300 border-blue-500/20",
   manager: "bg-indigo-500/10 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300 border-indigo-500/20",
   accountant: "bg-emerald-500/10 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 border-emerald-500/20",
@@ -32,14 +33,26 @@ export const ROLE_COLORS: Record<UserRole | string, string> = {
 
 export const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION ?? "1.0.0";
 
-export function isActivePath(pathname: string | null, href: string): boolean {
+/**
+ * Whether `href` is the page being viewed.
+ *
+ * For hrefs with a query string (admin sections: /dashboard/admin?section=x)
+ * pass the current query string (without "?") as `search`, for example from
+ * useSearchParams().toString(). That keeps the result correct when only the
+ * query changes and avoids reading window during render. Without it, it falls
+ * back to window.location.search in the browser.
+ */
+export function isActivePath(
+  pathname: string | null,
+  href: string,
+  search?: string
+): boolean {
   const [path, query] = href.split("?");
   if (query) {
-    return (
-      pathname === path && 
-      typeof window !== "undefined" && 
-      window.location.search === `?${query}`
-    );
+    const currentSearch =
+      search ??
+      (typeof window !== "undefined" ? window.location.search.replace(/^\?/, "") : "");
+    return pathname === path && currentSearch === query;
   }
   if (path === "/dashboard") return pathname === path;
   return pathname === path || Boolean(pathname?.startsWith(`${path}/`));

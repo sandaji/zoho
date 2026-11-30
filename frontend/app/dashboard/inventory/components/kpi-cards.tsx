@@ -73,7 +73,7 @@ export function KPICards({
         variant={lowStockAlerts > 0 ? "warning" : "default"}
       />
       <KPICard
-        title="Pending Transfers"
+        title="Reserved Units"
         value={pendingTransfers}
         icon={<Truck className="h-5 w-5 text-info" />}
       />

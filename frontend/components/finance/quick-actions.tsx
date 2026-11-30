@@ -1,8 +1,13 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { FileText, DollarSign, Upload, Plus, ChevronRight } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { FileText, DollarSign, Upload, Plus, ChevronDown } from "lucide-react";
 import Link from "next/link";
 
 interface QuickAction {
@@ -50,31 +55,33 @@ export const QuickActions = ({ onActionClick }: QuickActionsProps) => {
   ];
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Quick Actions</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {actions.map((action) => (
-            <Link key={action.id} href={action.href} onClick={() => onActionClick?.(action.id)}>
-              <Button
-                variant="outline"
-                className="w-full justify-start h-auto px-3 py-2 text-left hover:bg-accent"
-              >
-                <div className="flex items-start gap-3">
-                  <div className="text-muted-foreground shrink-0 mt-0.5">{action.icon}</div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-sm text-foreground">{action.label}</p>
-                    <p className="text-xs text-muted-foreground truncate">{action.description}</p>
-                  </div>
-                  <ChevronRight className="h-4 w-4 text-muted-foreground/50 shrink-0" />
-                </div>
-              </Button>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button className="gap-2">
+          <Plus className="h-4 w-4" />
+          New
+          <ChevronDown className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        {actions.map((action) => (
+          <DropdownMenuItem key={action.id} asChild>
+            <Link
+              href={action.href}
+              onClick={() => onActionClick?.(action.id)}
+              className="flex items-start gap-3"
+            >
+              <span className="text-muted-foreground shrink-0 mt-0.5">{action.icon}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium text-foreground">{action.label}</span>
+                <span className="block truncate text-xs text-muted-foreground">
+                  {action.description}
+                </span>
+              </span>
             </Link>
-          ))}
-        </div>
-      </CardContent>
-    </Card>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 };

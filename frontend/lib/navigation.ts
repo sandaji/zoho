@@ -258,7 +258,8 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
     section: "operations",
     accent: sharedAccent("text-orange-700 dark:text-orange-300", "text-orange-600 dark:text-orange-400", "bg-orange-50 text-orange-900 dark:bg-orange-500/20 dark:text-orange-200", "bg-orange-500 dark:bg-orange-400"),
     permissions: ["sales.order.view_all", "sales.order.manage"],
-    roles: ["driver"],
+    // Permissions only: drivers have no system login, so a role gate here would
+    // just hide the module from the managers who dispatch deliveries.
     summary: (stats) => stats.pendingDeliveries ? `${stats.pendingDeliveries} pending deliveries` : undefined,
     pages: [{ id: "fleet-overview", label: "Fleet Overview", href: "/dashboard/fleet", icon: Truck }],
   },
@@ -273,7 +274,7 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
   },
   {
     id: "system",
-    label: "",
+    label: "Administration",
     icon: Crown,
     showSubNavigation: true,
     section: "system",
@@ -375,7 +376,8 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
     icon: Settings,
     section: "settings",
     accent: sharedAccent("text-slate-700 dark:text-slate-200", "text-slate-600 dark:text-slate-400", "bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-white", "bg-slate-400 dark:bg-slate-300"),
-    roles: ["admin", "super_admin", "erp_admin", "branch_manager", "manager", "accountant", "hr", "warehouse_staff", "driver", "procurement", "user"],
+    // Open to every signed-in user: a role allow-list here silently hid Settings
+    // from cashiers and any role missing from the list.
     pages: [{ id: "settings", label: "Settings", href: "/dashboard/settings", icon: Settings }],
   },
 ];
@@ -410,12 +412,15 @@ export const ADMIN_NAVIGATION_GROUPS: AdminNavigationGroup[] = [
   },
 ];
 
+/** Legacy role codes that bypass every navigation permission check. */
+export const ADMIN_ROLE_CODES: readonly string[] = ["admin", "super_admin", "erp_admin"];
+
 export function canAccessNavigationItem(
   item: Pick<NavigationModule | NavigationPage, "permissions" | "roles">,
   role: string,
   hasAnyPermission: (permissions: string[]) => boolean,
 ) {
-  if (role === "admin" || role === "super_admin" || role === "erp_admin") return true;
+  if (ADMIN_ROLE_CODES.includes(role)) return true;
   return (!item.permissions?.length || hasAnyPermission(item.permissions))
     && (!item.roles?.length || item.roles.includes(role));
 }

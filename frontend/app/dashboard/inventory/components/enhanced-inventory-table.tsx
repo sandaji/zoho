@@ -120,7 +120,7 @@ function buildColumns(
     columnHelper.accessor((row) => row.inTransit, {
       id: "inTransit",
       header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="In-Transit" className="w-full justify-end" />
+        <DataTableColumnHeader column={column} title="Reserved" className="w-full justify-end" />
       ),
       cell: (ctx) => {
         const inTransit = ctx.getValue();
@@ -197,11 +197,15 @@ function buildColumns(
                   <Truck className="h-4 w-4 mr-2" />
                   <span>Initiate Transfer</span>
                 </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => onViewHistory?.(item.id)} className="cursor-pointer">
-                  <History className="h-4 w-4 mr-2" />
-                  <span>View History</span>
-                </DropdownMenuItem>
+                {onViewHistory && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onClick={() => onViewHistory(item.id)} className="cursor-pointer">
+                      <History className="h-4 w-4 mr-2" />
+                      <span>View History</span>
+                    </DropdownMenuItem>
+                  </>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>

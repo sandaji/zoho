@@ -145,7 +145,7 @@ export const FinancialAlerts = ({ maxAlerts = 4, onViewAll }: FinancialAlertsPro
               </div>
             ))}
 
-            {alerts.length > 0 && (
+            {onViewAll && (
               <Button variant="outline" size="sm" className="w-full mt-2" onClick={onViewAll}>
                 View All Alerts
                 <ChevronRight className="h-4 w-4 ml-2" />

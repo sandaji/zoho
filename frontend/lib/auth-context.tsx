@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
-import { apiClient, TOKEN_REFRESHED_EVENT } from "./api-client";
+import { apiClient, authFetch, TOKEN_REFRESHED_EVENT } from "./api-client";
 
 export interface Branch {
   id:       string;
@@ -150,12 +150,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    * Calls the backend to re-issue a JWT scoped to the target branch,
    * then updates all local state.
    */
+  // Pass a branch id, or "all" to return to the all-branches view (admins only).
   const switchBranch = useCallback(async (branchId: string) => {
     const currentToken = token || localStorage.getItem("auth_token");
     if (!currentToken) throw new Error("Not authenticated");
 
     const apiBase = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-    const res = await fetch(`${apiBase}/v1/branches/${branchId}/switch`, {
+    const res = await authFetch(`${apiBase}/v1/branches/${branchId}/switch`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${currentToken}`,
@@ -170,7 +171,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const { data } = await res.json();
     if (data?.token && data?.user) {
-      login(data.token, data.user);
+      // The new refresh token remembers the chosen branch across token refreshes.
+      login(data.token, data.user, data.refreshToken);
     }
   }, [token, login]);
 

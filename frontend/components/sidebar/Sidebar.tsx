@@ -1,8 +1,9 @@
 "use client";
-// frontend/components/sidebar/sidebar.tsx
+// frontend/components/sidebar/Sidebar.tsx
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   Sidebar,
   SidebarContent,
@@ -31,6 +32,7 @@ import {
   Building2,
   Check,
   ChevronsUpDown,
+  Globe2,
   Search,
   Settings,
   LogOut,
@@ -44,98 +46,58 @@ import { useAuth } from "@/lib/auth-context";
 import { useHasPermission } from "@/hooks/use-permissions";
 import { hasAdminRole } from "@/lib/role-routing";
 import { useStoredStringList } from "@/hooks/use-sidebar-preferences";
-import { API_BASE_URL, API_ENDPOINTS } from "@/lib/api-config";
 import { NAVIGATION_MODULES, canAccessNavigationItem } from "@/lib/navigation";
-import type { Branch } from "@/lib/types/admin";
-import { isActivePath } from "./constants";
+import type { NavigationPage } from "@/lib/navigation";
+import { APP_NAME, isActivePath } from "./constants";
 import { CommandPalette } from "./CommandPalette";
 import { ModuleNavbar } from "./ModuleNavbar";
-import type { SwitcherBranch, SearchResult } from "./types";
-import { authFetch } from "@/lib/api-client";
+import { useGlobalSearch, useSidebarStats, useSwitcherBranches } from "./hooks";
+import type { VisibleModule } from "./types";
 
-// Internal component that uses the sidebar context
+const SECTION_LABELS: Record<string, string> = {
+  operations: "Operations",
+  reports: "Reports",
+  system: "System",
+};
+const SECTION_ORDER = ["operations", "reports", "system"] as const;
+
+type PageWithModule = NavigationPage & { module: VisibleModule };
+
 function SidebarContentInternal() {
   const router = useRouter();
   const pathname = usePathname();
+  const search = useSearchParams().toString();
   const { user, logout, switchBranch } = useAuth();
   const { hasAnyPermission, hasPermission } = useHasPermission();
   const { state, toggleSidebar, isMobile, setOpenMobile } = useSidebar();
   const isCollapsed = state === "collapsed";
 
-  // UI State
   const [isPaletteOpen, setIsPaletteOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<SearchResult[]>([]);
-  const [stats, setStats] = useState<any>({});
-  const [switcherBranches, setSwitcherBranches] = useState<SwitcherBranch[]>([]);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [isSwitching, setIsSwitching] = useState(false);
+  const [switchError, setSwitchError] = useState<string | null>(null);
+  const [shortcutHint, setShortcutHint] = useState("Ctrl K");
 
-  // Preferences
   const favorites = useStoredStringList("swiftpos.sidebar.favorites");
   const recents = useStoredStringList("swiftpos.sidebar.recents", 8);
   const pinnedModules = useStoredStringList("swiftpos.sidebar.pinned-modules");
 
-  // Derived state
   const isAdminUser = hasAdminRole(user);
+  const switcherBranches = useSwitcherBranches(isAdminUser);
+  const stats = useSidebarStats(Boolean(user), user?.branchId);
+  const searchResults = useGlobalSearch(
+    searchQuery,
+    hasAnyPermission(["inventory.product.view", "inventory.product.manage"]),
+    hasAnyPermission(["sales.order.create", "sales.order.view_all"])
+  );
 
-  // Load branches for admin users
   useEffect(() => {
-    if (!isAdminUser) return;
-    const token = localStorage.getItem("auth_token");
-    if (!token) return;
+    if (/Mac|iPhone|iPad/.test(navigator.platform)) setShortcutHint("⌘K");
+  }, []);
 
-    authFetch(`${API_BASE_URL}${API_ENDPOINTS.BRANCHES}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((payload) => {
-        const branches = payload?.data?.branches ?? payload?.data ?? [];
-        if (Array.isArray(branches)) {
-          setSwitcherBranches(
-            branches.map((branch: Branch) => ({
-              id: branch.id,
-              name: branch.name,
-              code: branch.code,
-            }))
-          );
-        }
-      })
-      .catch(() => undefined);
-  }, [isAdminUser]);
-
-  // Load stats
-  useEffect(() => {
-    if (!user || !hasPermission("admin.branch.manage")) return;
-
-    let active = true;
-    const loadStats = async () => {
-      const token = localStorage.getItem("auth_token");
-      if (!token) return;
-      try {
-        const response = await authFetch(`${API_BASE_URL}/v1/admin/stats`, {
-          headers: { Authorization: `Bearer ${token}` },
-        });
-        if (response.ok && active) {
-          setStats((await response.json()).data ?? {});
-        }
-      } catch {
-        // Sidebar remains usable when statistics are unavailable.
-      }
-    };
-
-    void loadStats();
-    const interval = window.setInterval(() => void loadStats(), 60000);
-    return () => {
-      active = false;
-      window.clearInterval(interval);
-    };
-  }, [hasPermission, user]);
-
-  // Build visible modules
-  const visibleModules = useMemo(() => {
+  const visibleModules = useMemo<VisibleModule[]>(() => {
     if (!user) return [];
-
     const visible = NAVIGATION_MODULES.map((module) => ({
       ...module,
       pages: module.pages.filter((page) =>
@@ -153,32 +115,20 @@ function SidebarContentInternal() {
     );
   }, [hasAnyPermission, pinnedModules.value, user]);
 
-  // Keyboard shortcuts
+  // Ctrl/Cmd+K toggles the palette. (Ctrl+1..3 were removed: they clash with
+  // browser tab switching.)
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      const isTyping = target?.matches("input, textarea, [contenteditable='true']");
-
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setIsPaletteOpen((open) => !open);
       }
-
-      if (!isTyping && event.ctrlKey && /^[1-3]$/.test(event.key)) {
-        const module = visibleModules[Number(event.key) - 1];
-        if (module) {
-          event.preventDefault();
-          router.push(module.pages[0].href);
-        }
-      }
     };
-
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [router, visibleModules]);
+  }, []);
 
-  // Get all pages for favorites and recents
-  const allPages = useMemo(
+  const allPages = useMemo<PageWithModule[]>(
     () => visibleModules.flatMap((module) => module.pages.map((page) => ({ ...page, module }))),
     [visibleModules]
   );
@@ -187,109 +137,65 @@ function SidebarContentInternal() {
     () =>
       [...allPages]
         .sort((a, b) => b.href.length - a.href.length)
-        .find((page) => isActivePath(pathname, page.href)),
-    [allPages, pathname]
+        .find((page) => isActivePath(pathname, page.href, search)),
+    [allPages, pathname, search]
   );
 
-  // Track recent pages
+  const currentHref = currentPage?.href;
+  const updateRecents = recents.update;
   useEffect(() => {
-    if (currentPage) {
-      recents.update((items) => [
-        currentPage.href,
-        ...items.filter((item) => item !== currentPage.href),
-      ]);
+    if (currentHref) {
+      updateRecents((items) => [currentHref, ...items.filter((item) => item !== currentHref)]);
     }
-  }, [currentPage?.href, recents.update]);
+  }, [currentHref, updateRecents]);
 
-  // Live search
-  useEffect(() => {
-    const query = searchQuery.trim();
-    if (query.length < 2) {
-      setSearchResults([]);
-      return;
-    }
+  const sections = useMemo(
+    () =>
+      SECTION_ORDER.map((key) => ({
+        key,
+        modules: visibleModules.filter((module) => module.section === key),
+      })).filter((section) => section.modules.length > 0),
+    [visibleModules]
+  );
 
-    let active = true;
-    const timeout = window.setTimeout(async () => {
-      const token = localStorage.getItem("auth_token");
-      if (!token) return;
+  const favoritePages = useMemo(
+    () => allPages.filter((page) => favorites.value.includes(page.href)),
+    [allPages, favorites.value]
+  );
+  const recentPages = useMemo(
+    () =>
+      recents.value
+        .map((href) => allPages.find((page) => page.href === href))
+        .filter((page): page is PageWithModule => Boolean(page))
+        .slice(0, 3),
+    [allPages, recents.value]
+  );
 
-      const headers = { Authorization: `Bearer ${token}` };
-      const requests: Array<{ type: SearchResult["type"]; response: Promise<Response> }> = [];
+  const closeOverlays = useCallback(() => {
+    if (isMobile) setOpenMobile(false);
+    setIsPaletteOpen(false);
+    setSearchQuery("");
+  }, [isMobile, setOpenMobile]);
 
-      if (hasAnyPermission(["inventory.product.view", "inventory.product.manage"])) {
-        requests.push({
-          type: "product",
-          response: authFetch(
-            `${API_BASE_URL}${API_ENDPOINTS.PRODUCTS}?search=${encodeURIComponent(query)}&limit=5`,
-            { headers }
-          ),
-        });
-      }
-
-      if (hasAnyPermission(["sales.order.create", "sales.order.view_all"])) {
-        requests.push({
-          type: "customer",
-          response: authFetch(
-            `${API_BASE_URL}${API_ENDPOINTS.CUSTOMERS_SEARCH}?q=${encodeURIComponent(query)}`,
-            { headers }
-          ),
-        });
-      }
-
-      const responses = await Promise.all(
-        requests.map(async ({ type, response }) => ({ type, response: await response }))
-      );
-
-      const results: SearchResult[] = [];
-      for (const { type, response } of responses) {
-        if (!response.ok) continue;
-        const payload = await response.json();
-        const data = payload?.data?.products ?? payload?.data ?? [];
-        if (!Array.isArray(data)) continue;
-
-        data
-          .slice(0, 5)
-          .forEach((item: { id: string; name?: string; productName?: string; sku?: string }) => {
-            const label = item.name ?? item.productName;
-            if (label) {
-              results.push({
-                id: item.id,
-                label: item.sku ? `${label} (${item.sku})` : label,
-                href: type === "product" ? "/dashboard/inventory" : "/dashboard/crm/customers",
-                type,
-              });
-            }
-          });
-      }
-
-      if (active) setSearchResults(results);
-    }, 200);
-
-    return () => {
-      active = false;
-      window.clearTimeout(timeout);
-    };
-  }, [hasAnyPermission, searchQuery]);
-
-  // Navigation handler
   const navigate = useCallback(
     (href: string) => {
       router.push(href);
-      if (isMobile) setOpenMobile(false);
-      setIsPaletteOpen(false);
-      setSearchQuery("");
+      closeOverlays();
     },
-    [isMobile, router, setOpenMobile]
+    [closeOverlays, router]
   );
 
   const handleBranchSwitch = async (branchId: string) => {
     if (isSwitching) return;
     setIsSwitching(true);
+    setSwitchError(null);
     try {
       await switchBranch(branchId);
       setSwitcherOpen(false);
+      // Page content is remounted by SidebarLayout (keyed on the branch).
       router.refresh();
+    } catch (error) {
+      setSwitchError(error instanceof Error ? error.message : "Could not switch branch");
     } finally {
       setIsSwitching(false);
     }
@@ -302,40 +208,45 @@ function SidebarContentInternal() {
 
   if (!user) return null;
 
-  // Get current branch name for display
-  const currentBranch = switcherBranches.find((b) => b.id === user.branchId);
+  const branchName = user.branchId
+    ? (switcherBranches.find((branch) => branch.id === user.branchId)?.name ??
+      user.branch?.name ??
+      "Branch")
+    : "All branches";
+
+  const renderPageLink = (page: PageWithModule, extra?: React.ReactNode) => (
+    <SidebarMenuItem key={page.href}>
+      <SidebarMenuButton asChild isActive={isActivePath(pathname, page.href, search)}>
+        <Link href={page.href} onClick={closeOverlays}>
+          <page.icon className="h-4 w-4" />
+          <span>{page.label}</span>
+        </Link>
+      </SidebarMenuButton>
+      {extra}
+    </SidebarMenuItem>
+  );
 
   return (
     <>
-      {/* Sidebar Header */}
       <SidebarHeader className={cn("border-b border-sidebar-border", isCollapsed ? "items-center p-2" : "p-3")}>
         <div className={cn("flex", isCollapsed ? "flex-col items-center gap-2" : "items-center justify-between gap-2.5")}>
-          <div className="flex min-w-0 items-center gap-2.5">
-            {/* <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground shadow-sm">
-              SP
-            </div> */}
-            {!isCollapsed && (
-              <div className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate text-sm font-bold pl-4 tracking-tight text-sidebar-foreground">
-                  SwiftPos
-                </span>
-                {/* <span className="truncate text-[10px] text-sidebar-foreground/65">
-                  {currentBranch?.name ?? "Enterprise Management"}
-                </span> */}
-              </div>
-            )}
-          </div>
+          {!isCollapsed && (
+            <div className="flex min-w-0 flex-1 flex-col pl-1">
+              <span className="truncate text-sm font-bold tracking-tight text-sidebar-foreground">
+                {APP_NAME}
+              </span>
+              {!isAdminUser && (
+                <span className="truncate text-[11px] text-sidebar-foreground/65">{branchName}</span>
+              )}
+            </div>
+          )}
           <SidebarMenuButton
             onClick={toggleSidebar}
             className="h-8 w-8 shrink-0 justify-center p-0"
             aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
             title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
-            {isCollapsed ? (
-              <PanelLeftOpen className="h-4 w-4" />
-            ) : (
-              <PanelLeftClose className="h-4 w-4" />
-            )}
+            {isCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
           </SidebarMenuButton>
         </div>
 
@@ -349,14 +260,27 @@ function SidebarContentInternal() {
                 >
                   <Building2 className="mr-2 h-3.5 w-3.5 text-sidebar-foreground/80" />
                   <span className="flex-1 truncate text-left font-medium">
-                    {isSwitching ? "Switching…" : (currentBranch?.name ?? "All Branches")}
+                    {isSwitching ? "Switching…" : branchName}
                   </span>
                   <ChevronsUpDown className="ml-1 h-3.5 w-3.5 opacity-50" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="max-h-[var(--radix-dropdown-menu-content-available-height)] w-[var(--radix-dropdown-menu-trigger-width)] min-w-56">
-                <DropdownMenuLabel className="px-2.5 py-2 text-xs uppercase tracking-wide text-muted-foreground">Switch Branch</DropdownMenuLabel>
+              <DropdownMenuContent
+                align="start"
+                className="max-h-[var(--radix-dropdown-menu-content-available-height)] w-[var(--radix-dropdown-menu-trigger-width)] min-w-56"
+              >
+                <DropdownMenuLabel className="px-2.5 py-2 text-xs uppercase tracking-wide text-muted-foreground">
+                  Switch Branch
+                </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={() => handleBranchSwitch("all")}
+                  className="min-h-9 gap-2 rounded-md px-2.5"
+                >
+                  <Globe2 className="h-3.5 w-3.5" />
+                  <span className="min-w-0 flex-1 truncate text-sm">All branches</span>
+                  {!user.branchId && <Check className="h-3.5 w-3.5 text-primary" />}
+                </DropdownMenuItem>
                 {switcherBranches.map((branch) => (
                   <DropdownMenuItem
                     key={branch.id}
@@ -364,17 +288,21 @@ function SidebarContentInternal() {
                     className="min-h-9 gap-2 rounded-md px-2.5"
                   >
                     <Building2 className="h-3.5 w-3.5" />
-                    <span className="min-w-0 flex-1 truncate text-primary text-sm">{branch.name}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm">{branch.name}</span>
                     {user.branchId === branch.id && <Check className="h-3.5 w-3.5 text-primary" />}
                   </DropdownMenuItem>
                 ))}
+                {switchError && (
+                  <p role="alert" className="px-2.5 py-2 text-xs text-destructive">
+                    {switchError}
+                  </p>
+                )}
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
         )}
       </SidebarHeader>
 
-      {/* Search / Command Palette Trigger */}
       <div className="border-b border-sidebar-border p-2.5">
         <SidebarMenuButton
           onClick={() => setIsPaletteOpen(true)}
@@ -388,203 +316,128 @@ function SidebarContentInternal() {
             <>
               <span className="flex-1 text-left text-xs">Search or run a command…</span>
               <kbd className="rounded border border-sidebar-border/80 bg-background px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-                ⌘K
+                {shortcutHint}
               </kbd>
             </>
           )}
         </SidebarMenuButton>
       </div>
 
-      {/* Navigation Content */}
       <SidebarContent className={cn("gap-0 overflow-x-hidden", isCollapsed ? "p-0" : "p-1.5")}>
-        {/* Group modules by section */}
-        {(() => {
-          const sections = {
-            operations: visibleModules.filter((m: any) => m.section === "operations"),
-            reports: visibleModules.filter((m: any) => m.section === "reports"),
-            system: visibleModules.filter((m: any) => m.section === "system"),
-            //  settings: visibleModules.filter((m: any) => m.section === "settings"),
-          };
-
-          const sectionLabels = {
-            operations: "Operations",
-            reports: "Reports",
-            system: "System",
-            //  settings: "Settings",
-          };
-
-          // Get favorite and recent pages
-          const favoritePages = allPages.filter((page: any) => favorites.value.includes(page.href));
-          const recentPages = recents.value
-            .map((href) => allPages.find((page: any) => page.href === href))
-            .filter(Boolean);
-
-          return (
-            <>
-              {/* Favorites Section */}
-              {!isCollapsed && favoritePages.length > 0 && (
-                  <SidebarGroup className={isCollapsed ? "p-0" : "p-1"}>
-                  <SidebarGroupLabel>Favorites</SidebarGroupLabel>
-                  <SidebarMenu>
-                    {favoritePages.map((page: any) => (
-                      <SidebarMenuItem key={page.href}>
-                        <SidebarMenuButton asChild isActive={isActivePath(pathname, page.href)}>
-                          <a
-                            href={page.href}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              navigate(page.href);
-                            }}
-                          >
-                            <page.icon className="h-4 w-4" />
-                            <span>{page.label}</span>
-                          </a>
-                        </SidebarMenuButton>
-                        <SidebarMenuAction
-                          onClick={() => favorites.toggle(page.href)}
-                          className="text-amber-500"
-                        >
-                          <Star className="h-3 w-3 fill-current" />
-                        </SidebarMenuAction>
-                      </SidebarMenuItem>
-                    ))}
-                  </SidebarMenu>
-                </SidebarGroup>
+        {!isCollapsed && favoritePages.length > 0 && (
+          <SidebarGroup className="p-1">
+            <SidebarGroupLabel>Favorites</SidebarGroupLabel>
+            <SidebarMenu>
+              {favoritePages.map((page) =>
+                renderPageLink(
+                  page,
+                  <SidebarMenuAction
+                    onClick={() => favorites.toggle(page.href)}
+                    aria-label={`Remove ${page.label} from favorites`}
+                    className="text-warning"
+                  >
+                    <Star className="h-3 w-3 fill-current" />
+                  </SidebarMenuAction>
+                )
               )}
+            </SidebarMenu>
+          </SidebarGroup>
+        )}
 
-              {/* Recent Section */}
-              {!isCollapsed && recentPages.length > 0 && (
-                  <SidebarGroup className={isCollapsed ? "p-0" : "p-1"}>
-                  <SidebarGroupLabel>Recent</SidebarGroupLabel>
-                  <SidebarMenu>
-                    {recentPages.slice(0, 3).map((page: any) => (
-                      <SidebarMenuItem key={page.href}>
-                        <SidebarMenuButton asChild isActive={isActivePath(pathname, page.href)}>
-                          <a
-                            href={page.href}
-                            onClick={(e) => {
-                              e.preventDefault();
-                              navigate(page.href);
-                            }}
-                          >
-                            <page.icon className="h-4 w-4" />
-                            <span>{page.label}</span>
-                          </a>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    ))}
-                  </SidebarMenu>
-                </SidebarGroup>
-              )}
+        {!isCollapsed && recentPages.length > 0 && (
+          <SidebarGroup className="p-1">
+            <SidebarGroupLabel>Recent</SidebarGroupLabel>
+            <SidebarMenu>{recentPages.map((page) => renderPageLink(page))}</SidebarMenu>
+          </SidebarGroup>
+        )}
 
-              {/* Main Navigation Sections */}
-              {Object.entries(sections).map(([sectionKey, sectionModules]) => {
-                if (!sectionModules.length) return null;
+        {sections.map(({ key, modules }) => (
+          <SidebarGroup key={key} className={isCollapsed ? "p-0" : "p-1"}>
+            {!isCollapsed && <SidebarGroupLabel>{SECTION_LABELS[key]}</SidebarGroupLabel>}
+            <SidebarMenu>
+              {modules.map((module) => {
+                const Icon = module.icon;
+                const isPinned = pinnedModules.value.includes(module.id);
+                const isActive = module.pages.some((page) => isActivePath(pathname, page.href, search));
+                const summary = module.summary?.(stats);
 
                 return (
-                  <SidebarGroup key={sectionKey} className={isCollapsed ? "p-0" : "p-1"}>
-                    {!isCollapsed && (
-                      <SidebarGroupLabel>
-                        {sectionLabels[sectionKey as keyof typeof sectionLabels]}
-                      </SidebarGroupLabel>
-                    )}
-                    <SidebarMenu>
-                      {sectionModules.map((module: any) => {
-                        const Icon = module.icon;
-                        const isPinned = pinnedModules.value.includes(module.id);
-                        const isActive = module.pages.some((page: any) =>
-                          isActivePath(pathname, page.href)
-                        );
-
-                        return (
-                          <SidebarMenuItem key={module.id}>
-                            <SidebarMenuButton
-                              isActive={isActive}
-                              onClick={() => navigate(module.pages[0].href)}
-                              tooltip={module.label}
-                              className="w-full pr-16"
-                            >
-                              <Icon
-                                className={cn(
-                                  "h-4 w-4",
-                                  isActive ? "text-sidebar-accent-foreground" : "text-sidebar-foreground/60"
-                                )}
-                              />
-                              {!isCollapsed && (
-                                <>
-                                  <span className="flex-1">{module.label}</span>
-                                  {module.summary?.(stats) && (
-                                      <Badge variant="secondary" className="border-0 bg-sidebar-accent px-1.5 text-[10px] font-medium text-sidebar-foreground">
-                                      {module.summary(stats)}
-                                    </Badge>
-                                  )}
-                                </>
-                              )}
-                            </SidebarMenuButton>
-                            {!isCollapsed && (
-                              <SidebarMenuAction
-                                onClick={() => pinnedModules.toggle(module.id)}
-                                aria-label={`${isPinned ? "Unpin" : "Pin"} ${module.label}`}
-                                title={`${isPinned ? "Unpin" : "Pin"} ${module.label}`}
-                                showOnHover
-                                className="right-0"
+                  <SidebarMenuItem key={module.id}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={isActive}
+                      tooltip={module.label}
+                      className="w-full pr-16"
+                    >
+                      <Link href={module.pages[0].href} onClick={closeOverlays}>
+                        <Icon
+                          className={cn(
+                            "h-4 w-4",
+                            isActive ? "text-sidebar-accent-foreground" : "text-sidebar-foreground/60"
+                          )}
+                        />
+                        {!isCollapsed && (
+                          <>
+                            <span className="flex-1">{module.label}</span>
+                            {summary && (
+                              <Badge
+                                variant="secondary"
+                                className="border-0 bg-sidebar-accent px-1.5 text-[10px] font-medium text-sidebar-foreground"
                               >
-                                <Pin
-                                  className={cn("h-3 w-3", isPinned && "fill-current text-sidebar-accent-foreground")}
-                                />
-                              </SidebarMenuAction>
+                                {summary}
+                              </Badge>
                             )}
-                          </SidebarMenuItem>
-                        );
-                      })}
-                    </SidebarMenu>
-                  </SidebarGroup>
+                          </>
+                        )}
+                      </Link>
+                    </SidebarMenuButton>
+                    {!isCollapsed && (
+                      <SidebarMenuAction
+                        onClick={() => pinnedModules.toggle(module.id)}
+                        aria-label={`${isPinned ? "Unpin" : "Pin"} ${module.label}`}
+                        title={`${isPinned ? "Unpin" : "Pin"} ${module.label}`}
+                        showOnHover
+                        className="right-0"
+                      >
+                        <Pin className={cn("h-3 w-3", isPinned && "fill-current text-sidebar-accent-foreground")} />
+                      </SidebarMenuAction>
+                    )}
+                  </SidebarMenuItem>
                 );
               })}
-            </>
-          );
-        })()}
+            </SidebarMenu>
+          </SidebarGroup>
+        ))}
       </SidebarContent>
 
-      {/* Sidebar Footer */}
       <SidebarFooter className="border-t border-sidebar-border p-2">
         <SidebarMenu className={cn("items-stretch gap-1", isCollapsed ? "flex-col" : "flex-row")}>
-              {/* Settings - Left side */}
-              <SidebarMenuItem className={!isCollapsed ? "min-w-0 flex-1" : undefined}>
-                <SidebarMenuButton
-                  asChild
-                  isActive={isActivePath(pathname, "/dashboard/settings")}
-                  tooltip="Settings"
-                >
-                  <a
-                    href="/dashboard/settings"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      navigate("/dashboard/settings");
-                    }}
-                    className="flex items-center gap-2"
-                  >
-                    <Settings className="h-4 w-4" />
-                    {!isCollapsed && <span>Settings</span>}
-                  </a>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+          <SidebarMenuItem className={!isCollapsed ? "min-w-0 flex-1" : undefined}>
+            <SidebarMenuButton
+              asChild
+              isActive={isActivePath(pathname, "/dashboard/settings", search)}
+              tooltip="Settings"
+            >
+              <Link href="/dashboard/settings" onClick={closeOverlays} className="flex items-center gap-2">
+                <Settings className="h-4 w-4" />
+                {!isCollapsed && <span>Settings</span>}
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
 
-              {/* Logout - Right side */}
-              <SidebarMenuItem className={!isCollapsed ? "min-w-0 flex-1" : undefined}>
-                <SidebarMenuButton
-                  onClick={handleLogout}
-                  tooltip="Logout"
-                  className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                >
-                  <LogOut className="h-4 w-4" />
-                  {!isCollapsed && <span>Logout</span>}
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+          <SidebarMenuItem className={!isCollapsed ? "min-w-0 flex-1" : undefined}>
+            <SidebarMenuButton
+              onClick={handleLogout}
+              tooltip="Logout"
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+            >
+              <LogOut className="h-4 w-4" />
+              {!isCollapsed && <span>Logout</span>}
+            </SidebarMenuButton>
+          </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
 
-      {/* Command Palette - rendered outside sidebar */}
       <CommandPalette
         isOpen={isPaletteOpen}
         onOpenChange={setIsPaletteOpen}
@@ -604,7 +457,6 @@ function SidebarContentInternal() {
   );
 }
 
-// Main Sidebar component using shadcn Sidebar
 export function CustomSidebar() {
   return (
     <Sidebar collapsible="icon" variant="sidebar">
@@ -613,20 +465,22 @@ export function CustomSidebar() {
   );
 }
 
-// Layout wrapper component
 export function SidebarLayout({ children }: { children: React.ReactNode }) {
+  const { user } = useAuth();
+
   return (
     <SidebarProvider defaultOpen={true}>
       <CustomSidebar />
       <main className="flex-1 overflow-y-auto">
         <div className="sticky top-0 z-30 flex h-14 items-center border-b bg-background px-4 lg:hidden">
           <SidebarTrigger />
-          <span className="ml-2 font-semibold">SwiftPos</span>
+          <span className="ml-2 font-semibold">{APP_NAME}</span>
         </div>
         <ModuleNavbar />
-        {children}
+        {/* Remount page content when the branch changes so every page refetches
+            for the new branch instead of showing the previous branch's data. */}
+        <div key={user?.branchId ?? "all"}>{children}</div>
       </main>
     </SidebarProvider>
   );
 }
-

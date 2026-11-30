@@ -65,24 +65,36 @@ export function verifyToken(token: string): TokenPayload {
  * It carries only the user id; role, branch and permissions are re-read from
  * the database when it is exchanged, so privilege changes take effect.
  */
-export function generateRefreshToken(userId: string): string {
-  return jwt.sign({ userId, type: "refresh" }, JWT_REFRESH_SECRET, {
-    expiresIn: JWT_REFRESH_EXPIRY as string | number,
-  } as jwt.SignOptions);
+export function generateRefreshToken(userId: string, branchContext?: string): string {
+  // branchContext is set only when an admin has switched branch ("all" or a
+  // branch id), so that context survives token refreshes. It is re-validated
+  // against the database on every refresh.
+  return jwt.sign(
+    { userId, type: "refresh", ...(branchContext ? { branchContext } : {}) },
+    JWT_REFRESH_SECRET,
+    {
+      expiresIn: JWT_REFRESH_EXPIRY as string | number,
+    } as jwt.SignOptions,
+  );
 }
 
 /**
  * Verify a refresh token and return the user id it was issued for.
  * Throws if the token is invalid, expired or not a refresh token.
  */
-export function verifyRefreshToken(token: string): { userId: string } {
+export function verifyRefreshToken(token: string): {
+  userId: string;
+  branchContext?: string;
+} {
   const decoded = jwt.verify(token, JWT_REFRESH_SECRET, {
     algorithms: ["HS256"],
-  }) as { userId?: string; type?: string };
+  }) as { userId?: string; type?: string; branchContext?: string };
   if (decoded.type !== "refresh" || !decoded.userId) {
     throw new Error("Not a refresh token");
   }
-  return { userId: decoded.userId };
+  return decoded.branchContext
+    ? { userId: decoded.userId, branchContext: decoded.branchContext }
+    : { userId: decoded.userId };
 }
 
 /**

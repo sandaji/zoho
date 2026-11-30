@@ -15,6 +15,7 @@ import {
 import { TokenPayload } from "../../../types";
 import { logger } from "@core/utils/logger";
 import { PermissionService } from "./permission.service";
+import { hasAdminRole } from "@core/utils/role.helper";
 
 // Public self-registration always receives this least-privileged role.
 const DEFAULT_REGISTRATION_ROLE = "cashier";
@@ -358,7 +359,9 @@ export class AuthService {
 
     const roles = await PermissionService.getUserRoles(user.id);
     if (user.role && !roles.includes(user.role)) roles.push(user.role);
-    if (!roles.includes("admin")) {
+    // Same admin definition as the rest of the backend (admin, super_admin,
+    // erp_admin). Checking for "admin" alone locked out super_admin accounts.
+    if (!hasAdminRole({ role: user.role as any, roles })) {
       throw new AppError(
         ErrorCode.FORBIDDEN,
         403,
@@ -395,6 +398,8 @@ export class AuthService {
     };
 
     const token = generateToken(tokenPayload);
+    // The refresh token remembers the chosen branch ("all" or a branch id).
+    const refreshToken = generateRefreshToken(user.id, targetBranchId);
     const permissions = await PermissionService.getUserPermissions(user.id);
     logger.info(
       { adminUserId, targetBranchId },
@@ -403,6 +408,7 @@ export class AuthService {
 
     return {
       token,
+      refreshToken,
       user: {
         id: user.id,
         email: user.email,
@@ -432,8 +438,9 @@ export class AuthService {
     }
 
     let userId: string;
+    let branchContext: string | undefined;
     try {
-      userId = verifyRefreshToken(refreshToken).userId;
+      ({ userId, branchContext } = verifyRefreshToken(refreshToken));
     } catch {
       throw new AppError(
         ErrorCode.UNAUTHORIZED,
@@ -466,16 +473,38 @@ export class AuthService {
       roles.push(user.role);
     }
 
+    // An admin who switched branch keeps that context across refreshes.
+    // Everyone else, and admins who never switched, get their home branch.
+    let activeBranchId: string | null = user.branchId;
+    let activeBranch = user.branch;
+    let activeContext: string | undefined;
+    if (branchContext && hasAdminRole({ role: user.role as any, roles })) {
+      if (branchContext === "all") {
+        activeBranchId = null;
+        activeBranch = null;
+        activeContext = "all";
+      } else {
+        const switched = await prisma.branch.findUnique({
+          where: { id: branchContext },
+        });
+        if (switched?.isActive) {
+          activeBranchId = switched.id;
+          activeBranch = switched;
+          activeContext = switched.id;
+        }
+      }
+    }
+
     const tokenPayload: TokenPayload = {
       userId: user.id,
       email: user.email,
       role: (user.role || "user") as any,
       roles,
-      branchId: user.branchId,
+      branchId: activeBranchId,
     };
 
     const token = generateToken(tokenPayload);
-    const newRefreshToken = generateRefreshToken(user.id);
+    const newRefreshToken = generateRefreshToken(user.id, activeContext);
     logger.info({ userId: user.id }, "Token refreshed for user");
 
     return {
@@ -487,8 +516,8 @@ export class AuthService {
         name: user.name,
         role: (user.role || "user") as any,
         roles,
-        branchId: user.branchId,
-        branch: user.branch,
+        branchId: activeBranchId,
+        branch: activeBranch,
         permissions,
       },
     };

@@ -41,6 +41,7 @@ import mpesaRoutes from "../modules/mpesa/mpesa.routes";
 import integrationsRoutes from "../modules/integrations/integrations.routes";
 import publicApiRoutes from "../modules/integrations/public.routes";
 import forecastRoutes from "../modules/forecasting/forecast.routes";
+import navigationRoutes from "../modules/navigation/navigation.routes";
 import { PDFController } from "../modules/pos/controllers/pdf.controller";
 import notificationController from "../modules/notifications/notification.controller";
 
@@ -929,5 +930,6 @@ router.use("/mpesa", mpesaRoutes);
 router.use("/integrations", integrationsRoutes);
 router.use("/public", publicApiRoutes);
 router.use("/forecast", forecastRoutes);
+router.use("/navigation", navigationRoutes);
 
 export default router;

@@ -3,6 +3,14 @@ Below is a general, practical guide to how invoicing usually works in a POS syst
 # 1. Logging in and navigating to the POS
 
 Typical flow:
+git --no-pager diff --stat -- \
+  app/dashboard/page.tsx \
+  app/dashboard/finance/page.tsx \
+  components/finance/financial-alerts.tsx \
+  components/finance/quick-actions.tsx \
+  app/dashboard/inventory/components/quick-actions.tsx \
+  app/dashboard/inventory/components/enhanced-inventory-table.tsx \
+  app/dashboard/inventory/components/kpi-cards.tsx
 
 Open the POS app on your computer/tablet/browser.
 

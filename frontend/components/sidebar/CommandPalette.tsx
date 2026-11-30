@@ -10,7 +10,8 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
-import type { SearchResult } from "./types";
+import type { NavigationPage } from "@/lib/navigation";
+import type { SearchResult, VisibleModule } from "./types";
 import { cn } from "@/lib/utils";
 
 interface CommandPaletteProps {
@@ -19,7 +20,7 @@ interface CommandPaletteProps {
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   searchResults: SearchResult[];
-  modules: any[];
+  modules: VisibleModule[];
   isAdminUser: boolean;
   hasPermission: (...permissions: string[]) => boolean;
   onNavigate: (href: string) => void;
@@ -50,7 +51,7 @@ export function CommandPalette({
 
         <CommandGroup heading="Navigate">
           {modules.flatMap((module) =>
-            module.pages.map((page: any) => {
+            module.pages.map((page: NavigationPage) => {
               const PageIcon = page.icon;
               return (
                 <CommandItem
