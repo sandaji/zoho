@@ -5,13 +5,27 @@ import { useCallback, useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Download, RefreshCw, AlertCircle, Truck } from "lucide-react";
+import {
+  Search,
+  Download,
+  RefreshCw,
+  AlertCircle,
+  Truck,
+  MoreHorizontal,
+  ChevronDown,
+} from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { StockLevelChart } from "./components/stock-level-chart";
 import { CategoryDistribution } from "./components/category-distribution";
 import { LowStockItems } from "./components/low-stock-items";
 import { QuickActions } from "./components/quick-actions";
-import { BranchSelector } from "./components/branch-selector";
 import { KPICards } from "./components/kpi-cards";
 import { EnhancedInventoryTable } from "./components/enhanced-inventory-table";
 import { StockTransferModal } from "./components/stock-transfer-modal";
@@ -24,7 +38,6 @@ import { toast } from "sonner";
 interface SelectedItemForTransfer {
   id: string;
   name: string;
-  availableStock: number;
 }
 
 interface SelectedItemForAdjustment {
@@ -39,8 +52,8 @@ export default function InventoryDashboard() {
     products,
     stats,
     categories,
-    branches,
     pagination,
+    statsUnavailable,
 
     // State
     isLoading,
@@ -59,7 +72,6 @@ export default function InventoryDashboard() {
   } = useInventory();
 
   const { token } = useAuth();
-  const [selectedBranch, setSelectedBranch] = useState<string>("all");
   const [transferModalOpen, setTransferModalOpen] = useState(false);
   const [selectedItemForTransfer, setSelectedItemForTransfer] =
     useState<SelectedItemForTransfer | null>(null);
@@ -68,9 +80,6 @@ export default function InventoryDashboard() {
     useState<SelectedItemForAdjustment | null>(null);
   const [warehouses, setWarehouses] = useState<
     Array<{ id: string; name: string; code?: string; location?: string }>
-  >([]);
-  const [inventoryRows, setInventoryRows] = useState<
-    Array<{ productId: string; warehouseId: string; available: number }>
   >([]);
 
   // Transform products for components that expect the enhanced interface
@@ -101,13 +110,7 @@ export default function InventoryDashboard() {
       branch: "All Branches",
     };
   });
-
-  // Show error toast if there's an error
-  useEffect(() => {
-    if (error) {
-      toast.error(error);
-    }
-  }, [error]);
+  const attentionItems = transformedProducts.filter((product) => product.status !== "in_stock");
 
   const loadTransferContext = useCallback(async () => {
     if (!token) return;
@@ -122,40 +125,23 @@ export default function InventoryDashboard() {
           ? (warehouseResponse as any).data.warehouses
           : [];
     } catch (err) {
-      console.warn("Falling back to branch list for transfer warehouses", err);
-      warehouseData = (branches || []).map((branch) => ({
-        id: branch.id,
-        name: branch.name,
-        code: branch.code,
-        location: "",
-      }));
+      // Branch ids are not warehouse ids, so there is no safe fallback here.
+      console.error("Could not load warehouses for transfers", err);
+      toast.error("Could not load warehouses for transfers");
     }
 
     setWarehouses(warehouseData);
-
-    const inventoryData = (products || []).flatMap((product) => {
-      if (!Array.isArray(product.branchInventory) || product.branchInventory.length === 0) {
-        return [];
-      }
-
-      return product.branchInventory.map((entry) => ({
-        productId: product.id,
-        warehouseId: entry.branchId || entry.branch?.id || "",
-        available: Number(entry.available ?? entry.quantity ?? 0),
-      }));
-    });
-
-    setInventoryRows(inventoryData);
-  }, [branches, products, token]);
+  }, [token]);
 
   useEffect(() => {
     void loadTransferContext();
   }, [loadTransferContext]);
 
   const handleRefresh = async () => {
-    await refresh();
+    const loaded = await refresh();
     await loadTransferContext();
-    toast.success("Inventory refreshed successfully");
+    // refresh() reports its own error when loading fails, so only confirm success.
+    if (loaded) toast.success("Inventory refreshed successfully");
   };
 
   const handleExport = () => {
@@ -163,15 +149,7 @@ export default function InventoryDashboard() {
   };
 
   const handleInitiateTransfer = (itemId: string, itemName: string) => {
-    const quantity = inventoryRows
-      .filter((row) => row.productId === itemId)
-      .reduce((sum, row) => sum + row.available, 0);
-
-    setSelectedItemForTransfer({
-      id: itemId,
-      name: itemName,
-      availableStock: quantity,
-    });
+    setSelectedItemForTransfer({ id: itemId, name: itemName });
     setTransferModalOpen(true);
   };
 
@@ -186,11 +164,14 @@ export default function InventoryDashboard() {
     setAdjustStockModalOpen(true);
   };
 
-  const inventoryAvailabilityMap = inventoryRows.reduce<Record<string, number>>((acc, row) => {
-    const key = `${row.productId}:${row.warehouseId}`;
-    acc[key] = (acc[key] || 0) + row.available;
-    return acc;
-  }, {});
+  // Stock at the chosen source warehouse. null means this user cannot see it.
+  const getAvailability = useCallback(
+    async (itemId: string, warehouseId: string) => {
+      if (!token) return null;
+      return warehouseService.getStockAt(itemId, warehouseId, token);
+    },
+    [token]
+  );
 
   const handleTransferSubmit = async (data: {
     itemId: string;
@@ -199,9 +180,11 @@ export default function InventoryDashboard() {
     quantity: number;
     notes: string;
   }) => {
+    // Errors are thrown after the message is shown, so the form stays open
+    // with what the person entered.
     if (!token) {
       toast.error("You need to be signed in to create a transfer");
-      return;
+      throw new Error("Not signed in");
     }
 
     try {
@@ -214,67 +197,61 @@ export default function InventoryDashboard() {
         },
         token
       );
-
-      toast.success("Stock transfer request created successfully");
-      setTransferModalOpen(false);
-      await refresh();
-      await loadTransferContext();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Failed to create stock transfer");
+      throw error;
     }
+
+    toast.success("Stock transfer request created successfully");
+    setTransferModalOpen(false);
+    await refresh();
   };
 
   return (
-    <div className="min-h-screen bg-background mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-      {/* Header Section */}
-      <div className="space-y-6">
-        {/* Title + Branch Selector Row */}
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Inventory Dashboard
-            </h1>
-            <p className="text-muted-foreground">
-              Manage and monitor your inventory across all branches
-            </p>
-          </div>
-
-          {/* Branch Selector */}
-          <BranchSelector
-            branches={branches || []}
-            selectedBranch={selectedBranch}
-            onBranchChange={setSelectedBranch}
-            isLoading={isLoading}
-          />
+    <div className="mx-auto min-h-screen max-w-7xl space-y-5 bg-background px-4 py-5 sm:px-6 lg:px-8">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            Inventory
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Review stock levels and manage products.
+          </p>
         </div>
-
-        {/* Action Buttons Row */}
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <QuickActions onProductAdded={refresh} />
           <Button
-            onClick={() => setTransferModalOpen(true)}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground"
-          >
-            <Truck className="h-4 w-4 mr-2" />
-            New Transfer
-          </Button>
-          <Button
-            onClick={handleExport}
+            onClick={() => {
+              setSelectedItemForTransfer(null);
+              setTransferModalOpen(true);
+            }}
             variant="outline"
-            disabled={isLoading || products.length === 0}
           >
-            <Download className="h-4 w-4 mr-2" />
-            Export
+            <Truck className="mr-2 h-4 w-4" />
+            Transfer stock
           </Button>
-          <Button
-            onClick={handleRefresh}
-            disabled={isLoading}
-            variant="secondary"
-          >
-            <RefreshCw className={`h-4 w-4 mr-2 ${isLoading ? "animate-spin" : ""}`} />
-            Refresh
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label="More inventory actions">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onClick={handleExport}
+                disabled={isLoading || products.length === 0}
+              >
+                <Download className="h-4 w-4" />
+                Export inventory
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleRefresh} disabled={isLoading}>
+                <RefreshCw className="h-4 w-4" />
+                Refresh data
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
-      </div>
+      </header>
 
       {/* Error Alert */}
       {error && (
@@ -285,23 +262,25 @@ export default function InventoryDashboard() {
       )}
 
       {/* Search and Filters */}
-      <Card className="bg-card border-border">
-        <CardContent className="p-4">
-          <div className="flex flex-col sm:flex-row gap-4">
-            <div className="flex-1 relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      <Card>
+        <CardContent className="p-3 sm:p-4">
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 placeholder="Search items by name or SKU..."
                 value={filters.search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-10"
+                className="pl-9"
+                aria-label="Search inventory"
               />
             </div>
-            <div className="flex gap-2">
+            <div className="sm:w-56">
               <select
                 value={filters.category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="px-3 py-2 border border-input rounded-md bg-background text-foreground"
+                aria-label="Filter by category"
+                className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm text-foreground"
                 disabled={isLoading}
               >
                 <option value="all">All Categories</option>
@@ -327,18 +306,21 @@ export default function InventoryDashboard() {
       ) : (
         <>
           {/* KPI Summary Cards */}
-          <KPICards
-            totalItems={stats.totalItems}
-            lowStockAlerts={stats.lowStockCount}
-            pendingTransfers={transformedProducts.reduce((sum, p) => sum + p.inTransit, 0)}
-            totalInventoryValue={stats.totalValue}
-          />
-
-          {/* Charts Section */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <StockLevelChart items={transformedProducts} />
-            <CategoryDistribution items={transformedProducts} />
-          </div>
+          {statsUnavailable ? (
+            <Alert>
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>
+                Summary figures could not be loaded. Use Refresh data to try again.
+              </AlertDescription>
+            </Alert>
+          ) : (
+            <KPICards
+              totalItems={stats.totalItems}
+              lowStockAlerts={stats.lowStockCount}
+              pendingTransfers={transformedProducts.reduce((sum, p) => sum + p.inTransit, 0)}
+              totalInventoryValue={stats.totalValue}
+            />
+          )}
 
           {/* Main Table Section */}
           <EnhancedInventoryTable
@@ -351,40 +333,25 @@ export default function InventoryDashboard() {
             pagination={pagination}
           />
 
-          {/* Bottom Section */}
-          <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-            <div className="xl:col-span-2">
-              <LowStockItems items={transformedProducts.filter((p) => p.status !== "in_stock")} />
-            </div>
-            <div className="space-y-6">
-              <QuickActions onProductAdded={refresh} />
-            </div>
-          </div>
-
-          {/* Empty State */}
-          {!isLoading && products.length === 0 && (
-            <div className="flex flex-col items-center justify-center py-12 text-center">
-              <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
-                <AlertCircle className="h-8 w-8 text-muted-foreground" />
+          {products.length > 0 && (
+            <details className="group overflow-hidden rounded-xl border bg-card">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-sm font-medium hover:bg-muted/40">
+                <span>Inventory insights</span>
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  {attentionItems.length > 0 && (
+                    <Badge variant="outline">{attentionItems.length} on this page</Badge>
+                  )}
+                  <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
+                </span>
+              </summary>
+              <div className="space-y-5 border-t p-4">
+                <div className="grid gap-5 lg:grid-cols-2">
+                  <StockLevelChart items={transformedProducts} />
+                  <CategoryDistribution items={transformedProducts} />
+                </div>
+                <LowStockItems items={attentionItems} />
               </div>
-              <h3 className="text-lg font-semibold text-foreground mb-2">
-                No products found
-              </h3>
-              <p className="text-muted-foreground mb-4">
-                {filters.search || filters.category !== "all"
-                  ? "Try adjusting your filters"
-                  : "Get started by adding your first product"}
-              </p>
-              <Button
-                onClick={() => {
-                  setSearch("");
-                  setCategory("all");
-                }}
-                variant="outline"
-              >
-                Clear Filters
-              </Button>
-            </div>
+            </details>
           )}
         </>
       )}
@@ -404,9 +371,8 @@ export default function InventoryDashboard() {
         open={transferModalOpen}
         onOpenChange={setTransferModalOpen}
         itemId={selectedItemForTransfer?.id}
-        availableStock={selectedItemForTransfer?.availableStock}
         warehouses={warehouses}
-        inventoryAvailability={inventoryAvailabilityMap}
+        getAvailability={getAvailability}
         items={products.map((p) => ({ id: p.id, name: p.name, sku: p.sku }))}
         onSubmit={handleTransferSubmit}
       />

@@ -56,7 +56,7 @@ router.post("/bulk-import", authenticate, requirePermission('inventory.product.m
 // Get all products with pagination and filters
 router.get("/", authenticate, requirePermission('inventory.product.view'), async (req, res, next) => {
   try {
-    const { page = "1", limit = "50", search, category, status, branchId, vendorId } = req.query;
+    const { page = "1", limit = "50", search, category, status, branchId, vendorId, sortBy, sortOrder } = req.query;
 
     const result = await productService.getProducts({
       page: parseInt(page as string),
@@ -66,6 +66,9 @@ router.get("/", authenticate, requirePermission('inventory.product.view'), async
       status: status as string,
       branchId: branchId as string,
       vendorId: vendorId as string,
+      // The service only accepts a fixed list of sortable columns.
+      sortBy: typeof sortBy === "string" ? sortBy : undefined,
+      sortOrder: sortOrder === "desc" ? "desc" : "asc",
     });
 
     res.json({

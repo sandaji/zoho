@@ -292,29 +292,42 @@ export class StockCountService {
     const inv = new InventoryService();
 
     for (const l of lines) {
-      if (l.countedQty == null) continue;
-      const live = await prisma.inventory.findUnique({
-        where: { productId_warehouseId: { productId: l.productId, warehouseId: c.warehouseId } },
-        select: { quantity: true },
-      });
-      const delta = l.countedQty - (live?.quantity ?? 0);
-      if (delta !== 0) {
-        const moved = l.systemQty != null && l.systemQty !== (live?.quantity ?? 0);
-        await inv.adjustInventory(
-          {
-            productId: l.productId,
-            warehouseId: c.warehouseId,
-            adjustmentType: delta > 0 ? "increase" : "decrease",
-            quantity: Math.abs(delta),
-            reason: "count_variance",
-            reference: `${c.countNumber} / ${approvalNumber}`,
-            notes: `Stock count ${c.countNumber}${moved ? ` (system moved from ${l.systemQty} to ${live?.quantity ?? 0} since counting)` : ""}`,
-            unitCost: l.unitCost || undefined,
-          } as any,
-          requesterId,
-        );
+      // A count can only reach approval with every line counted, so a missing
+      // value means something is wrong. Stop rather than post a partial count.
+      if (l.countedQty == null || l.systemQty == null) {
+        throw new Error(`Count line ${l.sku} has no counted or system quantity`);
       }
-      await prisma.stockCountLine.update({ where: { id: l.id }, data: { appliedAt: new Date() } });
+      // The variance found at count time. Sales and receipts since then are
+      // already in live stock, so they must not be reversed.
+      const delta = l.countedQty - l.systemQty;
+
+      // Claim the line and move stock in one transaction: both happen or
+      // neither does, so a retry can never apply a line twice.
+      await prisma.$transaction(
+        async (tx) => {
+          const claim = await tx.stockCountLine.updateMany({
+            where: { id: l.id, appliedAt: null },
+            data: { appliedAt: new Date() },
+          });
+          if (claim.count !== 1 || delta === 0) return;
+
+          await inv.adjustInventory(
+            {
+              productId: l.productId,
+              warehouseId: c.warehouseId,
+              adjustmentType: delta > 0 ? "increase" : "decrease",
+              quantity: Math.abs(delta),
+              reason: "count_variance",
+              reference: `${c.countNumber} / ${approvalNumber}`,
+              notes: `Stock count ${c.countNumber} (counted ${l.countedQty}, system ${l.systemQty} at count time)`,
+              unitCost: l.unitCost || undefined,
+            } as any,
+            requesterId,
+            tx,
+          );
+        },
+        { timeout: 15000 },
+      );
     }
     await prisma.$transaction([
       prisma.stockCount.update({ where: { id: countId }, data: { status: "POSTED", postedAt: new Date() } }),

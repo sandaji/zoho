@@ -42,7 +42,7 @@ interface GetProductsQuery {
   status?: string;
   branchId?: string; // Branch-specific inventory filtering
   vendorId?: string; // Vendor-specific filtering
-  sortBy?: "name" | "sku" | "price" | "createdAt" | "quantity";
+  sortBy?: string;
   sortOrder?: "asc" | "desc";
 }
 
@@ -502,14 +502,20 @@ export class ProductService {
         where.vendorId = vendorId;
       }
 
-      // Build sort order
-      const orderBy: any = {};
-      if (query.sortBy) {
-        const field = query.sortBy === "price" ? "unit_price" : query.sortBy;
-        orderBy[field] = query.sortOrder || "asc";
-      } else {
-        orderBy.createdAt = "desc";
-      }
+      // Sort by an allowed column only, with id as a tie-breaker so pages stay
+      // stable. Anything else falls back to newest first.
+      const SORT_COLUMNS: Record<string, string> = {
+        name: "name",
+        sku: "sku",
+        category: "category",
+        cost_price: "cost_price",
+        price: "unit_price",
+        createdAt: "createdAt",
+      };
+      const sortColumn = query.sortBy ? SORT_COLUMNS[query.sortBy] : undefined;
+      const orderBy: any[] = sortColumn
+        ? [{ [sortColumn]: query.sortOrder === "desc" ? "desc" : "asc" }, { id: "asc" }]
+        : [{ createdAt: "desc" }, { id: "asc" }];
 
       // Get products and total count
       const [products, total] = await Promise.all([

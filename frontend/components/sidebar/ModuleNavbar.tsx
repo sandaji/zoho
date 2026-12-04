@@ -13,6 +13,13 @@ import {
 } from "@/lib/navigation";
 import { isActivePath } from "./constants";
 import { cn } from "@/lib/utils";
+import { ChevronDown } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 type VisibleModule = NavigationModule & { pages: NavigationPage[] };
 
@@ -84,6 +91,14 @@ export function ModuleNavbar() {
 
   if (!currentModule) return null;
 
+  // If a user can only see secondary pages, show them inline rather than
+  // leaving a bar with nothing but "More".
+  const primaryPages = currentModule.pages.filter((page) => !page.secondary);
+  const inlinePages = primaryPages.length > 0 ? primaryPages : currentModule.pages;
+  const morePages =
+    primaryPages.length > 0 ? currentModule.pages.filter((page) => page.secondary) : [];
+  const activeMorePage = morePages.find((page) => page.id === activePageId);
+
   return (
     <div className="w-full border-b border-border bg-card/95">
       <div className="flex min-w-0 items-center gap-4 px-4 py-2 sm:px-6">
@@ -94,7 +109,7 @@ export function ModuleNavbar() {
           aria-label={`${currentModule.label} navigation`}
           className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto"
         >
-          {currentModule.pages.map((page) => {
+          {inlinePages.map((page) => {
             const isActive = page.id === activePageId;
 
             return (
@@ -113,6 +128,35 @@ export function ModuleNavbar() {
               </Link>
             );
           })}
+          {morePages.length > 0 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                className={cn(
+                  "flex shrink-0 items-center gap-1 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  activeMorePage
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                )}
+              >
+                {/* Name the current page so users can still see where they are. */}
+                {activeMorePage ? activeMorePage.label : "More"}
+                <ChevronDown className="h-4 w-4" />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {morePages.map((page) => (
+                  <DropdownMenuItem key={page.id} asChild>
+                    <Link
+                      href={page.href}
+                      aria-current={page.id === activePageId ? "page" : undefined}
+                      className={cn(page.id === activePageId && "font-semibold text-primary")}
+                    >
+                      {page.label}
+                    </Link>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </nav>
       </div>
     </div>

@@ -20,8 +20,8 @@
    (success / warning / info / destructive) in new code.
    ═══════════════════════════════════════════════════════════════════════════ */
 @theme {
-  /* Type scale: Tailwind's text-xs is 0.75rem = 9.75px at the 13px root; this
-     lifts it to 10.4px. (text-sm stays 0.875rem = 11.4px.) */
+  /* Type scale: Tailwind's text-xs is 0.75rem = 11.25px at the 15px root; this
+     lifts it to 12px. (text-sm stays 0.875rem = 13.1px.) */
   --text-xs: 0.8rem;
 
   /* Neutrals */
@@ -148,7 +148,7 @@
   border-radius: 9999px;
   background: color-mix(in srgb, var(--muted) 82%, var(--card));
   color: var(--muted-foreground);
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   font-weight: 600;
 }
 
@@ -216,12 +216,12 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   GLOBAL FONT SIZE  — 13px base so Tailwind's rem scale stays proportional:
-   text-xs=10.4px (overridden by --text-xs above)  text-sm=11.4px  text-base=13px
-   text-lg=14.6px  text-xl=16.25px
+   GLOBAL FONT SIZE  — 15px base so Tailwind's rem scale stays proportional:
+   text-xs=12px (overridden by --text-xs above)  text-sm=13.1px  text-base=15px
+   text-lg=16.9px  text-xl=18.75px
    ═══════════════════════════════════════════════════════════════════════════ */
 html {
-  font-size: 13px;
+  font-size: 15px;
 }
 
 :root {
@@ -511,7 +511,7 @@ html {
 @layer base {
   body {
     @apply bg-background text-foreground;
-    font-size: 0.8125rem; /* 13px — belt-and-suspenders with html font-size */
+    font-size: 0.875rem; /* 13.1px, same as text-sm */
     line-height: 1.5;
   }
 
@@ -589,7 +589,7 @@ html {
 
   /* ── Badge: tighter ─────────────────────────────────────────────────── */
   [data-slot="badge"] {
-    @apply text-[11px] px-1.5 py-px;
+    @apply text-xs px-1.5 py-px;
   }
 
   /* ── Input: compact ─────────────────────────────────────────────────── */
@@ -610,7 +610,7 @@ html {
     @apply text-sm;
   }
   thead tr th {
-    @apply h-9 px-3 text-[11px] font-semibold uppercase tracking-wide;
+    @apply h-9 px-3 text-xs font-semibold uppercase tracking-wide;
   }
   tbody tr td {
     @apply px-3 py-2;

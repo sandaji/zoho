@@ -27,6 +27,8 @@
 import { prisma } from "@core/database/db";
 import { AppError, ErrorCode } from "@core/errors/errors";
 import { InventoryService } from "../../inventory/services/inventory.service";
+import workflow from "../../workflow/workflow.service";
+import { logger } from "@core/utils/logger";
 import type {
   CreateTransferInput,
   AdjustStockInput,
@@ -64,43 +66,18 @@ export class WarehouseInventoryService {
    * one instead of exposing them individually here.
    */
   async fulfillTransfer(
-    transferId: string,
-    userId: string,
-    dispatchInfo: FulfillTransferInput,
+    _transferId: string,
+    _userId: string,
+    _dispatchInfo: FulfillTransferInput,
   ): Promise<any> {
-    const transfer = await prisma.stockTransfer.findUnique({
-      where: { id: transferId },
-      include: { items: true },
-    });
-    if (!transfer) {
-      throw new AppError(ErrorCode.NOT_FOUND, 404, "Transfer not found");
-    }
-    if (transfer.status !== "PENDING_APPROVAL") {
-      throw new AppError(
-        ErrorCode.VALIDATION_ERROR,
-        400,
-        `Cannot fulfill transfer with status: ${transfer.status}. Only PENDING_APPROVAL transfers can be fulfilled.`,
-      );
-    }
-
-    await this.inventoryService.approveTransfer(userId, transferId, {});
-    await this.inventoryService.dispatchTransfer(userId, transferId, {
-      items: transfer.items.map((item) => ({
-        productId: item.productId,
-        dispatched_qty: item.requested_qty,
-      })),
-      dispatchMode: dispatchInfo.dispatchMode,
-      driverId: dispatchInfo.driverId,
-      truckId: dispatchInfo.truckId,
-      vehicleRegistration: dispatchInfo.vehicleRegistration,
-    });
-    return this.inventoryService.receiveTransfer(userId, transferId, {
-      items: transfer.items.map((item) => ({
-        productId: item.productId,
-        received_qty: item.requested_qty,
-        damaged_qty: 0,
-      })),
-    });
+    // This used to approve the transfer itself, which skipped the approval
+    // step, and then failed at dispatch because the transfer had not been
+    // picked and verified. It left stock reserved with the transfer stuck.
+    throw new AppError(
+      ErrorCode.INVALID_OPERATION,
+      409,
+      "Transfers cannot be completed in one step. Use the transfer workflow: request, approve, pick, verify, dispatch, receive.",
+    );
   }
 
   /**
@@ -277,35 +254,38 @@ export class WarehouseInventoryService {
   async updateTransferStatus(
     transferId: string,
     data: UpdateTransferStatusInput,
-    _userId: string,
+    userId: string,
   ): Promise<any> {
     const transfer = await prisma.stockTransfer.findUnique({
       where: { id: transferId },
+      select: { id: true, status: true },
     });
     if (!transfer) {
       throw new AppError(ErrorCode.NOT_FOUND, 404, "Transfer not found");
     }
-    if (
-      ["RECEIVED", "PARTIALLY_RECEIVED", "CANCELLED"].includes(transfer.status)
-    ) {
-      throw new AppError(
-        ErrorCode.VALIDATION_ERROR,
-        400,
-        `Cannot update transfer with status: ${transfer.status}`,
-      );
+
+    // Withdraw the pending approval request first, so an approver cannot
+    // approve a transfer that has been cancelled.
+    if (transfer.status === "PENDING_APPROVAL") {
+      try {
+        await workflow.cancelForEntity(
+          "STOCK_TRANSFER",
+          transferId,
+          userId,
+          data.notes || "Transfer cancelled",
+        );
+      } catch (err) {
+        logger.warn(
+          { err, transferId },
+          "Could not withdraw the transfer approval request while cancelling",
+        );
+      }
     }
 
-    return prisma.stockTransfer.update({
-      where: { id: transferId },
-      data: { status: data.status, notes: data.notes ?? transfer.notes },
-      include: {
-        items: {
-          include: { product: { select: { id: true, name: true, sku: true } } },
-        },
-        sourceWarehouse: { select: { id: true, name: true, code: true } },
-        destinationWarehouse: { select: { id: true, name: true, code: true } },
-      },
-    });
+    // CANCELLED is the only status this endpoint can set. Cancelling releases
+    // any stock held for the transfer and refuses transfers already in transit.
+    await this.inventoryService.cancelTransfer(userId, transferId, data.notes);
+    return this.getTransferById(transferId);
   }
 
   /**

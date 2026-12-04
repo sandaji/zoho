@@ -58,14 +58,14 @@ interface PurchaseOrder {
 }
 
 const STATUS_COLOR_MAP: Record<PurchaseOrderStatus, string> = {
-  DRAFT: "bg-gray-100 text-gray-800",
-  SUBMITTED: "bg-blue-100 text-blue-800",
+  DRAFT: "bg-muted text-muted-foreground border border-border",
+  SUBMITTED: "bg-info-muted text-info-strong",
   ACKNOWLEDGED: "bg-violet-100 text-violet-800",
-  APPROVED: "bg-emerald-100 text-emerald-800 border border-emerald-200",
-  PARTIALLY_RECEIVED: "bg-yellow-100 text-yellow-800 border border-yellow-200",
+  APPROVED: "bg-success-muted text-success-strong border border-success-border",
+  PARTIALLY_RECEIVED: "bg-warning-muted text-warning-strong border border-warning-border",
   RECEIVED: "bg-teal-100 text-teal-800",
-  CLOSED: "bg-slate-100 text-slate-800",
-  CANCELLED: "bg-red-100 text-red-800",
+  CLOSED: "bg-muted text-foreground border border-border",
+  CANCELLED: "bg-destructive-muted text-destructive-strong",
 };
 
 const columnHelper = createColumnHelper<AppTableFeatures, PurchaseOrder>();
@@ -77,7 +77,7 @@ const columns = columnHelper.columns([
     cell: (ctx) => (
       <Link
         href={`/dashboard/purchasing/orders/${ctx.row.original.id}`}
-        className="font-medium text-emerald-600 hover:underline"
+        className="font-medium text-primary hover:underline"
       >
         {ctx.getValue()}
       </Link>
@@ -87,20 +87,20 @@ const columns = columnHelper.columns([
   columnHelper.accessor((row) => row.vendor.name, {
     id: "vendor",
     header: ({ column }) => <DataTableColumnHeader column={column} title="Vendor" />,
-    cell: (ctx) => <span className="text-slate-700">{ctx.getValue()}</span>,
+    cell: (ctx) => <span className="text-foreground">{ctx.getValue()}</span>,
     sortFn: "text",
   }),
   columnHelper.accessor((row) => row.destinationWarehouse?.name || "-", {
     id: "destination",
     header: ({ column }) => <DataTableColumnHeader column={column} title="Destination" />,
-    cell: (ctx) => <span className="text-slate-700">{ctx.getValue()}</span>,
+    cell: (ctx) => <span className="text-foreground">{ctx.getValue()}</span>,
     sortFn: "text",
   }),
   columnHelper.accessor((row) => new Date(row.createdAt).getTime(), {
     id: "createdAt",
     header: ({ column }) => <DataTableColumnHeader column={column} title="Date" />,
     cell: (ctx) => (
-      <span className="text-slate-600">
+      <span className="text-muted-foreground">
         {new Date(ctx.row.original.createdAt).toLocaleDateString()}
       </span>
     ),
@@ -109,14 +109,14 @@ const columns = columnHelper.columns([
   columnHelper.accessor((row) => row.items?.length || 0, {
     id: "items",
     header: ({ column }) => <DataTableColumnHeader column={column} title="Items" />,
-    cell: (ctx) => <span className="text-slate-600">{ctx.getValue()} items</span>,
+    cell: (ctx) => <span className="text-muted-foreground">{ctx.getValue()} items</span>,
     sortFn: "alphanumeric",
   }),
   columnHelper.accessor((row) => row.total, {
     id: "total",
     header: ({ column }) => <DataTableColumnHeader column={column} title="Total" />,
     cell: (ctx) => (
-      <span className="font-semibold text-slate-900">
+      <span className="font-semibold text-foreground">
         {formatCurrency(ctx.getValue())}
       </span>
     ),
@@ -144,7 +144,7 @@ const columns = columnHelper.columns([
     cell: (ctx) => (
       <div className="text-right">
         <Link href={`/dashboard/purchasing/orders/${ctx.row.original.id}`}>
-          <Button variant="ghost" size="sm" className="hover:text-emerald-600">
+          <Button variant="ghost" size="sm" className="hover:text-primary">
             <Eye className="w-4 h-4" />
             <span className="sr-only">View purchase order</span>
           </Button>
@@ -217,20 +217,20 @@ export default function PurchaseOrdersPage() {
       <div className="flex justify-between items-center">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Purchase Orders</h1>
-          <p className="text-slate-500">Manage your purchase orders and goods receipt</p>
+          <p className="text-muted-foreground">Manage your purchase orders and goods receipt</p>
         </div>
         <Link href="/dashboard/purchasing/orders/new">
-          <Button className="bg-emerald-600 hover:bg-emerald-700">
+          <Button>
             <Plus className="w-4 h-4 mr-2" />
             Create Purchase Order
           </Button>
         </Link>
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-slate-200 flex gap-4 items-center">
+      <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
+        <div className="p-4 border-b border-border flex gap-4 items-center">
           <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Search by PO number, vendor, or warehouse..."
               className="pl-9"
@@ -274,19 +274,19 @@ export default function PurchaseOrdersPage() {
               <TableRow>
                 <TableCell colSpan={columns.length} className="h-24 text-center">
                   <div className="flex justify-center items-center">
-                    <Loader2 className="h-6 w-6 animate-spin text-emerald-500" />
+                    <Loader2 className="h-6 w-6 animate-spin text-primary" />
                   </div>
                 </TableCell>
               </TableRow>
             ) : rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={columns.length} className="h-24 text-center text-slate-500">
+                <TableCell colSpan={columns.length} className="h-24 text-center text-muted-foreground">
                   No purchase orders found.
                 </TableCell>
               </TableRow>
             ) : (
               rows.map((row) => (
-                <TableRow key={row.id} className="hover:bg-emerald-50/50 transition-colors">
+                <TableRow key={row.id}>
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
                       <table.FlexRender cell={cell} />

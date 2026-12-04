@@ -32,9 +32,6 @@ const CustomTooltip = ({ active, payload, label }: any) => {
           Stock: <span className="font-medium">{item.currentStock} {item.unit}</span>
         </p>
         <p className="text-sm text-slate-600 dark:text-slate-300">
-          Min: {item.minStock} | Max: {item.maxStock}
-        </p>
-        <p className="text-sm text-slate-600 dark:text-slate-300">
           Status: <span className={`font-medium ${
             item.status === 'in_stock' ? 'text-emerald-600' : 
             item.status === 'low_stock' ? 'text-amber-600' : 'text-rose-600'
@@ -76,14 +73,11 @@ export function StockLevelChart({ items }: StockLevelChartProps) {
     <Card className="bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 shadow-sm">
       <CardHeader className="pb-4">
         <div className="space-y-1">
-          <CardTitle className="text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-            <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
-              <BarChart className="h-4 w-4 text-blue-600 dark:text-blue-400" />
-            </div>
+          <CardTitle className="text-lg font-semibold text-slate-900 dark:text-white">
             Stock Levels
           </CardTitle>
           <CardDescription className="text-slate-600 dark:text-slate-400">
-            Current stock levels for top 10 items
+            Up to 10 items from this page
           </CardDescription>
         </div>
       </CardHeader>
@@ -119,15 +113,15 @@ export function StockLevelChart({ items }: StockLevelChartProps) {
         {/* Legend */}
         <div className="flex justify-center gap-4 mt-4 text-xs">
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-sm bg-emerald-500" />
+            <div className="w-3 h-3 rounded-sm bg-success" />
             <span className="text-slate-600 dark:text-slate-400">In Stock</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-sm bg-amber-500" />
+            <div className="w-3 h-3 rounded-sm bg-warning" />
             <span className="text-slate-600 dark:text-slate-400">Low Stock</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-sm bg-rose-500" />
+            <div className="w-3 h-3 rounded-sm bg-destructive" />
             <span className="text-slate-600 dark:text-slate-400">Out of Stock</span>
           </div>
         </div>

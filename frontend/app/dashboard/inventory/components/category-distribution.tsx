@@ -1,5 +1,5 @@
 // app/dashboard/inventory/components/category-distribution.tsx
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from "recharts";
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 
 interface InventoryItem {
@@ -51,25 +51,6 @@ const CustomTooltip = ({ active, payload }: any) => {
   return null;
 };
 
-const renderLegend = (props: any) => {
-  const { payload } = props;
-  return (
-    <div className="flex flex-wrap justify-center gap-3 mt-4">
-      {payload.map((entry: any, index: number) => (
-        <div key={`legend-${index}`} className="flex items-center gap-2">
-          <div 
-            className="w-3 h-3 rounded-full"
-            style={{ backgroundColor: entry.color }}
-          />
-          <span className="text-xs text-slate-600 dark:text-slate-300">
-            {entry.value}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-};
-
 export function CategoryDistribution({ items }: CategoryDistributionProps) {
   // Calculate category distribution
   const categoryData = items.reduce((acc: any[], item) => {
@@ -93,14 +74,11 @@ export function CategoryDistribution({ items }: CategoryDistributionProps) {
     <Card className="bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 shadow-sm">
       <CardHeader className="pb-4">
         <div className="space-y-1">
-          <CardTitle className="text-lg font-semibold text-slate-900 dark:text-white flex items-center gap-2">
-            <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
-              <PieChart className="h-4 w-4 text-primary" />
-            </div>
+          <CardTitle className="text-lg font-semibold text-slate-900 dark:text-white">
             Category Distribution
           </CardTitle>
           <CardDescription className="text-slate-600 dark:text-slate-400">
-            Inventory items by category
+            Items on this page by category
           </CardDescription>
         </div>
       </CardHeader>
@@ -138,34 +116,25 @@ export function CategoryDistribution({ items }: CategoryDistributionProps) {
                 <Tooltip content={<CustomTooltip />} />
               </PieChart>
             </ResponsiveContainer>
-            <Legend content={renderLegend} />
+            <div className="flex flex-wrap justify-center gap-3 mt-4">
+              {categoryData.map((category, index) => (
+                <div key={category.name} className="flex items-center gap-2">
+                  <div
+                    className="w-3 h-3 rounded-full"
+                    style={{ backgroundColor: COLORS[index % COLORS.length] }}
+                  />
+                  <span className="text-xs text-slate-600 dark:text-slate-300">
+                    {category.name}
+                  </span>
+                </div>
+              ))}
+            </div>
           </>
         ) : (
           <div className="flex flex-col items-center justify-center h-64 text-slate-500 dark:text-slate-400">
-            <PieChart className="h-12 w-12 mb-3 opacity-50" />
             <p>No category data available</p>
           </div>
         )}
-
-        {/* Summary Stats */}
-        <div className="grid grid-cols-2 gap-4 mt-4 text-center">
-          <div className="space-y-1 p-3 bg-slate-50 dark:bg-slate-700/30 rounded-lg">
-            <p className="text-2xl font-bold text-slate-900 dark:text-white">
-              {categoryData.length}
-            </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Categories
-            </p>
-          </div>
-          <div className="space-y-1 p-3 bg-slate-50 dark:bg-slate-700/30 rounded-lg">
-            <p className="text-2xl font-bold text-primary">
-              {totalItems}
-            </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Total Items
-            </p>
-          </div>
-        </div>
       </CardContent>
     </Card>
   );

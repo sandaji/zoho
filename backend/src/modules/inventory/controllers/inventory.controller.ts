@@ -22,18 +22,58 @@ import {
   DispatchTransferDTO,
   ReceiveTransferDTO,
 } from "../dtos";
-import { validationError } from "@core/errors/errors";
+import { validationError, AppError, ErrorCode } from "@core/errors/errors";
+import { hasAdminRole } from "@core/utils/role.helper";
 import { logger } from "@core/utils/logger";
 import { randomUUID } from "crypto";
 import { prisma } from "@core/database/db";
 import workflow from "../../workflow/workflow.service";
 import "../../workflow/handlers";
 
+/** Every reason the adjustment form offers. Anything else is rejected. */
+const ADJUSTMENT_REASONS = [
+  "receipt",
+  "damage",
+  "theft",
+  "count_variance",
+  "expiry",
+  "return",
+  "promotion",
+  "other",
+];
+
 /** Reasons that remove or rewrite stock without a source document, so they need sign-off. */
 const APPROVAL_REASONS = ["damage", "theft", "count_variance", "expiry", "promotion", "other"];
 
 export class InventoryController {
   private service = new InventoryService();
+
+  /**
+   * Rejects a warehouse outside the branches the caller is scoped to.
+   * The database layer already hides other branches' stock rows from reads and
+   * updates, but it does not stop a new stock row being created in another
+   * branch's warehouse, which is what an increase does.
+   */
+  private async assertWarehouseInScope(
+    req: Request,
+    warehouseId: string,
+  ): Promise<void> {
+    const scope = req.authorizedBranchIds;
+    if (!scope || (req.user && hasAdminRole(req.user))) return;
+
+    const warehouse = await prisma.warehouse.findUnique({
+      where: { id: warehouseId },
+      select: { branchId: true },
+    });
+    if (!warehouse) throw validationError("Warehouse not found");
+    if (!scope.includes(warehouse.branchId)) {
+      throw new AppError(
+        ErrorCode.FORBIDDEN,
+        403,
+        "That warehouse belongs to another branch.",
+      );
+    }
+  }
 
   /**
    * Attaches `availableActions` to a single transfer, computed from its
@@ -145,11 +185,22 @@ export class InventoryController {
           "adjustmentType must be 'increase' or 'decrease'",
         );
       }
-      if (!dto.quantity || dto.quantity <= 0) {
-        throw validationError("quantity must be a positive number");
+      if (!Number.isInteger(dto.quantity) || dto.quantity <= 0) {
+        throw validationError("quantity must be a positive whole number");
       }
       if (!dto.reason) {
         throw validationError("reason is required");
+      }
+      if (!ADJUSTMENT_REASONS.includes(String(dto.reason))) {
+        throw validationError(
+          `reason must be one of: ${ADJUSTMENT_REASONS.join(", ")}`,
+        );
+      }
+      if (
+        dto.unitCost != null &&
+        (!Number.isFinite(Number(dto.unitCost)) || Number(dto.unitCost) < 0)
+      ) {
+        throw validationError("unitCost must be zero or more");
       }
 
       logger.debug(
@@ -165,7 +216,12 @@ export class InventoryController {
       if (!userId) {
         throw validationError("Authentication context is missing");
       }
-      if (APPROVAL_REASONS.includes(String(dto.reason))) {
+      await this.assertWarehouseInScope(req, dto.warehouseId);
+      // Every decrease needs sign-off, as does any reason with no source document.
+      if (
+        dto.adjustmentType === "decrease" ||
+        APPROVAL_REASONS.includes(String(dto.reason))
+      ) {
         const [product, warehouse] = await Promise.all([
           prisma.product.findUnique({ where: { id: dto.productId }, select: { name: true } }),
           prisma.warehouse.findUnique({ where: { id: dto.warehouseId }, select: { name: true } }),
@@ -250,6 +306,7 @@ export class InventoryController {
       if (!userId) {
         throw validationError("Authentication context is missing");
       }
+      await this.assertWarehouseInScope(req, dto.fromWarehouseId);
       const result = await this.service.transferInventory(dto, userId);
 
       res.status(200).json({

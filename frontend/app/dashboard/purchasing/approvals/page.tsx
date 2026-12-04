@@ -16,7 +16,7 @@ export default function ApprovalsPage() {
     if (user) {
       const approvalPermissions = [
         "purchasing.order.approve_standard",
-        "purchasing.order.approve_high",
+        "purchasing.order.approve_high_value",
         "purchasing.order.approve_executive",
       ];
 

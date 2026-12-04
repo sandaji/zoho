@@ -256,6 +256,25 @@ export const warehouseService = {
   },
 
   /**
+   * Available stock of a product at one warehouse.
+   * Returns null when this user cannot see that warehouse's stock (for example
+   * another branch's), so callers must not treat it as zero.
+   */
+  async getStockAt(productId: string, warehouseId: string, token: string): Promise<number | null> {
+    const response = await authFetch(
+      `${API_URL}/v1/inventory/${encodeURIComponent(productId)}/${encodeURIComponent(warehouseId)}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+
+    if (response.status === 404 || response.status === 403) return null;
+    if (!response.ok) throw new Error("Failed to check available stock");
+
+    const json = await response.json();
+    const available = Number(json?.data?.available);
+    return Number.isFinite(available) ? available : null;
+  },
+
+  /**
    * Get products list with filtering
    */
   async getProducts(token: string, params?: { vendorId?: string; search?: string; limit?: number }) {

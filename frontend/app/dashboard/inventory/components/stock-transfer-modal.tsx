@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -28,9 +28,9 @@ interface StockTransferModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   itemId?: string;
-  availableStock?: number;
   warehouses: Array<{ id: string; name: string; code?: string; location?: string }>;
-  inventoryAvailability?: Record<string, number>;
+  /** Stock at a warehouse. Resolves null when this user cannot see it. */
+  getAvailability?: (itemId: string, warehouseId: string) => Promise<number | null>;
   items: Array<{ id: string; name: string; sku: string }>;
   onSubmit?: (data: {
     itemId: string;
@@ -45,9 +45,8 @@ export function StockTransferModal({
   open,
   onOpenChange,
   itemId,
-  availableStock = 0,
   warehouses,
-  inventoryAvailability = {},
+  getAvailability,
   items,
   onSubmit,
 }: StockTransferModalProps) {
@@ -60,6 +59,45 @@ export function StockTransferModal({
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
+  // Stock at the chosen source warehouse. null means it is not shown to this user.
+  const [available, setAvailable] = useState<number | null>(null);
+  const [checkingStock, setCheckingStock] = useState(false);
+  const stockRequest = useRef(0);
+
+  // Start from the item picked in the table (or empty) each time the form opens.
+  useEffect(() => {
+    if (open) {
+      setFormData({
+        itemId: itemId || "",
+        sourceBranchId: "",
+        destinationBranchId: "",
+        quantity: "",
+        notes: "",
+      });
+      setErrors({});
+    }
+  }, [open, itemId]);
+
+  // Look up stock at the source warehouse for the chosen item.
+  useEffect(() => {
+    setAvailable(null);
+    if (!open || !getAvailability || !formData.itemId || !formData.sourceBranchId) {
+      setCheckingStock(false);
+      return;
+    }
+    const request = ++stockRequest.current;
+    setCheckingStock(true);
+    getAvailability(formData.itemId, formData.sourceBranchId)
+      .then((value) => {
+        if (request === stockRequest.current) setAvailable(value);
+      })
+      .catch(() => {
+        if (request === stockRequest.current) setAvailable(null);
+      })
+      .finally(() => {
+        if (request === stockRequest.current) setCheckingStock(false);
+      });
+  }, [open, formData.itemId, formData.sourceBranchId, getAvailability]);
 
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -89,12 +127,9 @@ export function StockTransferModal({
       newErrors.quantity = "Quantity must be a positive number";
     }
 
-    if (formData.itemId && formData.sourceBranchId) {
-      const warehouseKey = `${formData.itemId}:${formData.sourceBranchId}`;
-      const availableFromWarehouse = inventoryAvailability[warehouseKey] ?? availableStock;
-      if (qty > availableFromWarehouse) {
-        newErrors.quantity = `Quantity cannot exceed available stock at the source warehouse (${availableFromWarehouse})`;
-      }
+    // Only block when the stock figure is known. Otherwise the approver checks it.
+    if (available !== null && qty > available) {
+      newErrors.quantity = `Quantity cannot exceed available stock at the source warehouse (${available})`;
     }
 
     setErrors(newErrors);
@@ -121,13 +156,15 @@ export function StockTransferModal({
         quantity: "",
         notes: "",
       });
+    } catch {
+      // The caller shows the error. Keep the form open so nothing is re-entered.
     } finally {
       setIsLoading(false);
     }
   };
 
   const quantityNum = parseInt(formData.quantity, 10) || 0;
-  const remainingStock = availableStock - quantityNum;
+  const remainingStock = (available ?? 0) - quantityNum;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -138,8 +175,8 @@ export function StockTransferModal({
             Initiate Stock Transfer
           </DialogTitle>
           <DialogDescription>
-            Transfer inventory between branches. The transfer will be tracked as in-transit until
-            received.
+            Request a stock transfer between warehouses. Stock is held once the request is approved
+            and tracked as in transit until it is received.
           </DialogDescription>
         </DialogHeader>
 
@@ -172,7 +209,7 @@ export function StockTransferModal({
           {/* Source Branch */}
           <div className="space-y-2">
             <Label htmlFor="source" className="font-semibold">
-              Source Branch <span className="text-red-600">*</span>
+              Source Warehouse <span className="text-red-600">*</span>
             </Label>
             <Select
               value={formData.sourceBranchId}
@@ -197,7 +234,7 @@ export function StockTransferModal({
           {/* Destination Branch */}
           <div className="space-y-2">
             <Label htmlFor="destination" className="font-semibold">
-              Destination Branch <span className="text-red-600">*</span>
+              Destination Warehouse <span className="text-red-600">*</span>
             </Label>
             <Select
               value={formData.destinationBranchId}
@@ -223,7 +260,7 @@ export function StockTransferModal({
           </div>
 
           {/* Stock Summary Card */}
-          {formData.itemId && (
+          {formData.itemId && formData.sourceBranchId && (
             <Card className="bg-blue-50 dark:bg-blue-950 border-blue-200 dark:border-blue-800">
               <CardContent className="pt-6">
                 <div className="space-y-3">
@@ -232,14 +269,14 @@ export function StockTransferModal({
                       Available Stock:
                     </span>
                     <span className="font-bold text-lg text-blue-600 dark:text-blue-400">
-                      {(
-                        (formData.itemId && formData.sourceBranchId
-                          ? inventoryAvailability[`${formData.itemId}:${formData.sourceBranchId}`]
-                          : undefined) ?? availableStock
-                      ).toLocaleString()}
+                      {checkingStock
+                        ? "Checking..."
+                        : available === null
+                          ? "Not shown"
+                          : available.toLocaleString()}
                     </span>
                   </div>
-                  {quantityNum > 0 && (
+                  {quantityNum > 0 && available !== null && (
                     <>
                       <div className="flex justify-between items-center">
                         <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
@@ -265,6 +302,12 @@ export function StockTransferModal({
                       </div>
                     </>
                   )}
+                  {!checkingStock && available === null && (
+                    <p className="text-xs text-muted-foreground">
+                      Stock at this warehouse is not shown from your account. It is checked when
+                      the request is approved.
+                    </p>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -279,7 +322,6 @@ export function StockTransferModal({
               id="quantity"
               type="number"
               min="1"
-              max={availableStock}
               placeholder="Enter quantity to transfer"
               value={formData.quantity}
               onChange={(e) => handleInputChange("quantity", e.target.value)}

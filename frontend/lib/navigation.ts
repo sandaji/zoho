@@ -32,6 +32,8 @@ export interface NavigationPage {
   icon: NavigationIcon;
   permissions?: string[];
   roles?: string[];
+  /** Listed under "More" in the module bar to keep the bar short. */
+  secondary?: boolean;
 }
 
 export interface NavigationModule {
@@ -71,11 +73,11 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
       { id: "dashboard", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
       { id: "approvals", label: "Approvals", href: "/dashboard/approvals", icon: ClipboardCheck },
       { id: "my-profile", label: "My Profile", href: "/dashboard/my-profile", icon: Users },
-      { id: "contracts", label: "Contracts & Pay", href: "/dashboard/people/contracts", icon: Users, permissions: ["hr.contract.view", "hr.contract.manage", "hr.salary_structure.manage"] },
-      { id: "role-dashboards", label: "Dashboards", href: "/dashboard/executive", icon: BarChart3, permissions: ["dashboard.executive.view", "dashboard.inventory.view", "dashboard.sales.view"] },
-      { id: "integrations", label: "Integrations", href: "/dashboard/integrations", icon: Settings, permissions: ["integrations.view", "integrations.manage"] },
+      { id: "contracts", secondary: true, label: "Contracts & Pay", href: "/dashboard/people/contracts", icon: Users, permissions: ["hr.contract.view", "hr.contract.manage", "hr.salary_structure.manage"] },
+      { id: "role-dashboards", secondary: true, label: "Dashboards", href: "/dashboard/executive", icon: BarChart3, permissions: ["dashboard.executive.view", "dashboard.inventory.view", "dashboard.sales.view"] },
+      { id: "integrations", secondary: true, label: "Integrations", href: "/dashboard/integrations", icon: Settings, permissions: ["integrations.view", "integrations.manage"] },
       { id: "messaging", label: "Messaging", href: "/dashboard/messaging", icon: Users, permissions: ["messaging.view", "messaging.send", "messaging.manage"] },
-      { id: "audit-findings", label: "Audit Findings", href: "/dashboard/audit/findings", icon: Shield, permissions: ["audit.finding.view", "audit.finding.manage", "audit.risk.view", "audit.risk.manage"] },
+      { id: "audit-findings", secondary: true, label: "Audit Findings", href: "/dashboard/audit/findings", icon: Shield, permissions: ["audit.finding.view", "audit.finding.manage", "audit.risk.view", "audit.risk.manage"] },
     ],
   },
   {
@@ -144,6 +146,9 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
       "purchasing.requisition.create",
       "purchasing.rfq.view",
       "purchasing.forecast.view",
+      "purchasing.order.approve_standard",
+      "purchasing.order.approve_high_value",
+      "purchasing.order.approve_executive",
     ],
     pages: [
       { id: "purchasing", label: "Purchasing Overview", href: "/dashboard/purchasing", icon: BookOpen },
@@ -163,10 +168,10 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
           "purchasing.requisition.convert",
         ],
       },
-      { id: "demand-forecast", label: "Demand Forecast", href: "/dashboard/purchasing/forecast", icon: BarChart3, permissions: ["purchasing.forecast.view"] },
-      { id: "rfqs", label: "RFQs", href: "/dashboard/purchasing/rfqs", icon: ClipboardCheck, permissions: ["purchasing.rfq.view", "purchasing.rfq.manage", "purchasing.rfq.award"] },
-      { id: "supplier-scorecards", label: "Supplier Scorecards", href: "/dashboard/purchasing/suppliers", icon: BarChart3, permissions: ["purchasing.vendor.view", "purchasing.vendor.evaluate"] },
-      { id: "purchase-approvals", label: "Approvals", href: "/dashboard/purchasing/approvals", icon: Shield, permissions: ["procurement.order.view", "admin.branch.manage"] },
+      { id: "demand-forecast", secondary: true, label: "Demand Forecast", href: "/dashboard/purchasing/forecast", icon: BarChart3, permissions: ["purchasing.forecast.view"] },
+      { id: "rfqs", secondary: true, label: "RFQs", href: "/dashboard/purchasing/rfqs", icon: ClipboardCheck, permissions: ["purchasing.rfq.view", "purchasing.rfq.manage", "purchasing.rfq.award"] },
+      { id: "supplier-scorecards", secondary: true, label: "Supplier Scorecards", href: "/dashboard/purchasing/suppliers", icon: BarChart3, permissions: ["purchasing.vendor.view", "purchasing.vendor.evaluate"] },
+      { id: "purchase-approvals", label: "PO Approvals", href: "/dashboard/purchasing/approvals", icon: Shield, permissions: ["procurement.order.view", "admin.branch.manage", "purchasing.order.approve_standard", "purchasing.order.approve_high_value", "purchasing.order.approve_executive"] },
     ],
   },
   {
@@ -197,6 +202,7 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
       { id: "reconciliation", label: "Reconciliation", href: "/dashboard/finance/reconciliation", icon: RefreshCw },
       {
         id: "expense-reports",
+        secondary: true,
         label: "Expense Reports",
         href: "/dashboard/finance/expenses",
         icon: Wallet,
@@ -211,6 +217,7 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
       },
       {
         id: "petty-cash",
+        secondary: true,
         label: "Petty Cash",
         href: "/dashboard/finance/petty-cash",
         icon: Wallet,
@@ -223,6 +230,7 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
       },
       {
         id: "payment-vouchers",
+        secondary: true,
         label: "Payment Vouchers",
         href: "/dashboard/finance/vouchers",
         icon: Wallet,
@@ -321,6 +329,7 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
       },
       {
         id: "admin-products",
+        secondary: true,
         label: "Products",
         href: "/dashboard/admin?section=products",
         icon: Package,
@@ -328,6 +337,7 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
       },
       {
         id: "admin-sales",
+        secondary: true,
         label: "Sales",
         href: "/dashboard/admin?section=sales",
         icon: ShoppingCart,
@@ -335,6 +345,7 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
       },
       {
         id: "admin-deliveries",
+        secondary: true,
         label: "Deliveries",
         href: "/dashboard/admin?section=deliveries",
         icon: Truck,
@@ -342,6 +353,7 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
       },
       {
         id: "admin-finance",
+        secondary: true,
         label: "Finance",
         href: "/dashboard/admin?section=finance",
         icon: DollarSign,
@@ -349,6 +361,7 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
       },
       {
         id: "admin-payroll",
+        secondary: true,
         label: "Payroll",
         href: "/dashboard/admin?section=payroll",
         icon: Wallet,
@@ -356,6 +369,7 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
       },
       {
         id: "admin-audit-trail",
+        secondary: true,
         label: "Audit Trail",
         href: "/dashboard/audit",
         icon: Shield,
@@ -363,6 +377,7 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
       },
       {
         id: "admin-credit-notes",
+        secondary: true,
         label: "Credit Notes",
         href: "/dashboard/admin?section=credit_notes",
         icon: RefreshCw,

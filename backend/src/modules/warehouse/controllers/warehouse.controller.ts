@@ -6,6 +6,7 @@
 import { Request, Response, NextFunction } from "express";
 import { WarehouseInventoryService } from "../services/warehouse-inventory.service";
 import { WarehouseCrudService } from "../services/warehouse-crud.service";
+import { InventoryController } from "../../inventory/controllers/inventory.controller";
 import {
   createTransferSchema,
   fulfillTransferSchema,
@@ -24,6 +25,7 @@ import type {
 export class WarehouseController {
   private inventoryService: WarehouseInventoryService;
   private crudService: WarehouseCrudService;
+  private stockAdjuster = new InventoryController();
 
   constructor() {
     this.inventoryService = new WarehouseInventoryService();
@@ -259,13 +261,18 @@ export class WarehouseController {
       }
 
       const validated = adjustStockSchema.parse(req.body);
-      const result = await this.inventoryService.adjustStock(validated, userId);
 
-      res.json({
-        success: true,
-        data: result,
-        message: "Stock adjusted successfully",
-      });
+      // Same rules as POST /inventory/adjust: validation and the approval
+      // step. This endpoint no longer changes stock directly.
+      req.body = {
+        productId: validated.productId,
+        warehouseId: validated.warehouseId,
+        adjustmentType: validated.quantity > 0 ? "increase" : "decrease",
+        quantity: Math.abs(validated.quantity),
+        reason: "other",
+        reference: validated.reason,
+      };
+      await this.stockAdjuster.adjustInventory(req, res, next);
     } catch (error) {
       next(error);
     }

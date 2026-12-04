@@ -369,11 +369,12 @@ router.post(
     inventoryController.adjustInventory(req, res, next),
 );
 
-// POST /inventory/transfer - LEGACY
+// POST /inventory/transfer - LEGACY immediate transfer with no approval step.
+// Only approvers may use it; everyone else goes through /inventory/transfers/request.
 router.post(
   "/inventory/transfer",
   authMiddleware,
-  requirePermission("inventory.stock.adjust"),
+  hasAnyPermission(["inventory.transfer.approve"]),
   validateFiscalPeriod(),
   (req: Request, res: Response, next: NextFunction) =>
     inventoryController.transferInventory(req, res, next),

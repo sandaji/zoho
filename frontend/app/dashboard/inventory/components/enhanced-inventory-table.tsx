@@ -107,9 +107,8 @@ function buildColumns(
     }),
     columnHelper.accessor((row) => row.currentStock, {
       id: "currentStock",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Stock on Hand" className="w-full justify-end" />
-      ),
+      header: () => <div className="text-right">Stock on Hand</div>,
+      enableSorting: false,
       cell: (ctx) => (
         <div className="text-right font-semibold text-slate-900 dark:text-white">
           {ctx.getValue().toLocaleString()}
@@ -119,9 +118,8 @@ function buildColumns(
     }),
     columnHelper.accessor((row) => row.inTransit, {
       id: "inTransit",
-      header: ({ column }) => (
-        <DataTableColumnHeader column={column} title="Reserved" className="w-full justify-end" />
-      ),
+      header: () => <div className="text-right">Reserved</div>,
+      enableSorting: false,
       cell: (ctx) => {
         const inTransit = ctx.getValue();
         return (

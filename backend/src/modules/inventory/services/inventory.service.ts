@@ -552,6 +552,8 @@ export class InventoryService {
   async adjustInventory(
     dto: AdjustInventoryDTO,
     userId: string,
+    /** Join a caller's transaction so the adjustment commits or rolls back with it. */
+    outerTx?: Prisma.TransactionClient,
   ): Promise<AdjustmentResponseDTO> {
     const {
       productId,
@@ -563,8 +565,9 @@ export class InventoryService {
       notes,
     } = dto;
 
-    return this.prisma.$transaction(
-      async (tx) => {
+    const run = async (
+      tx: Prisma.TransactionClient,
+    ): Promise<AdjustmentResponseDTO> => {
         const [product, warehouse] = await Promise.all([
           tx.product.findUnique({
             where: { id: productId },
@@ -697,9 +700,11 @@ export class InventoryService {
           afterReserved: after.reserved,
           timestamp: new Date().toISOString(),
         };
-      },
-      { timeout: 15000 },
-    );
+    };
+
+    return outerTx
+      ? run(outerTx)
+      : this.prisma.$transaction(run, { timeout: 15000 });
   }
 
   /**
@@ -943,6 +948,91 @@ export class InventoryService {
     if (!transfer) throw notFoundError("Stock transfer", id);
 
     return transfer;
+  }
+
+  /**
+   * Cancel a transfer that has not left the source warehouse. Stock reserved
+   * at approval goes back to available. Once dispatched the stock is in
+   * transit, so it has to be received (or disputed) instead.
+   */
+  async cancelTransfer(
+    userId: string,
+    transferId: string,
+    notes?: string,
+  ): Promise<any> {
+    return this.prisma.$transaction(
+      async (tx) => {
+        const transfer = await tx.stockTransfer.findUnique({
+          where: { id: transferId },
+          include: { items: true },
+        });
+        if (!transfer) throw notFoundError("Stock transfer", transferId);
+
+        const cancellable = [
+          "DRAFT",
+          "PENDING_APPROVAL",
+          "APPROVED",
+          "PICKING",
+          "VERIFIED",
+        ];
+        if (!cancellable.includes(transfer.status)) {
+          throw new AppError(
+            ErrorCode.INVALID_STATUS,
+            400,
+            `A transfer in ${transfer.status} status cannot be cancelled. Dispatched stock must be received or disputed instead.`,
+          );
+        }
+
+        // Stock is held from approval until dispatch.
+        if (["APPROVED", "PICKING", "VERIFIED"].includes(transfer.status)) {
+          for (const item of transfer.items) {
+            const released = await tx.inventory.updateMany({
+              where: {
+                productId: item.productId,
+                warehouseId: transfer.sourceWarehouseId,
+                reserved: { gte: item.requested_qty },
+              },
+              data: {
+                reserved: { decrement: item.requested_qty },
+                available: { increment: item.requested_qty },
+              },
+            });
+            if (released.count !== 1) {
+              logger.warn(
+                { transferId, productId: item.productId },
+                "Could not release the reservation while cancelling a transfer",
+              );
+            }
+            await synchronizeBranchInventoryForWarehouse(
+              tx,
+              item.productId,
+              transfer.sourceWarehouseId,
+            );
+          }
+        }
+
+        const updated = await tx.stockTransfer.update({
+          where: { id: transferId },
+          data: { status: "CANCELLED", notes: notes ?? transfer.notes },
+        });
+
+        await InventoryService.logTransferAudit(
+          tx,
+          transferId,
+          "UPDATE",
+          userId,
+          {
+            event: "TRANSFER_CANCELLED",
+            previousStatus: transfer.status,
+            newStatus: "CANCELLED",
+            notes,
+          },
+        );
+
+        return updated;
+      },
+      { timeout: 15000 },
+    );
   }
 
   async requestTransfer(userId: string, dto: RequestTransferDTO): Promise<any> {
@@ -1468,11 +1558,52 @@ export class InventoryService {
           vehicleRegistration = vehicleRegistration || truck.registration;
         }
 
+        // Validate what is being dispatched before any stock moves.
+        const dispatchSeen = new Set<string>();
+        for (const item of dto.items ?? []) {
+          const line = transfer.items.find(
+            (i) => i.productId === item.productId,
+          );
+          if (!line) {
+            throw new AppError(
+              ErrorCode.VALIDATION_ERROR,
+              400,
+              `Product ${item.productId} is not on this transfer`,
+            );
+          }
+          if (dispatchSeen.has(item.productId)) {
+            throw new AppError(
+              ErrorCode.VALIDATION_ERROR,
+              400,
+              `Product ${item.productId} appears more than once`,
+            );
+          }
+          dispatchSeen.add(item.productId);
+          if (
+            !Number.isInteger(item.dispatched_qty) ||
+            item.dispatched_qty < 0 ||
+            item.dispatched_qty > line.requested_qty
+          ) {
+            throw new AppError(
+              ErrorCode.VALIDATION_ERROR,
+              400,
+              `Dispatched quantity for product ${item.productId} must be a whole number from 0 to the approved quantity (${line.requested_qty})`,
+            );
+          }
+        }
+        if (!(dto.items ?? []).some((i) => i.dispatched_qty > 0)) {
+          throw new AppError(
+            ErrorCode.VALIDATION_ERROR,
+            400,
+            "Dispatch at least one unit",
+          );
+        }
+
         for (const item of dto.items) {
           const originalItem = transfer.items.find(
             (i) => i.productId === item.productId,
           );
-          if (!originalItem) continue;
+          if (!originalItem || item.dispatched_qty === 0) continue;
 
           const inventory = await tx.inventory.findFirst({
             where: {
@@ -1563,6 +1694,39 @@ export class InventoryService {
           );
         }
 
+        // Release whatever was reserved at approval but not sent, so it does
+        // not stay locked against sales and other transfers.
+        for (const line of transfer.items) {
+          const sent =
+            dto.items.find((i) => i.productId === line.productId)
+              ?.dispatched_qty ?? 0;
+          const unsent = line.requested_qty - sent;
+          if (unsent <= 0) continue;
+
+          const released = await tx.inventory.updateMany({
+            where: {
+              productId: line.productId,
+              warehouseId: transfer.sourceWarehouseId,
+              reserved: { gte: unsent },
+            },
+            data: {
+              reserved: { decrement: unsent },
+              available: { increment: unsent },
+            },
+          });
+          if (released.count !== 1) {
+            logger.warn(
+              { transferId, productId: line.productId, unsent },
+              "Could not release the unsent reservation for this transfer",
+            );
+          }
+          await synchronizeBranchInventoryForWarehouse(
+            tx,
+            line.productId,
+            transfer.sourceWarehouseId,
+          );
+        }
+
         const updatedTransfer = await tx.stockTransfer.update({
           where: { id: transferId },
           data: {
@@ -1634,6 +1798,58 @@ export class InventoryService {
           );
         }
 
+        // Every dispatched line must be accounted for, with believable numbers.
+        const dispatchedLines = transfer.items.filter(
+          (i) => (i.dispatched_qty ?? 0) > 0,
+        );
+        const accounted = new Set<string>();
+        for (const item of dto.items ?? []) {
+          const line = dispatchedLines.find(
+            (i) => i.productId === item.productId,
+          );
+          if (!line) {
+            throw new AppError(
+              ErrorCode.VALIDATION_ERROR,
+              400,
+              `Product ${item.productId} was not dispatched on this transfer`,
+            );
+          }
+          if (accounted.has(item.productId)) {
+            throw new AppError(
+              ErrorCode.VALIDATION_ERROR,
+              400,
+              `Product ${item.productId} appears more than once`,
+            );
+          }
+          accounted.add(item.productId);
+          if (
+            !Number.isInteger(item.received_qty) ||
+            !Number.isInteger(item.damaged_qty) ||
+            item.received_qty < 0 ||
+            item.damaged_qty < 0
+          ) {
+            throw new AppError(
+              ErrorCode.VALIDATION_ERROR,
+              400,
+              "Received and damaged quantities must be whole numbers, zero or more",
+            );
+          }
+          if (item.received_qty + item.damaged_qty > (line.dispatched_qty ?? 0)) {
+            throw new AppError(
+              ErrorCode.VALIDATION_ERROR,
+              400,
+              `Received plus damaged for product ${item.productId} cannot exceed the ${line.dispatched_qty} dispatched`,
+            );
+          }
+        }
+        if (dispatchedLines.some((l) => !accounted.has(l.productId))) {
+          throw new AppError(
+            ErrorCode.VALIDATION_ERROR,
+            400,
+            "Record what was received for every dispatched item",
+          );
+        }
+
         let isPartial = false;
         let hasDiscrepancy = false;
 
@@ -1646,8 +1862,14 @@ export class InventoryService {
           const variance =
             originalItem.dispatched_qty -
             (item.received_qty + item.damaged_qty);
-          if (variance !== 0) hasDiscrepancy = true;
+          if (variance !== 0 || item.damaged_qty > 0) hasDiscrepancy = true;
           if (item.received_qty < originalItem.dispatched_qty) isPartial = true;
+
+          // Keep what was actually received, so later status checks are right.
+          await tx.transferItem.update({
+            where: { id: originalItem.id },
+            data: { received_qty: item.received_qty },
+          });
 
           // Release the in-transit `reserved` hold that dispatchTransfer put
           // on the destination warehouse (previously this was never released

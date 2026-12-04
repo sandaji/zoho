@@ -106,6 +106,7 @@ export default function PurchaseOrderDetailPage() {
   const [acknowledging, setAcknowledging] = useState(false);
   const [returning, setReturning] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [showReceiveModal, setShowReceiveModal] = useState(false);
 
   useEffect(() => {
@@ -271,6 +272,38 @@ export default function PurchaseOrderDetailPage() {
       showToast("error", error instanceof Error ? error.message : "Could not return the order");
     } finally {
       setReturning(false);
+    }
+  };
+
+  // The PDF route needs the Authorization header, so fetch the file and save
+  // it from a temporary URL instead of linking to the endpoint directly.
+  const handleDownloadPdf = async () => {
+    if (!token || !po) return;
+
+    try {
+      setDownloading(true);
+      const response = await authFetch(`${API_URL}/v1/purchasing/orders/${po.id}/pdf`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+        throw new Error(data?.error?.message || data?.message || "Failed to download PDF");
+      }
+
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `LPO-${po.poNumber}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      // Give the browser a moment to start the download before releasing it.
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      showToast("error", error instanceof Error ? error.message : "Failed to download PDF");
+    } finally {
+      setDownloading(false);
     }
   };
 
@@ -498,9 +531,14 @@ export default function PurchaseOrderDetailPage() {
                   Receive
                 </Button>
               )}
-              <Button variant="outline" size="sm">
-                <Download className="mr-2 h-4 w-4" />
-                Print
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleDownloadPdf}
+                disabled={downloading}
+              >
+                {downloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                Download PDF
               </Button>
             </div>
           </div>

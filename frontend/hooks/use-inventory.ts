@@ -2,7 +2,7 @@
  * Custom hook for inventory data management
  */
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   getProducts,
@@ -14,6 +14,15 @@ import {
   type InventoryStats,
 } from "@/lib/api/inventory.api";
 import { toast } from "sonner";
+
+// Table column ids differ from the server's sort fields. Stock figures come
+// from branch records, so they cannot be sorted on the server and are left out.
+const SORT_FIELDS: Record<string, string> = {
+  itemCode: "sku",
+  name: "name",
+  category: "category",
+  costPrice: "cost_price",
+};
 
 interface UseInventoryOptions {
   autoFetch?: boolean;
@@ -66,8 +75,18 @@ export function useInventory(options: UseInventoryOptions = {}) {
     sortOrder: sortOrderParam,
   });
 
+  // Wait for typing to pause before searching, and ignore out-of-date responses.
+  const [debouncedSearch, setDebouncedSearch] = useState(filters.search);
+  const [statsFailed, setStatsFailed] = useState(false);
+  const latestRequest = useRef(0);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedSearch(filters.search), 300);
+    return () => clearTimeout(timer);
+  }, [filters.search]);
+
   /**
-   * Fetch products from API
+   * Fetch products from API. Resolves true when the products were loaded.
    */
   const fetchProducts = useCallback(
     async (params?: {
@@ -79,6 +98,9 @@ export function useInventory(options: UseInventoryOptions = {}) {
       sortBy?: string;
       sortOrder?: "asc" | "desc";
     }) => {
+      // Only the newest request may update the page; older ones are ignored.
+      const requestId = ++latestRequest.current;
+      let succeeded = false;
       setIsLoading(true);
       setError(null);
 
@@ -95,6 +117,7 @@ export function useInventory(options: UseInventoryOptions = {}) {
         };
 
         const response = await getProducts(fetchParams);
+        if (requestId !== latestRequest.current) return false;
 
         setProducts(response.data.products);
         setPagination(response.data.pagination);
@@ -123,15 +146,17 @@ export function useInventory(options: UseInventoryOptions = {}) {
         else newParams.delete("sortOrder");
 
         router.replace(`?${newParams.toString()}`, { scroll: false });
-
+        succeeded = true;
       } catch (err) {
+        if (requestId !== latestRequest.current) return false;
         const errorMessage =
           err instanceof Error ? err.message : "Failed to fetch products";
         setError(errorMessage);
         toast.error(errorMessage);
       } finally {
-        setIsLoading(false);
+        if (requestId === latestRequest.current) setIsLoading(false);
       }
+      return succeeded;
     },
     [pagination.page, pagination.limit, filters, searchParams, router]
   );
@@ -145,8 +170,10 @@ export function useInventory(options: UseInventoryOptions = {}) {
         await batchFetchInventoryData();
       setStats(fetchedStats);
       setCategories(fetchedCategories);
+      setStatsFailed(false);
     } catch (err) {
       console.error("Failed to fetch stats/categories:", err);
+      setStatsFailed(true);
     }
   }, []);
 
@@ -170,11 +197,12 @@ export function useInventory(options: UseInventoryOptions = {}) {
   const refresh = useCallback(async () => {
     // Invalidate cache so refresh gets fresh data
     invalidateInventoryCache();
-    await Promise.all([
+    const [productsLoaded] = await Promise.all([
       fetchProducts(),
       fetchStatsAndCategories(),
       fetchBranches(),
     ]);
+    return productsLoaded;
   }, [fetchProducts, fetchStatsAndCategories, fetchBranches]);
 
   /**
@@ -209,7 +237,9 @@ export function useInventory(options: UseInventoryOptions = {}) {
    * Update sort field and order
    */
   const setSort = useCallback(
-    (sortBy: string, sortOrder?: "asc" | "desc") => {
+    (column: string, sortOrder?: "asc" | "desc") => {
+      const sortBy = SORT_FIELDS[column];
+      if (!sortBy) return;
       setFilters((prev) => {
         const newOrder = sortOrder || (prev.sortBy === sortBy && prev.sortOrder === "asc" ? "desc" : "asc");
         return { ...prev, sortBy, sortOrder: newOrder };
@@ -232,14 +262,34 @@ export function useInventory(options: UseInventoryOptions = {}) {
   /**
    * Export current products
    */
-  const exportData = useCallback(() => {
+  const exportData = useCallback(async () => {
     try {
-      exportInventoryToCSV(products);
-      toast.success("Inventory exported successfully");
+      // Export every product that matches the current filters, not just this page.
+      const all: Product[] = [];
+      let page = 1;
+      let totalPages = 1;
+      do {
+        const response = await getProducts({
+          page,
+          limit: 500,
+          search: filters.search || undefined,
+          category: filters.category !== "all" ? filters.category : undefined,
+          status: filters.status !== "all" ? filters.status : undefined,
+          branchId: filters.branchId || undefined,
+          sortBy: "sku",
+          sortOrder: "asc",
+        });
+        all.push(...response.data.products);
+        totalPages = response.data.pagination.totalPages;
+        page += 1;
+      } while (page <= totalPages && page <= 50);
+
+      exportInventoryToCSV(all);
+      toast.success(`Exported ${all.length} items`);
     } catch (err) {
       toast.error("Failed to export inventory");
     }
-  }, [products]);
+  }, [filters.search, filters.category, filters.status, filters.branchId]);
 
   /**
    * Filtered products (handled server-side now, but keeping for compatibility)
@@ -294,7 +344,7 @@ export function useInventory(options: UseInventoryOptions = {}) {
       fetchProducts({ page: 1 });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters.category, filters.status, filters.branchId, filters.sortBy, filters.sortOrder, filters.search]);
+  }, [filters.category, filters.status, filters.branchId, filters.sortBy, filters.sortOrder, debouncedSearch]);
 
   return {
     // Data
@@ -311,6 +361,7 @@ export function useInventory(options: UseInventoryOptions = {}) {
     categories,
     branches,
     pagination,
+    statsUnavailable: statsFailed && stats === null,
 
     // Derived data
     lowStockProducts,
