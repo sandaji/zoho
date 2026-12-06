@@ -71,15 +71,18 @@ class SyncService {
           continue;
         }
 
-        // Sales queued by older app versions have no key; derive a stable one
-        // from the queue row so retries of the same row still match.
-        payload.putIfAbsent(
-          'idempotency_key',
-          () => 'legacy-${sale.localId}-${sale.createdAt.microsecondsSinceEpoch}',
-        );
+        // The key travels as a header on the ERP. Sales queued by older app
+        // versions have none; derive a stable one from the queue row so
+        // retries of the same row still match.
+        final key = (payload.remove('idempotency_key') as String?) ??
+            'legacy-${sale.localId}-${sale.createdAt.microsecondsSinceEpoch}';
 
         try {
-          await _api.post('/sales', data: payload);
+          await _api.post<dynamic>(
+            '/pos/sales',
+            data: _toErpSale(payload),
+            headers: {'Idempotency-Key': key},
+          );
           await _db.deletePendingSale(sale.localId);
         } catch (e) {
           if (isNetworkError(e)) break; // offline: try again next cycle
@@ -109,6 +112,35 @@ class SyncService {
 }
 
 // ── Provider ─────────────────────────────────────────────────────────────────
+
+/// Sales queued before the move to the ERP use the old Go-backend shape
+/// (`product_id`, `qty`, `amount_tendered`). Convert those to the ERP's
+/// `/pos/sales` body; anything already in the new shape passes through.
+Map<String, dynamic> _toErpSale(Map<String, dynamic> p) {
+  final items = p['items'];
+  final isLegacy = items is List &&
+      items.isNotEmpty &&
+      items.first is Map &&
+      (items.first as Map).containsKey('product_id');
+  if (!isLegacy) return p;
+
+  final notes = [
+    if (p['customer_name'] is String) 'Customer: ${p['customer_name']}',
+    if (p['note'] is String) p['note'] as String,
+  ].join(' - ');
+  return {
+    'payment_method': 'cash',
+    'amount_paid': p['amount_tendered'],
+    if (notes.isNotEmpty) 'notes': notes,
+    'items': [
+      for (final i in items)
+        {
+          'productId': (i as Map)['product_id'],
+          'quantity': i['qty'],
+        },
+    ],
+  };
+}
 
 final syncServiceProvider = Provider<SyncService>((ref) {
   final api = ref.watch(apiClientProvider);

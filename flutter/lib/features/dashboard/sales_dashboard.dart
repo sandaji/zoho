@@ -1,5 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -48,17 +48,16 @@ class DailyStat {
   const DailyStat({required this.date, required this.total});
 
   factory DailyStat.fromJson(Map<String, dynamic> json) => DailyStat(
-        date: DateTime.parse(json['date'] as String),
-        total: (json['total'] as num).toDouble(),
-      );
+    date: DateTime.parse(json['date'] as String),
+    total: (json['total'] as num).toDouble(),
+  );
 }
 
 // ── Provider ──────────────────────────────────────────────────────────────────
 
 final dashboardProvider = FutureProvider<DashboardSummary>((ref) async {
   final api = ref.watch(apiClientProvider);
-  final response =
-      await api.get<Map<String, dynamic>>('/dashboard/summary');
+  final response = await api.get<Map<String, dynamic>>('/dashboard/summary');
   return DashboardSummary.fromJson(response.data!);
 });
 
@@ -81,31 +80,83 @@ class SalesDashboard extends ConsumerWidget {
       ],
       child: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Failed to load dashboard: $e')),
+        error: (_, _) => Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.cloud_off_outlined,
+                  size: 40,
+                  color: Theme.of(context).colorScheme.outline,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Dashboard is unavailable',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Check your connection and try again.',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                const SizedBox(height: 16),
+                FilledButton.tonalIcon(
+                  onPressed: () => ref.invalidate(dashboardProvider),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Try again'),
+                ),
+              ],
+            ),
+          ),
+        ),
         data: (summary) => RefreshIndicator(
           onRefresh: () => ref.refresh(dashboardProvider.future),
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              // KPI cards
-              _KpiRow(summary: summary),
-              const SizedBox(height: 20),
-
-              // Sales chart
-              Text('Last 7 Days',
-                  style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 8),
-              SizedBox(
-                height: 200,
-                child: _SalesBarChart(stats: summary.dailyStats),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Sales overview',
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  Text(
+                    DateFormat('EEE, d MMM').format(DateTime.now()),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 24),
-
-              // Quick actions
-              Text('Quick Actions',
-                  style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 8),
-              _QuickActions(),
+              const SizedBox(height: 16),
+              _KpiGrid(summary: summary),
+              const SizedBox(height: 28),
+              _SectionHeading(
+                title: 'Sales trend',
+                subtitle: 'Daily revenue · last 7 days',
+              ),
+              const SizedBox(height: 12),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
+                  child: SizedBox(
+                    height: 210,
+                    child: _SalesBarChart(stats: summary.dailyStats),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 28),
+              _SectionHeading(
+                title: 'Quick actions',
+                subtitle: 'Jump back into your workflow',
+              ),
+              const SizedBox(height: 12),
+              const _QuickActions(),
             ],
           ),
         ),
@@ -114,74 +165,150 @@ class SalesDashboard extends ConsumerWidget {
   }
 }
 
-// ── KPI row ───────────────────────────────────────────────────────────────────
+// ── KPI cards ─────────────────────────────────────────────────────────────────
 
-class _KpiRow extends StatelessWidget {
+class _KpiGrid extends StatelessWidget {
   final DashboardSummary summary;
-  const _KpiRow({required this.summary});
+  const _KpiGrid({required this.summary});
 
   @override
   Widget build(BuildContext context) {
     final fmt = NumberFormat.compact(locale: 'en');
-    return Row(
-      children: [
-        Expanded(
-          child: _KpiCard(
-            label: "Today",
-            value: "${AppConfig.currencySymbol} ${fmt.format(summary.todaySales)}",
-            icon: Icons.today,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _KpiCard(
-            label: "This Week",
-            value: "${AppConfig.currencySymbol} ${fmt.format(summary.weekSales)}",
-            icon: Icons.calendar_view_week,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _KpiCard(
-            label: "This Month",
-            value: "${AppConfig.currencySymbol} ${fmt.format(summary.monthSales)}",
-            icon: Icons.calendar_month,
-          ),
-        ),
-      ],
+    final metrics = [
+      _Metric(
+        label: "Today's sales",
+        value: '${AppConfig.currencySymbol} ${fmt.format(summary.todaySales)}',
+        icon: Icons.today_outlined,
+      ),
+      _Metric(
+        label: 'This week',
+        value: '${AppConfig.currencySymbol} ${fmt.format(summary.weekSales)}',
+        icon: Icons.calendar_view_week_outlined,
+      ),
+      _Metric(
+        label: 'This month',
+        value: '${AppConfig.currencySymbol} ${fmt.format(summary.monthSales)}',
+        icon: Icons.calendar_month_outlined,
+      ),
+      _Metric(
+        label: 'Invoices issued',
+        value: NumberFormat.decimalPattern().format(summary.totalInvoices),
+        icon: Icons.receipt_long_outlined,
+      ),
+      _Metric(
+        label: 'Open quotations',
+        value: NumberFormat.decimalPattern().format(summary.pendingQuotations),
+        icon: Icons.request_quote_outlined,
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 1100
+            ? 5
+            : constraints.maxWidth >= 760
+            ? 3
+            : 2;
+        const spacing = 12.0;
+        final width =
+            (constraints.maxWidth - spacing * (columns - 1)) / columns;
+
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: metrics
+              .map(
+                (metric) => SizedBox(
+                  width: width,
+                  child: _KpiCard(metric: metric),
+                ),
+              )
+              .toList(),
+        );
+      },
     );
   }
 }
 
-class _KpiCard extends StatelessWidget {
+class _Metric {
   final String label;
   final String value;
   final IconData icon;
-  const _KpiCard(
-      {required this.label, required this.value, required this.icon});
+  const _Metric({required this.label, required this.value, required this.icon});
+}
+
+class _KpiCard extends StatelessWidget {
+  final _Metric metric;
+  const _KpiCard({required this.metric});
 
   @override
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon,
-                size: 20, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(height: 8),
-            Text(value,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleSmall!
-                    .copyWith(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 2),
-            Text(label,
-                style: Theme.of(context).textTheme.bodySmall),
+            Container(
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primaryContainer,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                metric.icon,
+                size: 19,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              metric.value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              metric.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _SectionHeading extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  const _SectionHeading({required this.title, required this.subtitle});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          subtitle,
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
+      ],
     );
   }
 }
@@ -198,13 +325,16 @@ class _SalesBarChart extends StatelessWidget {
       return const Center(child: Text('No data'));
     }
 
-    final maxY = stats.map((s) => s.total).fold(0.0, (a, b) => a > b ? a : b);
+    final highestValue = stats
+        .map((s) => s.total)
+        .fold(0.0, (a, b) => a > b ? a : b);
+    final maxY = highestValue > 0 ? highestValue * 1.2 : 1.0;
     final color = Theme.of(context).colorScheme.primary;
     final dayFmt = DateFormat('E');
 
     return BarChart(
       BarChartData(
-        maxY: maxY * 1.2,
+        maxY: maxY,
         barTouchData: BarTouchData(enabled: true),
         titlesData: FlTitlesData(
           leftTitles: const AxisTitles(
@@ -233,7 +363,15 @@ class _SalesBarChart extends StatelessWidget {
           ),
         ),
         borderData: FlBorderData(show: false),
-        gridData: const FlGridData(show: false),
+        gridData: FlGridData(
+          show: true,
+          drawVerticalLine: false,
+          getDrawingHorizontalLine: (_) => FlLine(
+            color: Theme.of(context).colorScheme.outlineVariant
+                .withValues(alpha: 0.5),
+            strokeWidth: 1,
+          ),
+        ),
         barGroups: stats
             .asMap()
             .entries
@@ -244,9 +382,10 @@ class _SalesBarChart extends StatelessWidget {
                   BarChartRodData(
                     toY: e.value.total,
                     color: color,
-                    width: 18,
+                    width: 22,
                     borderRadius: const BorderRadius.vertical(
-                        top: Radius.circular(4)),
+                      top: Radius.circular(4),
+                    ),
                   ),
                 ],
               ),
@@ -260,25 +399,36 @@ class _SalesBarChart extends StatelessWidget {
 // ── Quick actions ─────────────────────────────────────────────────────────────
 
 class _QuickActions extends StatelessWidget {
+  const _QuickActions();
+
   @override
   Widget build(BuildContext context) {
     final actions = [
       (icon: Icons.point_of_sale, label: 'New Sale', route: '/products'),
-      (icon: Icons.request_quote_outlined, label: 'Quotations', route: '/quotations'),
+      (
+        icon: Icons.request_quote_outlined,
+        label: 'Quotations',
+        route: '/quotations',
+      ),
     ];
 
     return Wrap(
       spacing: 10,
       runSpacing: 10,
-      children: actions
-          .map(
-            (a) => ActionChip(
-              avatar: Icon(a.icon, size: 18),
-              label: Text(a.label),
-              onPressed: () => context.go(a.route),
-            ),
-          )
-          .toList(),
+      children: actions.map((a) {
+        if (a.route == '/products') {
+          return FilledButton.icon(
+            icon: Icon(a.icon),
+            label: Text(a.label),
+            onPressed: () => context.go(a.route),
+          );
+        }
+        return OutlinedButton.icon(
+          icon: Icon(a.icon),
+          label: Text(a.label),
+          onPressed: () => context.go(a.route),
+        );
+      }).toList(),
     );
   }
 }

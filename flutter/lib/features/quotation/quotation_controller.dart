@@ -52,6 +52,10 @@ class QuotationController extends Notifier<QuotationState> {
   ApiClient get _api => ref.read(apiClientProvider);
   LocalDb get _db => ref.read(localDbProvider);
 
+  /// The reason the last action failed. Screens read this instead of
+  /// `state`, which only the notifier itself may use.
+  String? get lastError => state.errorMessage;
+
   Future<void> loadQuotations({String? filter}) async {
     state = state.copyWith(status: QuotationStatus.loading, errorMessage: null);
     try {

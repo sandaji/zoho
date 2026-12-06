@@ -471,16 +471,16 @@ export class PDFGenerator {
   <div class="clearfix">
     <div class="totals-section">
       <div class="totals-row">
-        <span>SUB TOTAL</span>
+        <span>SUB TOTAL (EXCL. VAT)</span>
         <span>${formatCurrency(subtotal)}</span>
-      </div>
-      <div class="totals-row">
-        <span>DISCOUNT</span>
-        <span>${formatCurrency(discount)}</span>
       </div>
       <div class="totals-row">
         <span>VAT</span>
         <span>${formatCurrency(vat)}</span>
+      </div>
+      <div class="totals-row">
+        <span>DISCOUNT</span>
+        <span>${formatCurrency(discount)}</span>
       </div>
       <div class="totals-row grand-total">
         <span>GRAND TOTAL</span>

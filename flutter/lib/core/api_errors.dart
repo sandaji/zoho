@@ -16,13 +16,19 @@ bool isNetworkError(Object error) {
 int? statusCodeOf(Object error) =>
     error is DioException ? error.response?.statusCode : null;
 
-/// A short human-readable message for a failed request. Prefers the backend's
-/// `{"error": "..."}` body.
+/// A short human-readable message for a failed request. Prefers the ERP's
+/// `{"success": false, "error": {"code": "...", "message": "..."}}` body and
+/// still understands a plain `{"error": "..."}` or `{"message": "..."}`.
 String errorMessage(Object error) {
   if (error is DioException) {
     final data = error.response?.data;
-    if (data is Map && data['error'] is String) {
-      return data['error'] as String;
+    if (data is Map) {
+      final err = data['error'];
+      if (err is String && err.isNotEmpty) return err;
+      if (err is Map && err['message'] is String) {
+        return err['message'] as String;
+      }
+      if (data['message'] is String) return data['message'] as String;
     }
     if (isNetworkError(error)) return 'Cannot reach the server';
     final status = error.response?.statusCode;

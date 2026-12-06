@@ -12,6 +12,11 @@ class Product {
   final String? imageUrl;
   final String? barcode;
   final String? description;
+  final double? costPrice;
+  final String unit;
+  final int reorderLevel;
+  final int reorderQuantity;
+  final String status;
 
   const Product({
     required this.id,
@@ -23,31 +28,74 @@ class Product {
     this.imageUrl,
     this.barcode,
     this.description,
+    this.costPrice,
+    this.unit = 'pcs',
+    this.reorderLevel = 10,
+    this.reorderQuantity = 20,
+    this.status = 'active',
   });
 
+  /// Parses an ERP product. The ERP may send decimals as numbers or strings,
+  /// and stock lives in `branchInventory` (one row per branch).
   factory Product.fromJson(Map<String, dynamic> json) => Product(
         id: json['id'] as String,
         name: json['name'] as String,
         sku: json['sku'] as String,
-        // backend returns unit_price; fall back to price for compatibility
-        price: ((json['unit_price'] ?? json['price']) as num? ?? 0).toDouble(),
-        // backend doesn't return stock_qty directly — sum from inventories if present
-        stockQty: _sumStock(json),
+        price: _toDouble(json['unit_price'] ?? json['price']),
+        stockQty: _stock(json),
         category: json['category'] as String?,
-        imageUrl: json['image_url'] as String?,
+        imageUrl: (json['image_url'] ?? json['imageUrl']) as String?,
         barcode: json['barcode'] as String?,
         description: json['description'] as String?,
+        costPrice: json['cost_price'] == null
+            ? null
+            : _toDouble(json['cost_price']),
+        unit: json['unit_of_measurement'] as String? ?? 'pcs',
+        reorderLevel: _reorderLevel(json),
+        reorderQuantity: _reorderQuantity(json),
+        status: json['status'] as String? ?? 'active',
       );
 
-  static int _sumStock(Map<String, dynamic> json) {
-    final invList = json['inventories'] as List?;
-    if (invList != null && invList.isNotEmpty) {
-      return invList.fold<int>(
-        0,
-        (sum, inv) => sum + ((inv as Map<String, dynamic>)['available'] as int? ?? 0),
-      );
+  static double _toDouble(dynamic v) {
+    if (v is num) return v.toDouble();
+    return double.tryParse('$v') ?? 0;
+  }
+
+  static int _stock(Map<String, dynamic> json) {
+    final branchInv = json['branchInventory'] as List?;
+    if (branchInv != null && branchInv.isNotEmpty) {
+      return branchInv.fold<int>(0, (sum, row) {
+        final m = row as Map<String, dynamic>;
+        final n = (m['available'] ?? m['quantity']) as num? ?? 0;
+        return sum + n.toInt();
+      });
     }
-    return json['stock_qty'] as int? ?? 0;
+
+    static int _reorderLevel(Map<String, dynamic> json) {
+      final branchInv = json['branchInventory'] as List?;
+      if (branchInv != null && branchInv.isNotEmpty) {
+        return branchInv.fold<int>(0, (sum, row) {
+          final value = (row as Map<String, dynamic>)['reorder_level'];
+          return sum + (value is num ? value.toInt() : 10);
+        });
+      }
+      final value = json['reorder_level'];
+      return value is num ? value.toInt() : 10;
+    }
+
+    static int _reorderQuantity(Map<String, dynamic> json) {
+      final branchInv = json['branchInventory'] as List?;
+      if (branchInv != null && branchInv.isNotEmpty) {
+        return branchInv.fold<int>(0, (sum, row) {
+          final value = (row as Map<String, dynamic>)['reorder_quantity'];
+          return sum + (value is num ? value.toInt() : 20);
+        });
+      }
+      final value = json['reorder_quantity'];
+      return value is num ? value.toInt() : 20;
+    }
+    final available = json['available'] ?? json['stock_qty'];
+    return available is num ? available.toInt() : 0;
   }
 
   /// Constructs a Product from a Drift-generated CachedProduct row.
@@ -83,6 +131,11 @@ class Product {
         'sku': sku,
         'unit_price': price,
         'stock_qty': stockQty,
+        if (costPrice != null) 'cost_price': costPrice,
+        'unit_of_measurement': unit,
+        'reorder_level': reorderLevel,
+        'reorder_quantity': reorderQuantity,
+        'status': status,
         if (category != null) 'category': category,
         if (imageUrl != null) 'image_url': imageUrl,
         if (barcode != null) 'barcode': barcode,

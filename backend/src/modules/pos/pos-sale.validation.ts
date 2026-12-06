@@ -47,3 +47,24 @@ export const createPosSaleSchema = z.object({
 });
 
 export type CreatePosSaleBody = z.infer<typeof createPosSaleSchema>;
+
+/**
+ * Body of POST /pos/sales/preview: the lines (and optional order discount) the
+ * till wants priced. No payment details - nothing is saved.
+ */
+export const previewPosSaleSchema = z.object({
+  branchId: z.string().min(1).optional(),
+  items: z
+    .array(
+      z.object({
+        productId: z.string().min(1),
+        quantity: z.number().int().positive().max(1_000_000),
+        discount: z.number().finite().min(0).optional(),
+      }),
+    )
+    .min(1, "At least one item is required")
+    .max(200, "Too many items in one sale"),
+  discount: z.number().finite().min(0).optional(),
+});
+
+export type PreviewPosSaleBody = z.infer<typeof previewPosSaleSchema>;

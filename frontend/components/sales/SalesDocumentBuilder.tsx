@@ -13,6 +13,7 @@ import { DocumentActions } from "./DocumentActions";
 import { Toaster, toast } from "sonner";
 import { useAuth } from "@/lib/auth-context";
 import { authFetch } from "@/lib/api-client";
+import { splitVat } from "@/lib/sales-calculator";
 
 // Define schema
 const salesDocumentSchema = z.object({
@@ -121,9 +122,8 @@ export const SalesDocumentBuilder: React.FC<SalesDocumentBuilderProps> = ({
     try {
       // Calculate totals
       const items = data.items.map((item) => {
-        const subtotal = item.quantity * item.unitPrice;
-        const taxAmount = subtotal * item.taxRate;
-        const total = subtotal + taxAmount - (item.discount || 0);
+        // Unit prices include VAT, so the line total is price x quantity less discount.
+        const total = Math.floor(item.quantity * item.unitPrice) - (item.discount || 0);
 
         return {
           productId: item.productId,
@@ -135,16 +135,20 @@ export const SalesDocumentBuilder: React.FC<SalesDocumentBuilderProps> = ({
         };
       });
 
-      const subtotal = items.reduce((sum, item) => {
-        return sum + item.quantity * item.unitPrice;
-      }, 0);
-
-      const tax = items.reduce((sum, item) => {
-        return sum + item.quantity * item.unitPrice * item.taxRate;
-      }, 0);
+      // Subtotal is ex-VAT; VAT is the part of the prices that is tax.
+      let subtotal = 0;
+      let tax = 0;
+      let gross = 0;
+      for (const item of items) {
+        const lineGross = Math.floor(item.quantity * item.unitPrice);
+        const split = splitVat(lineGross, item.taxRate);
+        subtotal += split.net;
+        tax += split.tax;
+        gross += lineGross;
+      }
 
       const discount = items.reduce((sum, item) => sum + (item.discount || 0), 0);
-      const total = subtotal + tax - discount;
+      const total = gross - discount;
 
       const payload = {
         type: documentType.toUpperCase(),

@@ -505,6 +505,162 @@ export class SalesService {
   }
 
   // =============================
+  // POS pricing (shared by the sale and the till's preview)
+  // =============================
+
+  /**
+   * Looks each line up in the catalogue and applies promotions. Unit prices
+   * are VAT-inclusive. Throws on duplicate lines, unknown/inactive products
+   * and invalid discounts.
+   */
+  private static async pricePOSLines(
+    branchId: string,
+    items: { productId: string; quantity: number; discount?: number }[],
+  ) {
+    const productIds = items.map((item) => item.productId);
+    if (new Set(productIds).size !== productIds.length) {
+      throw new AppError(
+        ErrorCode.VALIDATION_ERROR,
+        400,
+        "Duplicate product lines are not allowed - combine the quantities on one line",
+      );
+    }
+
+    const products = await prisma.product.findMany({
+      where: { id: { in: productIds } },
+      select: {
+        id: true,
+        name: true,
+        unit_price: true,
+        tax_rate: true,
+        isActive: true,
+      },
+    });
+    const productById = new Map(products.map((p) => [p.id, p]));
+
+    const pricedItems = items.map((item) => {
+      const product = productById.get(item.productId);
+      if (!product || !product.isActive) {
+        throw new AppError(
+          ErrorCode.NOT_FOUND,
+          404,
+          `Product not found or inactive: ${item.productId}`,
+        );
+      }
+
+      const discount = item.discount ?? 0;
+      const lineValue = Math.floor(item.quantity * product.unit_price);
+      if (!Number.isFinite(discount) || discount < 0 || discount > lineValue) {
+        throw new AppError(
+          ErrorCode.VALIDATION_ERROR,
+          400,
+          `Invalid discount for ${product.name}`,
+        );
+      }
+
+      return {
+        productId: item.productId,
+        description: product.name,
+        quantity: item.quantity,
+        unitPrice: product.unit_price,
+        taxRate: product.tax_rate,
+        discount,
+      };
+    });
+
+    // Promotions are decided here from the catalogue price, never by the client.
+    // One promotion per line (the best for the customer), added on top of any
+    // manual line discount.
+    const promoResult = await PromotionService.evaluate({
+      branchId,
+      lines: pricedItems.map((i) => ({
+        productId: i.productId,
+        quantity: i.quantity,
+        unitPrice: i.unitPrice,
+        manualDiscount: i.discount,
+      })),
+    });
+    for (const item of pricedItems) {
+      const hit = promoResult.get(item.productId);
+      if (hit) item.discount += hit.discount;
+    }
+
+    return { pricedItems, promoResult };
+  }
+
+  /** Line and document totals for priced lines (VAT-inclusive prices). */
+  private static totalPOSLines(
+    pricedItems: {
+      productId: string;
+      description: string;
+      quantity: number;
+      unitPrice: number;
+      taxRate: number;
+      discount: number;
+    }[],
+    orderDiscount: number,
+  ) {
+    const preparedItems = pricedItems.map((item) => {
+      const totals = calculateItemTotals(item);
+      return {
+        productId: item.productId,
+        description: item.description,
+        quantity: item.quantity,
+        unitPrice: item.unitPrice,
+        taxRate: item.taxRate,
+        subtotal: totals.subtotal,
+        taxAmount: totals.taxAmount,
+        discount: totals.discount,
+        total: totals.total,
+      };
+    });
+
+    // Fold in the whole-order discount (section 7B), separate from any
+    // per-item discounts already summed into the document totals.
+    const totals = applyOrderDiscount(
+      calculateDocumentTotals(preparedItems),
+      orderDiscount,
+    );
+
+    return { preparedItems, totals };
+  }
+
+  /**
+   * What a sale would come to, without saving anything. Used by the till to
+   * show Subtotal (ex-VAT), VAT, Discount and Total before payment.
+   */
+  static async previewPOSSale(input: {
+    branchId: string;
+    items: { productId: string; quantity: number; discount?: number }[];
+    discount?: number;
+  }) {
+    const { pricedItems } = await SalesService.pricePOSLines(
+      input.branchId,
+      input.items,
+    );
+    const { preparedItems, totals } = SalesService.totalPOSLines(
+      pricedItems,
+      input.discount ?? 0,
+    );
+
+    return {
+      subtotal: totals.subtotal,
+      tax: totals.tax,
+      discount: totals.discount,
+      total: totals.total,
+      lines: preparedItems.map((l) => ({
+        productId: l.productId,
+        quantity: l.quantity,
+        unitPrice: l.unitPrice,
+        subtotal: l.subtotal,
+        tax: l.taxAmount,
+        discount: l.discount,
+        total: l.total,
+      })),
+    };
+  }
+
+  // =============================
   // POS Sale (Paid Invoice)
   // =============================
   static async createPOSSale(input: {
@@ -592,73 +748,10 @@ export class SalesService {
     }
 
     // Prices and tax rates ALWAYS come from the product catalogue.
-    const productIds = items.map((item) => item.productId);
-    if (new Set(productIds).size !== productIds.length) {
-      throw new AppError(
-        ErrorCode.VALIDATION_ERROR,
-        400,
-        "Duplicate product lines are not allowed - combine the quantities on one line",
-      );
-    }
-
-    const products = await prisma.product.findMany({
-      where: { id: { in: productIds } },
-      select: {
-        id: true,
-        name: true,
-        unit_price: true,
-        tax_rate: true,
-        isActive: true,
-      },
-    });
-    const productById = new Map(products.map((p) => [p.id, p]));
-
-    const pricedItems = items.map((item) => {
-      const product = productById.get(item.productId);
-      if (!product || !product.isActive) {
-        throw new AppError(
-          ErrorCode.NOT_FOUND,
-          404,
-          `Product not found or inactive: ${item.productId}`,
-        );
-      }
-
-      const discount = item.discount ?? 0;
-      const lineValue = Math.floor(item.quantity * product.unit_price);
-      if (!Number.isFinite(discount) || discount < 0 || discount > lineValue) {
-        throw new AppError(
-          ErrorCode.VALIDATION_ERROR,
-          400,
-          `Invalid discount for ${product.name}`,
-        );
-      }
-
-      return {
-        productId: item.productId,
-        description: product.name,
-        quantity: item.quantity,
-        unitPrice: product.unit_price,
-        taxRate: product.tax_rate,
-        discount,
-      };
-    });
-
-    // Promotions are decided here from the catalogue price, never by the client.
-    // One promotion per line (the best for the customer), added on top of any
-    // manual line discount.
-    const promoResult = await PromotionService.evaluate({
+    const { pricedItems, promoResult } = await SalesService.pricePOSLines(
       branchId,
-      lines: pricedItems.map((i) => ({
-        productId: i.productId,
-        quantity: i.quantity,
-        unitPrice: i.unitPrice,
-        manualDiscount: i.discount,
-      })),
-    });
-    for (const item of pricedItems) {
-      const hit = promoResult.get(item.productId);
-      if (hit) item.discount += hit.discount;
-    }
+      items,
+    );
 
     await StockValidationService.validateOrThrow(branchId, pricedItems, userId);
 
@@ -681,25 +774,10 @@ export class SalesService {
       branchId,
     );
 
-    const preparedItems = pricedItems.map((item) => {
-      const totals = calculateItemTotals(item);
-      return {
-        productId: item.productId,
-        description: item.description,
-        quantity: item.quantity,
-        unitPrice: item.unitPrice,
-        taxRate: item.taxRate,
-        subtotal: totals.subtotal,
-        taxAmount: totals.taxAmount,
-        discount: totals.discount,
-        total: totals.total,
-      };
-    });
-
-    // Fold in the whole-order discount (section 7B), separate from any
-    // per-item discounts already summed into `totals`.
-    const totals = applyOrderDiscount(
-      calculateDocumentTotals(preparedItems),
+    // Unit prices include VAT; the calculator splits each line into ex-VAT
+    // subtotal + VAT, then folds in the whole-order discount (section 7B).
+    const { preparedItems, totals } = SalesService.totalPOSLines(
+      pricedItems,
       orderDiscount,
     );
 

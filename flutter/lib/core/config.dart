@@ -1,10 +1,12 @@
 class AppConfig {
   AppConfig._();
 
-  /// Base URL for the backend API. Override via environment or build flavor.
+  /// Base URL of the Zoho ERP API (the ERP backend listens on port 5000 and
+  /// mounts everything under /v1). Override with
+  /// --dart-define=API_BASE_URL=https://your-server/v1 for other machines.
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://localhost:8000/api/v1',
+    defaultValue: 'http://localhost:5000/v1',
   );
 
   /// ISO 4217 currency code used throughout the app.

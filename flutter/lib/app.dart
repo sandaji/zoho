@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -17,26 +17,42 @@ final _router = GoRouter(
   initialLocation: '/login',
   routes: [
     GoRoute(path: '/login', builder: (ctx, state) => const LoginScreen()),
-    GoRoute(path: '/dashboard', builder: (ctx, state) => const SalesDashboard()),
+    GoRoute(
+      path: '/dashboard',
+      builder: (ctx, state) => const SalesDashboard(),
+    ),
     GoRoute(path: '/products', builder: (ctx, state) => const ProductGrid()),
-    GoRoute(path: '/quotations', builder: (ctx, state) => const QuotationListScreen()),
-    GoRoute(path: '/quotations/new', builder: (ctx, state) => const QuotationEditorScreen()),
+    GoRoute(
+      path: '/quotations',
+      builder: (ctx, state) => const QuotationListScreen(),
+    ),
+    GoRoute(
+      path: '/quotations/new',
+      builder: (ctx, state) => const QuotationEditorScreen(),
+    ),
     GoRoute(
       path: '/quotations/:id/edit',
-      builder: (ctx, state) => QuotationEditorScreen(quotationId: state.pathParameters['id']),
+      builder: (ctx, state) =>
+          QuotationEditorScreen(quotationId: state.pathParameters['id']),
     ),
-    GoRoute(path: '/invoices', builder: (ctx, state) => const InvoiceListScreen()),
+    GoRoute(
+      path: '/invoices',
+      builder: (ctx, state) => const InvoiceListScreen(),
+    ),
     GoRoute(
       path: '/invoices/:id/verify',
-      builder: (ctx, state) => InvoiceVerifyScreen(invoiceId: state.pathParameters['id']!),
+      builder: (ctx, state) =>
+          InvoiceVerifyScreen(invoiceId: state.pathParameters['id']!),
     ),
     GoRoute(
       path: '/invoices/:id',
-      builder: (ctx, state) => InvoiceViewScreen(invoiceId: state.pathParameters['id']!),
+      builder: (ctx, state) =>
+          InvoiceViewScreen(invoiceId: state.pathParameters['id']!),
     ),
     GoRoute(
       path: '/credit-notes/:invoiceId/new',
-      builder: (ctx, state) => CreditNoteScreen(invoiceId: state.pathParameters['invoiceId']!),
+      builder: (ctx, state) =>
+          CreditNoteScreen(invoiceId: state.pathParameters['invoiceId']!),
     ),
   ],
 );
@@ -49,6 +65,7 @@ class PosApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'POS',
       theme: posTheme,
+      themeMode: ThemeMode.dark,
       routerConfig: _router,
     );
   }

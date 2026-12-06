@@ -129,25 +129,21 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
       {/* Order Summary - Strong Emerald */}
       <div className="space-y-2 rounded-xl border border-primary/15 bg-primary/5 p-4">
         <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Subtotal</span>
+          <span className="text-muted-foreground">Subtotal (excl. VAT)</span>
           <span className="font-medium text-foreground">{formatCurrency(subtotal)}</span>
         </div>
-        {showPaymentControls && totalDiscount > 0 && (
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Item Discounts</span>
-            <span className="font-medium text-success">-{formatCurrency(totalDiscount)}</span>
-          </div>
-        )}
-        {showPaymentControls && orderDiscount > 0 && (
-          <div className="flex justify-between text-sm">
-            <span className="text-muted-foreground">Order Discount</span>
-            <span className="font-medium text-success">-{formatCurrency(orderDiscount)}</span>
-          </div>
-        )}
-        {showPaymentControls && <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">Tax</span>
+        <div className="flex justify-between text-sm">
+          <span className="text-muted-foreground">VAT</span>
           <span className="font-medium text-foreground">{formatCurrency(tax)}</span>
-        </div>}
+        </div>
+        {/* Always shown, 0 unless an item, order or promotion discount applies. */}
+        <div className="flex justify-between text-sm">
+          <span className="text-muted-foreground">Discount</span>
+          <span className="font-medium text-foreground">
+            {totalDiscount + orderDiscount > 0 ? "-" : ""}
+            {formatCurrency(totalDiscount + orderDiscount)}
+          </span>
+        </div>
         {showPaymentControls && <Separator className="my-2 bg-primary/20" />}
         <div className="flex justify-between text-lg font-bold">
           <span className="text-foreground">Total</span>

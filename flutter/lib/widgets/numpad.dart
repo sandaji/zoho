@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// On-screen numeric keypad for touchscreen POS terminals.
 /// Used for entering monetary amounts (amount tendered, custom prices, etc.).
@@ -75,8 +75,10 @@ class _NumpadState extends State<Numpad> {
 
   @override
   Widget build(BuildContext context) {
+    // Scrolls when the window is shorter than the keypad (desktop windows,
+    // landscape phones) instead of overflowing.
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           mainAxisSize: MainAxisSize.min,

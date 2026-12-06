@@ -22,7 +22,7 @@ import {
 } from "../dtos";
 import { validationError, AppError, ErrorCode } from "@core/errors/errors";
 import { logger } from "@core/utils/logger";
-import { createPosSaleSchema } from "../pos-sale.validation";
+import { createPosSaleSchema, previewPosSaleSchema } from "../pos-sale.validation";
 import { hasAdminRole } from "@core/utils/role.helper";
 
 export class POSController {
@@ -225,6 +225,61 @@ export class POSController {
         success: true,
         data: response,
       });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * POST /pos/sales/preview
+   * What a sale would come to (price, VAT, promotions, total), without saving
+   * anything. Uses the same pricing code as POST /pos/sales, so the till shows
+   * the figure the customer will actually be charged.
+   */
+  async previewSales(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      const parsed = previewPosSaleSchema.safeParse(req.body);
+      if (!parsed.success) {
+        const first = parsed.error.issues[0];
+        const where = first?.path?.length ? `${first.path.join(".")}: ` : "";
+        throw validationError(`${where}${first?.message ?? "Invalid sale"}`);
+      }
+      const dto = parsed.data;
+
+      const authUser = req.user;
+      if (!authUser) {
+        throw new AppError(ErrorCode.UNAUTHORIZED, 401, "Not authenticated");
+      }
+      const isAdmin = hasAdminRole(authUser);
+      const branchId = isAdmin
+        ? dto.branchId || authUser.branchId
+        : authUser.branchId;
+      if (!branchId) {
+        throw validationError("No branch is assigned to this user");
+      }
+      if (!isAdmin && dto.branchId && dto.branchId !== authUser.branchId) {
+        throw new AppError(
+          ErrorCode.FORBIDDEN,
+          403,
+          "You can only price sales for your own branch",
+        );
+      }
+
+      const preview = await SalesService.previewPOSSale({
+        branchId,
+        items: dto.items.map((item) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+          discount: item.discount,
+        })),
+        discount: dto.discount || 0,
+      });
+
+      res.json({ success: true, data: preview });
     } catch (error) {
       next(error);
     }

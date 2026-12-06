@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api_client.dart';
 import '../../core/local_db.dart';
 import '../../models/product.dart';
+import '../auth/auth_controller.dart';
+import 'product_grid.dart';
 
 // ── Providers ─────────────────────────────────────────────────────────────────
 
@@ -19,12 +21,32 @@ import '../../models/product.dart';
 final allProductsProvider = FutureProvider<List<Product>>((ref) async {
   final api = ref.watch(apiClientProvider);
   final db = ref.watch(localDbProvider);
+  final branchId = ref.watch(
+    authControllerProvider.select((s) => s.user?.branchId),
+  );
 
   try {
-    final response = await api.get<List<dynamic>>('/products');
-    final products = (response.data as List)
-        .map((e) => Product.fromJson(e as Map<String, dynamic>))
-        .toList();
+    // The ERP pages its product list; read every page. Passing the user's
+    // branch makes `branchInventory` carry that branch's stock only.
+    final products = <Product>[];
+    var page = 1;
+    while (true) {
+      final response = await api.get<dynamic>(
+        '/products',
+        params: {'page': page, 'limit': 200, 'branchId': ?branchId},
+      );
+      final data = response.data as Map<String, dynamic>;
+      for (final raw in (data['products'] as List)) {
+        final json = raw as Map<String, dynamic>;
+        final status = json['status'];
+        if (status is String && status != 'active') continue;
+        products.add(Product.fromJson(json));
+      }
+      final totalPages =
+          ((data['pagination'] as Map?)?['totalPages'] as num?)?.toInt() ?? 1;
+      if (page >= totalPages) break;
+      page++;
+    }
     await db.replaceProducts(products.map(Product.toCacheCompanion).toList());
     return products;
   } catch (_) {
@@ -63,25 +85,75 @@ final filteredProductsProvider = FutureProvider<List<Product>>((ref) async {
 
 // ── Widget ────────────────────────────────────────────────────────────────────
 
-class ProductSearchBar extends ConsumerWidget {
+class ProductSearchBar extends ConsumerStatefulWidget {
   const ProductSearchBar({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ProductSearchBar> createState() => _ProductSearchBarState();
+}
+
+class _ProductSearchBarState extends ConsumerState<ProductSearchBar> {
+  final _queryController = TextEditingController();
+
+  @override
+  void dispose() {
+    _queryController.dispose();
+    super.dispose();
+  }
+
+  /// Enter (or a barcode scanner's Enter): add the exact barcode/SKU match, or
+  /// else the first result, then clear the box ready for the next item.
+  Future<void> _addFromSearch(String value) async {
+    final products = await ref.read(filteredProductsProvider.future);
+    if (!mounted || products.isEmpty) return;
+
+    final q = value.trim().toLowerCase();
+    final exact = products.where(
+      (p) => p.sku.toLowerCase() == q || (p.barcode?.toLowerCase() == q),
+    );
+    final pick = exact.isNotEmpty ? exact.first : products.first;
+
+    final added = ref.read(cartProvider.notifier).addProduct(pick);
+    if (!added) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Insufficient inventory: ${pick.name}')),
+      );
+      return;
+    }
+    _queryController.clear();
+    ref.read(productSearchQueryProvider.notifier).clear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final query = ref.watch(productSearchQueryProvider);
     final notifier = ref.read(productSearchQueryProvider.notifier);
+    final colors = Theme.of(context).colorScheme;
 
     return SearchBar(
-      hintText: 'Search products…',
+      controller: _queryController,
+      hintText: 'Search product by name, SKU, or scan barcode…',
+      backgroundColor: const WidgetStatePropertyAll(Color(0xFF0F172A)),
+      elevation: const WidgetStatePropertyAll(0),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(8),
+          side: BorderSide(color: colors.outlineVariant),
+        ),
+      ),
       leading: const Icon(Icons.search),
       trailing: [
         if (query.isNotEmpty)
           IconButton(
             icon: const Icon(Icons.clear),
-            onPressed: notifier.clear,
+            onPressed: () {
+              _queryController.clear();
+              notifier.clear();
+            },
           ),
       ],
       onChanged: notifier.set,
+      onSubmitted: _addFromSearch,
     );
   }
 }

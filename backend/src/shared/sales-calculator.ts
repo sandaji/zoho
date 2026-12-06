@@ -13,6 +13,10 @@
 
 export interface LineItemInput {
   quantity: number;
+  /**
+   * The price the customer pays per unit: it ALREADY INCLUDES VAT. The
+   * ex-VAT subtotal and the VAT are worked out from it, never added to it.
+   */
   unitPrice: number;
   /**
    * As a decimal fraction (e.g. 0.16 for 16 % VAT).
@@ -27,10 +31,10 @@ export interface LineItemInput {
 }
 
 export interface LineItemTotals {
-  subtotal: number;    // quantity × unitPrice (before tax, before discount)
-  taxAmount: number;   // subtotal × taxRate   (tax is on the pre-discount base)
+  subtotal: number;    // the VAT-exclusive amount (before discount): quantity × unitPrice less its VAT
+  taxAmount: number;   // the VAT contained in quantity × unitPrice (on the pre-discount base)
   discount: number;    // line-level discount amount (from input)
-  total: number;       // subtotal + taxAmount − discount
+  total: number;       // subtotal + taxAmount − discount = what the customer pays (incl. VAT)
   taxRate: number;     // echoed back for convenience
 }
 
@@ -52,11 +56,16 @@ export interface DocumentTotals {
  * never round up a customer-facing charge.
  */
 export function calculateItemTotals(item: LineItemInput): LineItemTotals {
-  const subtotal = Math.floor(item.quantity * item.unitPrice);
   const taxRate = item.taxRate ?? 0;
-  const taxAmount = Math.floor(subtotal * taxRate);
+  // Unit prices include VAT, so this is what the customer pays before any discount.
+  const gross = Math.floor(item.quantity * item.unitPrice);
+  // Take the VAT out to get the ex-VAT subtotal. The tiny epsilon stops float
+  // error (e.g. 116 / 1.16 = 99.99999...) from losing a whole shilling.
+  const subtotal = Math.floor(gross / (1 + taxRate) + 1e-9);
+  // The VAT is the remainder, so subtotal + taxAmount always equals gross exactly.
+  const taxAmount = gross - subtotal;
   const discount = Math.floor(item.discount ?? 0);
-  const total = Math.floor(subtotal + taxAmount - discount);
+  const total = Math.floor(gross - discount);
 
   return { subtotal, taxAmount, discount, total, taxRate };
 }

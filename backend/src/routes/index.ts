@@ -258,6 +258,16 @@ router.post(
     posController.createSales(req, res, next),
 );
 
+// Price a cart (VAT, promotions, total) without saving a sale - the till shows
+// this before taking payment. Same permission as making the sale.
+router.post(
+  "/pos/sales/preview",
+  authMiddleware,
+  requirePermission("sales.order.create"),
+  (req: Request, res: Response, next: NextFunction) =>
+    posController.previewSales(req, res, next),
+);
+
 // Daily summary — cashiers and managers can view their branch summary
 router.get(
   "/pos/daily-summary",

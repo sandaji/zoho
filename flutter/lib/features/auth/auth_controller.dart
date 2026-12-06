@@ -51,7 +51,7 @@ class AuthState {
 class AuthController extends Notifier<AuthState> {
   @override
   AuthState build() {
-    // If any authenticated request comes back 401, end the session.
+    // If the session can no longer be refreshed, end it.
     final sub = _api.onUnauthorized.listen((_) => _onSessionExpired());
     ref.onDispose(sub.cancel);
 
@@ -63,21 +63,33 @@ class AuthController extends Notifier<AuthState> {
   ApiClient get _api => ref.read(apiClientProvider);
   SyncService get _sync => ref.read(syncServiceProvider);
 
-  /// Signs the user back in from the token and user saved at the last login,
-  /// without a network call. If the server no longer accepts the token, the
-  /// first request fails with 401 and [_onSessionExpired] returns them to login.
+  /// Signs the user back in from the session saved at the last login. If the
+  /// access token has expired it is refreshed first. If the server can't be
+  /// reached the saved user is let in anyway (sales queue offline) and the
+  /// first online request refreshes the token.
   Future<void> _restoreSession() async {
     try {
       final token = await _api.readToken();
       final userJson = await _api.readUser();
 
-      if (token == null || userJson == null || _isExpired(token)) {
+      if (token == null || userJson == null) {
         await _api.clearSession();
         state = const AuthState();
         return;
       }
 
-      final user = User.fromJson(jsonDecode(userJson) as Map<String, dynamic>);
+      if (_isExpired(token)) {
+        final result = await _api.refreshSession();
+        if (result == RefreshResult.rejected) {
+          await _api.clearSession();
+          state = const AuthState();
+          return;
+        }
+      }
+
+      // A refresh also updates the saved user (role, branch, permissions).
+      final latest = await _api.readUser() ?? userJson;
+      final user = User.fromJson(jsonDecode(latest) as Map<String, dynamic>);
       _sync.start();
       state = AuthState(status: AuthStatus.authenticated, user: user);
     } catch (_) {
@@ -89,21 +101,26 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
-  Future<void> login(String username, String password) async {
+  /// [email] is the ERP login (the same email and password as the web app).
+  Future<void> login(String email, String password) async {
     state = state.copyWith(status: AuthStatus.loading, errorMessage: null);
 
     try {
-      final response = await _api.post<Map<String, dynamic>>(
+      final response = await _api.post<dynamic>(
         '/auth/login',
-        data: {'username': username, 'password': password},
+        data: {'email': email, 'password': password},
       );
 
-      final body = response.data!;
+      final body = response.data as Map<String, dynamic>;
       final token = body['token'] as String;
+      final refreshToken = body['refreshToken'] as String?;
       final user = User.fromJson(body['user'] as Map<String, dynamic>);
 
-      await _api.saveToken(token);
-      await _api.saveUser(jsonEncode(user.toJson()));
+      await _api.saveSession(
+        token: token,
+        refreshToken: refreshToken,
+        userJson: jsonEncode(user.toJson()),
+      );
       _sync.start();
 
       state = state.copyWith(status: AuthStatus.authenticated, user: user);
@@ -121,8 +138,8 @@ class AuthController extends Notifier<AuthState> {
     state = const AuthState();
   }
 
-  /// The server rejected our token (expired, or the account changed). Return
-  /// to the login screen with an explanation.
+  /// The server rejected our session (refresh token expired or revoked, or the
+  /// account was deactivated). Return to the login screen with an explanation.
   void _onSessionExpired() {
     if (!state.isAuthenticated) return;
     _sync.stop();

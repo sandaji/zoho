@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -147,7 +147,7 @@ class _QuotationCard extends ConsumerWidget {
         } else {
           messenger.showSnackBar(SnackBar(
             content: Text(
-                controller.state.errorMessage ?? 'Could not convert quotation'),
+                controller.lastError ?? 'Could not convert quotation'),
           ));
         }
       case 'delete':
@@ -155,7 +155,7 @@ class _QuotationCard extends ConsumerWidget {
         if (!ok) {
           messenger.showSnackBar(SnackBar(
             content: Text(
-                controller.state.errorMessage ?? 'Could not delete quotation'),
+                controller.lastError ?? 'Could not delete quotation'),
           ));
         }
     }

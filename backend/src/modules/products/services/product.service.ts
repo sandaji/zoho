@@ -148,8 +148,9 @@ export class ProductService {
               category: data.category || null,
               subcategory: data.subcategory || null,
               product_type: data.product_type || "physical",
-              cost_price: data.cost_price,
-              unit_price: data.unit_price,
+              // Prices are stored as whole shillings (unit_price includes VAT).
+              cost_price: Math.round(data.cost_price),
+              unit_price: Math.round(data.unit_price),
               tax_rate: data.tax_rate || 0.16,
               unit_of_measurement: data.unit_of_measurement || "pcs",
               weight: data.weight || null,
@@ -330,8 +331,9 @@ export class ProductService {
       try {
         const sku = row.sku?.toString().trim();
         const name = row.name?.toString().trim();
-        const costPrice = Number(row.cost_price);
-        const unitPrice = Number(row.unit_price);
+        // Whole shillings only; the selling price includes VAT.
+        const costPrice = Math.round(Number(row.cost_price));
+        const unitPrice = Math.round(Number(row.unit_price));
 
         if (!sku) throw new Error("SKU is required");
         if (!name) throw new Error("Product name is required");
@@ -645,8 +647,12 @@ export class ProductService {
             subcategory: data.subcategory,
           }),
           ...(data.product_type && { product_type: data.product_type }),
-          ...(data.cost_price !== undefined && { cost_price: data.cost_price }),
-          ...(data.unit_price !== undefined && { unit_price: data.unit_price }),
+          ...(data.cost_price !== undefined && {
+            cost_price: Math.round(data.cost_price),
+          }),
+          ...(data.unit_price !== undefined && {
+            unit_price: Math.round(data.unit_price),
+          }),
           ...(data.tax_rate !== undefined && { tax_rate: data.tax_rate }),
           // quantity, reorder_level, reorder_quantity are managed via BranchInventory table
           ...(data.unit_of_measurement && {

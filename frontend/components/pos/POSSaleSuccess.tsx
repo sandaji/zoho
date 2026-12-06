@@ -338,9 +338,11 @@ const ReceiptContent: React.FC<{
           // The totals section subtracts the combined line and order discounts,
           // so show item amounts before line discounts here to avoid subtracting
           // the line discounts twice on the printed receipt.
-          const lineSubtotal = item.subtotal ?? Math.floor(item.quantity * item.unit_price);
-          const lineTax = item.tax_amount ?? Math.floor(lineSubtotal * item.tax_rate);
-          const lineTotal = lineSubtotal + lineTax;
+          // Prices include VAT, so subtotal (ex-VAT) + tax is the line amount.
+          const lineTotal =
+            item.subtotal !== undefined && item.tax_amount !== undefined
+              ? item.subtotal + item.tax_amount
+              : Math.floor(item.quantity * item.unit_price);
           return (
             <div key={index} className="grid grid-cols-12 gap-1 text-xs">
               <div className="col-span-6">{item.name}</div>
@@ -357,18 +359,19 @@ const ReceiptContent: React.FC<{
       {/* Totals */}
       <div className="space-y-1 text-xs">
         <div className="flex justify-between">
-          <span>Subtotal:</span>
+          <span>Subtotal (excl. VAT):</span>
           <span>{formatCurrency(sale.subtotal)}</span>
         </div>
-        {sale.discount > 0 && (
-          <div className="flex justify-between">
-            <span>Discount:</span>
-            <span>-{formatCurrency(sale.discount)}</span>
-          </div>
-        )}
         <div className="flex justify-between">
-          <span>Tax:</span>
+          <span>VAT:</span>
           <span>{formatCurrency(sale.tax)}</span>
+        </div>
+        <div className="flex justify-between">
+          <span>Discount:</span>
+          <span>
+            {sale.discount > 0 ? "-" : ""}
+            {formatCurrency(sale.discount)}
+          </span>
         </div>
         <Separator className="my-2" />
         <div className="flex justify-between font-bold text-base">
