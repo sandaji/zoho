@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'features/auth/login_screen.dart';
 import 'features/dashboard/sales_dashboard.dart';
 import 'features/products/product_grid.dart';
+import 'features/products/product_catalogue_screen.dart';
 import 'features/quotation/quotation_list_screen.dart';
 import 'features/quotation/quotation_editor_screen.dart';
 import 'features/invoice/invoice_list_screen.dart';
@@ -22,6 +23,10 @@ final _router = GoRouter(
       builder: (ctx, state) => const SalesDashboard(),
     ),
     GoRoute(path: '/products', builder: (ctx, state) => const ProductGrid()),
+    GoRoute(
+      path: '/catalogue',
+      builder: (ctx, state) => const ProductCatalogueScreen(),
+    ),
     GoRoute(
       path: '/quotations',
       builder: (ctx, state) => const QuotationListScreen(),

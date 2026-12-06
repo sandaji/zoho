@@ -297,6 +297,14 @@ class AppDrawer extends StatelessWidget {
                       currentUri: currentUri,
                     ),
                   const Divider(),
+                  for (final destination in inventoryDestinations)
+                    _DrawerItem(
+                      icon: destination.icon,
+                      label: destination.label,
+                      route: destination.route,
+                      currentUri: currentUri,
+                    ),
+                  const Divider(),
                 ],
               ),
             ),

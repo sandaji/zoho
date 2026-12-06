@@ -25,6 +25,10 @@ const salesDestinations = <NavDestination>[
   NavDestination(Icons.receipt_long_outlined, 'Invoices', '/invoices'),
 ];
 
+const inventoryDestinations = <NavDestination>[
+  NavDestination(Icons.inventory_2_outlined, 'Product Catalogue', '/catalogue'),
+];
+
 /// Whether the desktop sidebar is shrunk to icons. Lives in a provider so it
 /// stays put while moving between screens.
 class SidebarCollapsedNotifier extends Notifier<bool> {
@@ -209,6 +213,24 @@ class AppSidebar extends ConsumerWidget {
                       selected: currentUri.startsWith(d.route),
                       collapsed: collapsed,
                     ),
+                  if (!collapsed)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 14, 10, 8),
+                      child: Text(
+                        'INVENTORY',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                          letterSpacing: 0.8,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  for (final d in inventoryDestinations)
+                    _NavTile(
+                      destination: d,
+                      selected: currentUri.startsWith(d.route),
+                      collapsed: collapsed,
+                    ),
                 ],
               ),
             ),
@@ -302,9 +324,10 @@ class _SidebarSearchDialogState extends State<_SidebarSearchDialog> {
   @override
   Widget build(BuildContext context) {
     final query = _controller.text.trim().toLowerCase();
-    final results = salesDestinations
-        .where((item) => item.label.toLowerCase().contains(query))
-        .toList();
+    final results = [
+      ...salesDestinations,
+      ...inventoryDestinations,
+    ].where((item) => item.label.toLowerCase().contains(query)).toList();
 
     return AlertDialog(
       title: const Text('Search navigation'),

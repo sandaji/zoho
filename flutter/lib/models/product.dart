@@ -70,32 +70,32 @@ class Product {
         return sum + n.toInt();
       });
     }
-
-    static int _reorderLevel(Map<String, dynamic> json) {
-      final branchInv = json['branchInventory'] as List?;
-      if (branchInv != null && branchInv.isNotEmpty) {
-        return branchInv.fold<int>(0, (sum, row) {
-          final value = (row as Map<String, dynamic>)['reorder_level'];
-          return sum + (value is num ? value.toInt() : 10);
-        });
-      }
-      final value = json['reorder_level'];
-      return value is num ? value.toInt() : 10;
-    }
-
-    static int _reorderQuantity(Map<String, dynamic> json) {
-      final branchInv = json['branchInventory'] as List?;
-      if (branchInv != null && branchInv.isNotEmpty) {
-        return branchInv.fold<int>(0, (sum, row) {
-          final value = (row as Map<String, dynamic>)['reorder_quantity'];
-          return sum + (value is num ? value.toInt() : 20);
-        });
-      }
-      final value = json['reorder_quantity'];
-      return value is num ? value.toInt() : 20;
-    }
     final available = json['available'] ?? json['stock_qty'];
     return available is num ? available.toInt() : 0;
+  }
+
+  static int _reorderLevel(Map<String, dynamic> json) {
+    final branchInv = json['branchInventory'] as List?;
+    if (branchInv != null && branchInv.isNotEmpty) {
+      return branchInv.fold<int>(0, (sum, row) {
+        final value = (row as Map<String, dynamic>)['reorder_level'];
+        return sum + (value is num ? value.toInt() : 10);
+      });
+    }
+    final value = json['reorder_level'];
+    return value is num ? value.toInt() : 10;
+  }
+
+  static int _reorderQuantity(Map<String, dynamic> json) {
+    final branchInv = json['branchInventory'] as List?;
+    if (branchInv != null && branchInv.isNotEmpty) {
+      return branchInv.fold<int>(0, (sum, row) {
+        final value = (row as Map<String, dynamic>)['reorder_quantity'];
+        return sum + (value is num ? value.toInt() : 20);
+      });
+    }
+    final value = json['reorder_quantity'];
+    return value is num ? value.toInt() : 20;
   }
 
   /// Constructs a Product from a Drift-generated CachedProduct row.

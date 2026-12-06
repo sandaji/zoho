@@ -105,7 +105,7 @@ class CheckoutNotifier extends Notifier<CheckoutStatus> {
       if (!isCash) 'payment_reference': ?paymentReference,
       if (!isCash) 'payment_confirmed': true,
       if (orderDiscount > 0) 'discount': orderDiscount,
-      if (customerId != null) 'customerId': customerId,
+      'customerId': ?customerId,
       if (notes.isNotEmpty) 'notes': notes,
       'items': items
           .map(

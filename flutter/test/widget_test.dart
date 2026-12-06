@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:pos_app/app.dart';
 import 'package:pos_app/models/invoice.dart';
+import 'package:pos_app/models/product.dart';
 import 'package:pos_app/widgets/receipt_preview.dart';
 
 void main() {
@@ -43,5 +44,31 @@ void main() {
 
     expect(bytes, isNotEmpty);
     expect(bytes, contains(0x1b));
+  });
+
+  test('Parses product catalogue pricing and branch stock metadata', () {
+    final product = Product.fromJson({
+      'id': 'product-1',
+      'name': 'Coffee',
+      'sku': 'COF-001',
+      'unit_price': '250.50',
+      'cost_price': 180,
+      'unit_of_measurement': 'bag',
+      'branchInventory': [
+        {
+          'quantity': 8,
+          'available': 7,
+          'reorder_level': 4,
+          'reorder_quantity': 16,
+        },
+      ],
+    });
+
+    expect(product.price, 250.5);
+    expect(product.costPrice, 180);
+    expect(product.unit, 'bag');
+    expect(product.stockQty, 7);
+    expect(product.reorderLevel, 4);
+    expect(product.reorderQuantity, 16);
   });
 }
