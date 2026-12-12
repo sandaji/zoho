@@ -54,7 +54,7 @@ export class FifoCOGSService {
     // Read-only FIFO cost calculation — does not mutate StockBatch
     const batches = await prisma.stockBatch.findMany({
       where: { productId, warehouseId, isDepleted: false },
-      orderBy: { receivedAt: "asc" },
+      orderBy: [{ receivedAt: "asc" }, { id: "asc" }],
       select: {
         id: true,
         currentQuantity: true,

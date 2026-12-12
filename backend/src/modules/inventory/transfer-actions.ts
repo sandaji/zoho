@@ -38,6 +38,13 @@ export interface TransferActionContext {
 }
 
 const TRANSFER_ACTIONS: Partial<Record<TransferStatus, TransferActionDef[]>> = {
+  DRAFT: [
+    {
+      action: "submit_draft",
+      label: "Submit Draft",
+      permission: "inventory.transfer.request",
+    },
+  ],
   PENDING_APPROVAL: [
     {
       action: "approve",
@@ -70,11 +77,6 @@ const TRANSFER_ACTIONS: Partial<Record<TransferStatus, TransferActionDef[]>> = {
     },
   ],
   PARTIALLY_RECEIVED: [
-    {
-      action: "receive",
-      label: "Receive Remainder",
-      permission: "inventory.transfer.receive",
-    },
     {
       action: "raise_issue",
       label: "Raise Issue / Dispute",

@@ -1,5 +1,6 @@
 import {
   requestStockTransfer,
+  submitStockTransferDraft,
   approveStockTransfer,
   startPickingStockTransfer,
   completePickingStockTransfer,
@@ -60,6 +61,10 @@ export const warehouseService = {
    */
   async requestTransfer(data: RequestStockTransferPayload, token: string) {
     return requestStockTransfer(token, data);
+  },
+
+  async submitTransferDraft(id: string, token: string) {
+    return submitStockTransferDraft(token, id);
   },
 
   /**
@@ -149,7 +154,7 @@ export const warehouseService = {
     });
 
     if (!response.ok) {
-      throw new Error("Failed to fetch transfers");
+      throw new Error(`Failed to fetch transfers (${response.status})`);
     }
 
     return response.json();

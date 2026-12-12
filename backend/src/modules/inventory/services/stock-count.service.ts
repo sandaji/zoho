@@ -147,11 +147,31 @@ export class StockCountService {
     if (!inv.length) throw bad("No stocked products match that selection.");
     if (inv.length > 5000) throw bad("That is more than 5,000 lines. Count by category instead.");
 
-    const count = await prisma.stockCount.count();
     const created = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${wh.id})::bigint)`;
+      const openCount = await tx.stockCount.findFirst({
+        where: { warehouseId: wh.id, status: { in: ["DRAFT", "COUNTING", "REVIEW", "PENDING_APPROVAL"] } },
+        select: { countNumber: true },
+      });
+      if (openCount) throw bad(`${openCount.countNumber} is still open for this warehouse. Finish or cancel it first.`);
+      const year = new Date().getFullYear();
+      const sequence = await tx.$queryRaw<Array<{ next_number: number }>>`
+        INSERT INTO "stock_count_sequences" ("year", "next_number")
+        VALUES (
+          ${year},
+          COALESCE((
+            SELECT MAX(split_part("count_number", '-', 3)::INTEGER) + 2
+            FROM "stock_counts"
+            WHERE "count_number" LIKE ('SC-' || ${year} || '-%')
+          ), 2)
+        )
+        ON CONFLICT ("year") DO UPDATE SET "next_number" = "stock_count_sequences"."next_number" + 1
+        RETURNING "next_number"
+      `;
+      const countNumber = `SC-${year}-${String(sequence[0].next_number - 1).padStart(4, "0")}`;
       const c = await tx.stockCount.create({
         data: {
-          countNumber: `SC-${new Date().getFullYear()}-${String(count + 1).padStart(4, "0")}`,
+          countNumber,
           warehouseId: wh.id,
           branchId: wh.branchId,
           type,
@@ -184,24 +204,30 @@ export class StockCountService {
 
   async enter(ctx: CountCtx, id: string, lineId: string, d: { countedQty?: number; note?: string }) {
     const c = await this.load(ctx, id);
-    if (c.status !== "COUNTING") throw bad("Counts can only be entered while the count is in progress.");
     const qty = Number(d.countedQty);
     if (!Number.isInteger(qty) || qty < 0) throw bad("Enter a whole number, zero or more.");
     const line = await prisma.stockCountLine.findUnique({ where: { id: lineId } });
     if (!line || line.countId !== id) throw notFound("Count line not found");
-    const live = await prisma.inventory.findUnique({
-      where: { productId_warehouseId: { productId: line.productId, warehouseId: c.warehouseId } },
-      select: { quantity: true },
-    });
-    await prisma.stockCountLine.update({
-      where: { id: lineId },
-      data: {
-        countedQty: qty,
-        systemQty: live?.quantity ?? 0,
-        note: d.note?.trim() || null,
-        countedById: ctx.userId,
-        countedAt: new Date(),
-      },
+    await prisma.$transaction(async (tx) => {
+      const claim = await tx.stockCount.updateMany({
+        where: { id, status: "COUNTING" },
+        data: { updatedAt: new Date() },
+      });
+      if (claim.count !== 1) throw bad("Counts can only be entered while the count is in progress.");
+      const live = await tx.inventory.findUnique({
+        where: { productId_warehouseId: { productId: line.productId, warehouseId: c.warehouseId } },
+        select: { quantity: true },
+      });
+      await tx.stockCountLine.update({
+        where: { id: lineId },
+        data: {
+          countedQty: qty,
+          systemQty: live?.quantity ?? 0,
+          note: d.note?.trim() || null,
+          countedById: ctx.userId,
+          countedAt: new Date(),
+        },
+      });
     });
     return { id: lineId, countedQty: qty };
   }
@@ -209,9 +235,15 @@ export class StockCountService {
   async submit(ctx: CountCtx, id: string) {
     const c = await this.load(ctx, id);
     if (c.status !== "COUNTING") throw bad("Only a count in progress can be submitted for review.");
-    const left = await prisma.stockCountLine.count({ where: { countId: id, countedQty: null } });
-    if (left) throw bad(`${left} line(s) have not been counted yet. Enter a count for every product, using 0 where none was found.`);
-    await prisma.stockCount.update({ where: { id }, data: { status: "REVIEW", submittedAt: new Date(), submittedById: ctx.userId } });
+    await prisma.$transaction(async (tx) => {
+      const claim = await tx.stockCount.updateMany({
+        where: { id, status: "COUNTING" },
+        data: { status: "REVIEW", submittedAt: new Date(), submittedById: ctx.userId },
+      });
+      if (claim.count !== 1) throw bad("This count was already submitted or changed. Reload it and try again.");
+      const left = await tx.stockCountLine.count({ where: { countId: id, countedQty: null } });
+      if (left) throw bad(`${left} line(s) have not been counted yet. Enter a count for every product, using 0 where none was found.`);
+    });
     return this.get(ctx, id);
   }
 
@@ -226,13 +258,14 @@ export class StockCountService {
     }
     ids = [...new Set(ids)];
     if (!ids.length) throw bad("Pick at least one line to recount.");
-    await prisma.$transaction([
-      prisma.stockCountLine.updateMany({
+    await prisma.$transaction(async (tx) => {
+      const claim = await tx.stockCount.updateMany({ where: { id, status: "REVIEW" }, data: { status: "COUNTING" } });
+      if (claim.count !== 1) throw bad("This count was changed. Reload it and try again.");
+      await tx.stockCountLine.updateMany({
         where: { countId: id, id: { in: ids } },
         data: { countedQty: null, systemQty: null, countedAt: null, countedById: null },
-      }),
-      prisma.stockCount.update({ where: { id }, data: { status: "COUNTING" } }),
-    ]);
+      });
+    });
     return this.get(ctx, id);
   }
 
@@ -247,19 +280,33 @@ export class StockCountService {
 
     const varLines = detail.lines.filter((l: any) => l.variance);
     if (!varLines.length) {
-      await prisma.$transaction([
-        prisma.stockCount.update({ where: { id }, data: { status: "POSTED", postedAt: new Date(), totalVarianceValue: 0 } }),
-        prisma.inventory.updateMany({
+      await prisma.$transaction(async (tx) => {
+        const posted = await tx.stockCount.updateMany({
+          where: { id, status: "REVIEW" },
+          data: { status: "POSTED", postedAt: new Date(), totalVarianceValue: 0 },
+        });
+        if (posted.count !== 1) throw bad("This count was already posted or changed. Reload it.");
+        await tx.inventory.updateMany({
           where: { warehouseId: c.warehouseId, productId: { in: detail.lines.map((l: any) => l.productId) } },
           data: { last_counted: new Date() },
-        }),
-      ]);
+        });
+      });
       return { count: await this.get(ctx, id), approval: null };
     }
 
     const absValue = detail.summary!.absValue;
     const netValue = detail.summary!.netValue;
-    const approval = await workflow.start({
+    // Move to PENDING_APPROVAL first, and only if the count is still in review,
+    // so two simultaneous posts cannot start two approvals and an approval that
+    // is applied immediately cannot be overwritten afterwards.
+    const claimed = await prisma.stockCount.updateMany({
+      where: { id, status: "REVIEW" },
+      data: { status: "PENDING_APPROVAL", totalVarianceValue: netValue },
+    });
+    if (claimed.count !== 1) throw bad("This count was already posted or changed. Reload it.");
+    let approval: Awaited<ReturnType<typeof workflow.start>>;
+    try {
+    approval = await workflow.start({
       code: "STOCK_COUNT",
       entityId: id,
       title: `Stock count ${c.countNumber}: ${varLines.length} variance(s), net KSh ${Math.round(netValue).toLocaleString()}`,
@@ -269,7 +316,11 @@ export class StockCountService {
       requestedById: ctx.userId,
       payload: { countId: id, countNumber: c.countNumber },
     });
-    await prisma.stockCount.update({ where: { id }, data: { status: "PENDING_APPROVAL", totalVarianceValue: netValue } });
+    } catch (err) {
+      // The approval could not be started, so put the count back in review.
+      await prisma.stockCount.updateMany({ where: { id, status: "PENDING_APPROVAL" }, data: { status: "REVIEW" } });
+      throw err;
+    }
     return { count: await this.get(ctx, id), approval };
   }
 
@@ -288,8 +339,14 @@ export class StockCountService {
     const c = await prisma.stockCount.findUnique({ where: { id: countId } });
     if (!c) throw new Error("Stock count no longer exists");
     if (c.status === "POSTED") return;
+    // Only a count that is waiting for approval can be applied. A cancelled or
+    // re-opened count must never move stock.
+    if (c.status !== "PENDING_APPROVAL") {
+      throw new Error(`Stock count ${c.countNumber} is ${c.status}, not waiting for approval`);
+    }
     const lines = await prisma.stockCountLine.findMany({ where: { countId, appliedAt: null } });
     const inv = new InventoryService();
+    const shortfalls: string[] = [];
 
     for (const l of lines) {
       // A count can only reach approval with every line counted, so a missing
@@ -311,12 +368,29 @@ export class StockCountService {
           });
           if (claim.count !== 1 || delta === 0) return;
 
+          // Stock may have been sold or reserved since the count. A decrease can
+          // only take what is available now; the gap is recorded on the count
+          // instead of failing the whole approval on every retry.
+          let applyQty = Math.abs(delta);
+          if (delta < 0) {
+            const row = await tx.inventory.findUnique({
+              where: { productId_warehouseId: { productId: l.productId, warehouseId: c.warehouseId } },
+              select: { available: true },
+            });
+            const availableNow = Math.max(row?.available ?? 0, 0);
+            if (availableNow < applyQty) {
+              shortfalls.push(`${l.sku}: ${applyQty - availableNow} of ${applyQty} not removed (not available)`);
+              applyQty = availableNow;
+            }
+          }
+          if (applyQty <= 0) return;
+
           await inv.adjustInventory(
             {
               productId: l.productId,
               warehouseId: c.warehouseId,
               adjustmentType: delta > 0 ? "increase" : "decrease",
-              quantity: Math.abs(delta),
+              quantity: applyQty,
               reason: "count_variance",
               reference: `${c.countNumber} / ${approvalNumber}`,
               notes: `Stock count ${c.countNumber} (counted ${l.countedQty}, system ${l.systemQty} at count time)`,
@@ -330,7 +404,7 @@ export class StockCountService {
       );
     }
     await prisma.$transaction([
-      prisma.stockCount.update({ where: { id: countId }, data: { status: "POSTED", postedAt: new Date() } }),
+      prisma.stockCount.update({ where: { id: countId }, data: { status: "POSTED", postedAt: new Date(), ...(shortfalls.length ? { notes: [c.notes, `Not fully applied: ${shortfalls.join("; ")}`].filter(Boolean).join(" | ") } : {}) } }),
       prisma.inventory.updateMany({ where: { warehouseId: c.warehouseId, productId: { in: (await prisma.stockCountLine.findMany({ where: { countId }, select: { productId: true } })).map((x) => x.productId) } }, data: { last_counted: new Date() } }),
     ]);
     logger.info({ countId }, "Stock count posted");

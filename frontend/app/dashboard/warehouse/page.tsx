@@ -75,7 +75,7 @@ export default function WarehouseDashboard() {
         </div>
         <div className="flex gap-3">
           <Link
-            href="/dashboard/warehouse/transfers"
+            href="/dashboard/inventory/stock-transfer"
             className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors"
           >
             Manage Transfers
@@ -188,7 +188,7 @@ export default function WarehouseDashboard() {
           </Card>
         </Link>
 
-        <Link href="/dashboard/warehouse/transfers/new">
+        <Link href="/dashboard/inventory/stock-transfer">
           <Card className="bg-white hover:shadow-md transition-shadow cursor-pointer border-emerald-100 hover:border-emerald-300">
             <CardContent className="pt-6">
               <ArrowRightLeft className="h-8 w-8 text-yellow-600 mb-3" />

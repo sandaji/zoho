@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -26,6 +26,7 @@ import { toast } from "sonner";
 import { frontendEnv } from "@/lib/env";
 import { WarehouseSelect } from "@/components/ui/warehouse-select";
 import { authFetch } from "@/lib/api-client";
+import { warehouseService } from "@/lib/warehouse.service";
 
 interface AdjustStockModalProps {
   open: boolean;
@@ -78,6 +79,33 @@ export function AdjustStockModal({
   const [notes, setNotes] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const { token } = useAuth();
+  // Stock at the chosen warehouse. null means not known (not chosen yet, or not shown to this user).
+  const [warehouseStock, setWarehouseStock] = useState<number | null>(null);
+  const [checkingStock, setCheckingStock] = useState(false);
+
+  useEffect(() => {
+    setWarehouseStock(null);
+    if (!open || !productId || !warehouseId || !token) {
+      setCheckingStock(false);
+      return;
+    }
+    let cancelled = false;
+    setCheckingStock(true);
+    warehouseService
+      .getStockAt(productId, warehouseId, token)
+      .then((value) => {
+        if (!cancelled) setWarehouseStock(value);
+      })
+      .catch(() => {
+        if (!cancelled) setWarehouseStock(null);
+      })
+      .finally(() => {
+        if (!cancelled) setCheckingStock(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, productId, warehouseId, token]);
 
   const resetForm = () => {
     setAdjustmentType("increase");
@@ -94,10 +122,13 @@ export function AdjustStockModal({
     onOpenChange(open);
   };
 
+  const quantityNum = parseInt(quantity) || 0;
   const previewStock =
-    adjustmentType === "increase"
-      ? currentStock + (parseInt(quantity) || 0)
-      : currentStock - (parseInt(quantity) || 0);
+    warehouseStock === null
+      ? null
+      : adjustmentType === "increase"
+        ? warehouseStock + quantityNum
+        : warehouseStock - quantityNum;
 
   const validateForm = (): boolean => {
     if (!productId) {
@@ -113,8 +144,8 @@ export function AdjustStockModal({
       toast.error("Please enter a valid quantity greater than 0");
       return false;
     }
-    if (adjustmentType === "decrease" && qty > currentStock) {
-      toast.error(`Cannot decrease by more than current stock (${currentStock} units)`);
+    if (adjustmentType === "decrease" && warehouseStock !== null && qty > warehouseStock) {
+      toast.error(`Cannot decrease by more than the stock in this warehouse (${warehouseStock} units)`);
       return false;
     }
     if (!reason) {
@@ -196,12 +227,20 @@ export function AdjustStockModal({
           {/* Current stock info */}
           <div className="rounded-lg bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-4 py-3 flex items-center justify-between">
             <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Current Stock</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {warehouseId ? "Stock in this warehouse" : "Stock in all warehouses"}
+              </p>
               <p className="text-2xl font-bold text-slate-900 dark:text-white">
-                {currentStock.toLocaleString()}
+                {!warehouseId
+                  ? currentStock.toLocaleString()
+                  : checkingStock
+                    ? "..."
+                    : warehouseStock === null
+                      ? "Not shown"
+                      : warehouseStock.toLocaleString()}
               </p>
             </div>
-            {quantity && parseInt(quantity) > 0 && (
+            {previewStock !== null && quantityNum > 0 && (
               <div className="text-right">
                 <p className="text-xs text-slate-500 dark:text-slate-400">After Adjustment</p>
                 <p
@@ -270,7 +309,7 @@ export function AdjustStockModal({
               id="quantity"
               type="number"
               min="1"
-              max={adjustmentType === "decrease" ? currentStock : undefined}
+              max={adjustmentType === "decrease" && warehouseStock !== null ? warehouseStock : undefined}
               placeholder="Enter quantity"
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}

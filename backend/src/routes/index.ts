@@ -14,6 +14,7 @@ import { BranchController } from "../modules/finance/controllers/branch.controll
 import { authMiddleware } from "@core/middleware/auth";
 import { requirePermission } from "../middleware/rbac.middleware";
 import { hasAnyPermission } from "../middleware/rbac.middleware";
+import { PermissionService } from "../modules/auth/services/permission.service";
 import productRoutes from "../modules/products/routes/product.routes";
 import branchRoutes from "./branches.routes";
 import employeeRoutes from "./employees.routes";
@@ -46,6 +47,39 @@ import { PDFController } from "../modules/pos/controllers/pdf.controller";
 import notificationController from "../modules/notifications/notification.controller";
 
 const router = Router();
+
+const transferListPermissions = [
+  "inventory.stock.view",
+  "inventory.transfer.request",
+  "inventory.transfer.approve",
+  "inventory.transfer.pick",
+  "inventory.transfer.verify",
+  "inventory.transfer.dispatch",
+  "inventory.transfer.receive",
+  "inventory.transfer.issue",
+  "inventory.transfer.resolve_issue",
+  "inventory.stock.adjust",
+];
+
+const authorizeTransferList = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    if (!req.user) {
+      requirePermission("inventory.stock.view")(req, res, next);
+      return;
+    }
+    const permissions = await PermissionService.getUserPermissions(req.user.userId);
+    const scopePermission =
+      transferListPermissions.find((permission) => permissions.includes(permission)) ??
+      "inventory.stock.view";
+    requirePermission(scopePermission)(req, res, next);
+  } catch (error) {
+    next(error);
+  }
+};
 
 // Read-only roles (auditor) can never write business data
 router.use(readOnlyRoleGuard);
@@ -394,7 +428,7 @@ router.post(
 router.get(
   "/inventory/transfers",
   authMiddleware,
-  requirePermission("inventory.stock.view"),
+  authorizeTransferList,
   (req: Request, res: Response, next: NextFunction) =>
     inventoryController.listTransfers(req, res, next),
 );
@@ -425,6 +459,16 @@ router.post(
   validateFiscalPeriod(),
   (req: Request, res: Response, next: NextFunction) =>
     inventoryController.requestTransfer(req, res, next),
+);
+
+// POST /inventory/transfers/:id/submit-draft - Submit a saved draft for approval
+router.post(
+  "/inventory/transfers/:id/submit-draft",
+  authMiddleware,
+  hasAnyPermission(["inventory.transfer.request", "inventory.stock.adjust"]),
+  validateFiscalPeriod(),
+  (req: Request, res: Response, next: NextFunction) =>
+    inventoryController.submitTransferDraft(req, res, next),
 );
 
 // POST /inventory/transfers/:id/approve - Stage 2: Approve a transfer

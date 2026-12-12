@@ -411,6 +411,11 @@ export class InventoryController {
       const result = await this.service.requestTransfer(userId, dto);
       let approval: unknown = null;
       try {
+        if (dto.saveAsDraft) {
+          const withActions = await this.withAvailableActions(result, userId);
+          res.status(201).json({ success: true, data: { ...withActions, approval } });
+          return;
+        }
         const src = await prisma.warehouse.findUnique({ where: { id: dto.sourceWarehouseId }, select: { branchId: true } });
         approval = await workflow.start({
           code: "STOCK_TRANSFER",
@@ -425,6 +430,42 @@ export class InventoryController {
       }
       const withActions = await this.withAvailableActions(result, userId);
       res.status(201).json({ success: true, data: { ...withActions, approval } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async submitTransferDraft(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    try {
+      const transferId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+      const userId = req.user?.userId;
+      if (!userId || !transferId) throw validationError("Authentication context or transfer id is missing");
+
+      const transfer = await this.service.submitTransferDraft(userId, transferId);
+      let approval: unknown = null;
+      try {
+        const source = await prisma.warehouse.findUnique({
+          where: { id: transfer.sourceWarehouseId },
+          select: { branchId: true },
+        });
+        approval = await workflow.start({
+          code: "STOCK_TRANSFER",
+          entityId: transfer.id,
+          title: `Stock transfer ${transfer.documentId}`,
+          summary: `${transfer.items.length} line(s)${transfer.notes ? ` — ${transfer.notes}` : ""}`,
+          branchId: source?.branchId ?? null,
+          requestedById: userId,
+        });
+      } catch (err) {
+        logger.error({ err, transferId }, "Could not start transfer approval for submitted draft");
+      }
+
+      const withActions = await this.withAvailableActions(transfer, userId);
+      res.json({ success: true, data: { ...withActions, approval } });
     } catch (error) {
       next(error);
     }
@@ -644,7 +685,12 @@ export class InventoryController {
       const status = req.query.status as string | undefined;
       const warehouseId = req.query.warehouseId as string | undefined;
       const userId = req.user?.userId;
-      const result = await this.service.listTransfers({ status, warehouseId });
+      const result = await this.service.listTransfers({
+        status,
+        warehouseId,
+        branchIds: req.authorizedBranchIds,
+        onlyOwnedById: req.onlyOwnedRecords ? userId : undefined,
+      });
       const withActions = userId
         ? await this.withAvailableActionsList(result, userId)
         : result;
@@ -753,6 +799,9 @@ export class InventoryController {
         : req.params.id;
       if (!transferId) throw validationError("Transfer id is required");
 
+      // Loading the transfer first applies branch isolation: a transfer outside
+      // the caller's branches is not found, so its issues are not exposed.
+      await this.service.getTransferById(transferId);
       const result = await this.service.getTransferIssues(transferId);
       res.json({ success: true, data: result });
     } catch (error) {
@@ -775,6 +824,7 @@ export class InventoryController {
         : req.params.id;
       if (!transferId) throw validationError("Transfer id is required");
 
+      await this.service.getTransferById(transferId);
       const result = await this.service.getTransferAuditLogs(transferId);
       res.json({ success: true, data: result });
     } catch (error) {

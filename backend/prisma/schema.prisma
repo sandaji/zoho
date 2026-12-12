@@ -419,6 +419,7 @@ model TransferItem {
   requested_qty  Int
   unitCost       Decimal?      @db.Decimal(19, 2)
   pickedQty      Int?          @map("picked_qty")
+  costLots       Json?         @map("cost_lots")
   product        Product       @relation(fields: [productId], references: [id])
   transfer       StockTransfer @relation(fields: [transferId], references: [id], onDelete: Cascade)
 
@@ -2911,6 +2912,13 @@ model StockCount {
   @@index([warehouseId, status])
   @@index([branchId])
   @@map("stock_counts")
+}
+
+model StockCountSequence {
+  year       Int @id
+  nextNumber Int @default(1) @map("next_number")
+
+  @@map("stock_count_sequences")
 }
 
 model StockCountLine {

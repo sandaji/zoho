@@ -331,7 +331,8 @@ exports.Prisma.TransferItemScalarFieldEnum = {
   received_qty: 'received_qty',
   requested_qty: 'requested_qty',
   unitCost: 'unitCost',
-  pickedQty: 'pickedQty'
+  pickedQty: 'pickedQty',
+  costLots: 'costLots'
 };
 
 exports.Prisma.NotificationScalarFieldEnum = {
@@ -1670,6 +1671,11 @@ exports.Prisma.StockCountScalarFieldEnum = {
   updatedAt: 'updatedAt'
 };
 
+exports.Prisma.StockCountSequenceScalarFieldEnum = {
+  year: 'year',
+  nextNumber: 'nextNumber'
+};
+
 exports.Prisma.StockCountLineScalarFieldEnum = {
   id: 'id',
   countId: 'countId',
@@ -1911,12 +1917,12 @@ exports.Prisma.SortOrder = {
   desc: 'desc'
 };
 
-exports.Prisma.JsonNullValueInput = {
+exports.Prisma.NullableJsonNullValueInput = {
+  DbNull: Prisma.DbNull,
   JsonNull: Prisma.JsonNull
 };
 
-exports.Prisma.NullableJsonNullValueInput = {
-  DbNull: Prisma.DbNull,
+exports.Prisma.JsonNullValueInput = {
   JsonNull: Prisma.JsonNull
 };
 
@@ -2416,6 +2422,7 @@ exports.Prisma.ModelName = {
   SalaryComponent: 'SalaryComponent',
   EmploymentContract: 'EmploymentContract',
   StockCount: 'StockCount',
+  StockCountSequence: 'StockCountSequence',
   StockCountLine: 'StockCountLine',
   Rfq: 'Rfq',
   RfqItem: 'RfqItem',

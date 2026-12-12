@@ -1,7 +1,9 @@
 // app/dashboard/inventory/page.tsx
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,17 +30,9 @@ import { LowStockItems } from "./components/low-stock-items";
 import { QuickActions } from "./components/quick-actions";
 import { KPICards } from "./components/kpi-cards";
 import { EnhancedInventoryTable } from "./components/enhanced-inventory-table";
-import { StockTransferModal } from "./components/stock-transfer-modal";
 import { AdjustStockModal } from "./components/adjust-stock-modal";
 import { useInventory } from "@/hooks/use-inventory";
-import { useAuth } from "@/lib/auth-context";
-import { warehouseService } from "@/lib/warehouse.service";
 import { toast } from "sonner";
-
-interface SelectedItemForTransfer {
-  id: string;
-  name: string;
-}
 
 interface SelectedItemForAdjustment {
   id: string;
@@ -71,16 +65,10 @@ export default function InventoryDashboard() {
     setSort,
   } = useInventory();
 
-  const { token } = useAuth();
-  const [transferModalOpen, setTransferModalOpen] = useState(false);
-  const [selectedItemForTransfer, setSelectedItemForTransfer] =
-    useState<SelectedItemForTransfer | null>(null);
+  const router = useRouter();
   const [adjustStockModalOpen, setAdjustStockModalOpen] = useState(false);
   const [selectedItemForAdjustment, setSelectedItemForAdjustment] =
     useState<SelectedItemForAdjustment | null>(null);
-  const [warehouses, setWarehouses] = useState<
-    Array<{ id: string; name: string; code?: string; location?: string }>
-  >([]);
 
   // Transform products for components that expect the enhanced interface
   const transformedProducts = products.map((product) => {
@@ -112,34 +100,8 @@ export default function InventoryDashboard() {
   });
   const attentionItems = transformedProducts.filter((product) => product.status !== "in_stock");
 
-  const loadTransferContext = useCallback(async () => {
-    if (!token) return;
-
-    let warehouseData: Array<{ id: string; name: string; code?: string; location?: string }> = [];
-
-    try {
-      const warehouseResponse = await warehouseService.getWarehouses(token);
-      warehouseData = Array.isArray(warehouseResponse?.data)
-        ? warehouseResponse.data
-        : Array.isArray((warehouseResponse as any)?.data?.warehouses)
-          ? (warehouseResponse as any).data.warehouses
-          : [];
-    } catch (err) {
-      // Branch ids are not warehouse ids, so there is no safe fallback here.
-      console.error("Could not load warehouses for transfers", err);
-      toast.error("Could not load warehouses for transfers");
-    }
-
-    setWarehouses(warehouseData);
-  }, [token]);
-
-  useEffect(() => {
-    void loadTransferContext();
-  }, [loadTransferContext]);
-
   const handleRefresh = async () => {
     const loaded = await refresh();
-    await loadTransferContext();
     // refresh() reports its own error when loading fails, so only confirm success.
     if (loaded) toast.success("Inventory refreshed successfully");
   };
@@ -148,9 +110,9 @@ export default function InventoryDashboard() {
     exportData();
   };
 
-  const handleInitiateTransfer = (itemId: string, itemName: string) => {
-    setSelectedItemForTransfer({ id: itemId, name: itemName });
-    setTransferModalOpen(true);
+  // Stock transfers have one home: /dashboard/inventory/stock-transfer.
+  const handleInitiateTransfer = (itemId: string, _itemName: string) => {
+    router.push(`/dashboard/inventory/stock-transfer?productId=${encodeURIComponent(itemId)}`);
   };
 
   const handleAdjustStock = (itemId: string) => {
@@ -162,49 +124,6 @@ export default function InventoryDashboard() {
       currentStock: quantity,
     });
     setAdjustStockModalOpen(true);
-  };
-
-  // Stock at the chosen source warehouse. null means this user cannot see it.
-  const getAvailability = useCallback(
-    async (itemId: string, warehouseId: string) => {
-      if (!token) return null;
-      return warehouseService.getStockAt(itemId, warehouseId, token);
-    },
-    [token]
-  );
-
-  const handleTransferSubmit = async (data: {
-    itemId: string;
-    sourceBranchId: string;
-    destinationBranchId: string;
-    quantity: number;
-    notes: string;
-  }) => {
-    // Errors are thrown after the message is shown, so the form stays open
-    // with what the person entered.
-    if (!token) {
-      toast.error("You need to be signed in to create a transfer");
-      throw new Error("Not signed in");
-    }
-
-    try {
-      await warehouseService.requestTransfer(
-        {
-          sourceWarehouseId: data.sourceBranchId,
-          destinationWarehouseId: data.destinationBranchId,
-          items: [{ productId: data.itemId, requested_qty: data.quantity }],
-          notes: data.notes || undefined,
-        },
-        token
-      );
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to create stock transfer");
-      throw error;
-    }
-
-    toast.success("Stock transfer request created successfully");
-    setTransferModalOpen(false);
-    await refresh();
   };
 
   return (
@@ -220,15 +139,11 @@ export default function InventoryDashboard() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <QuickActions onProductAdded={refresh} />
-          <Button
-            onClick={() => {
-              setSelectedItemForTransfer(null);
-              setTransferModalOpen(true);
-            }}
-            variant="outline"
-          >
-            <Truck className="mr-2 h-4 w-4" />
-            Transfer stock
+          <Button asChild variant="outline">
+            <Link href="/dashboard/inventory/stock-transfer?new=1">
+              <Truck className="mr-2 h-4 w-4" />
+              Transfer stock
+            </Link>
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -364,17 +279,6 @@ export default function InventoryDashboard() {
         productName={selectedItemForAdjustment?.name}
         currentStock={selectedItemForAdjustment?.currentStock}
         onAdjustComplete={refresh}
-      />
-
-      {/* Stock Transfer Modal */}
-      <StockTransferModal
-        open={transferModalOpen}
-        onOpenChange={setTransferModalOpen}
-        itemId={selectedItemForTransfer?.id}
-        warehouses={warehouses}
-        getAvailability={getAvailability}
-        items={products.map((p) => ({ id: p.id, name: p.name, sku: p.sku }))}
-        onSubmit={handleTransferSubmit}
       />
     </div>
   );

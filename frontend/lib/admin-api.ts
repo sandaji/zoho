@@ -214,6 +214,7 @@ export interface StockTransferItem {
 export interface RequestStockTransferPayload {
   sourceWarehouseId: string;
   destinationWarehouseId: string;
+  saveAsDraft?: boolean;
   items: {
     productId: string;
     requested_qty: number;
@@ -644,6 +645,22 @@ export const requestStockTransfer = async (
   if (!response.ok) {
     const errorData = await response.json();
     throw new Error(errorData.error?.message || "Failed to request stock transfer");
+  }
+  const { data } = await response.json();
+  return data;
+};
+
+export const submitStockTransferDraft = async (token: string, transferId: string) => {
+  const response = await authFetch(
+    `${API_BASE_URL}/v1/inventory/transfers/${transferId}/submit-draft`,
+    {
+      method: "POST",
+      headers: getAuthHeadersWithToken(token),
+    },
+  );
+  if (!response.ok) {
+    const errorData = await response.json();
+    throw new Error(errorData.error?.message || "Failed to submit stock transfer draft");
   }
   const { data } = await response.json();
   return data;

@@ -201,6 +201,7 @@ export interface InventoryItemDTO {
 export interface RequestTransferDTO {
   sourceWarehouseId: string;
   destinationWarehouseId: string;
+  saveAsDraft?: boolean;
   items: {
     productId: string;
     requested_qty: number;

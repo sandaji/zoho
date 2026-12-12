@@ -22,7 +22,15 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, Truck } from "lucide-react";
+import { Check, ChevronsUpDown, Loader2, Truck } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 
 interface StockTransferModalProps {
   open: boolean;
@@ -62,6 +70,7 @@ export function StockTransferModal({
   // Stock at the chosen source warehouse. null means it is not shown to this user.
   const [available, setAvailable] = useState<number | null>(null);
   const [checkingStock, setCheckingStock] = useState(false);
+  const [itemPickerOpen, setItemPickerOpen] = useState(false);
   const stockRequest = useRef(0);
 
   // Start from the item picked in the table (or empty) each time the form opens.
@@ -100,7 +109,13 @@ export function StockTransferModal({
   }, [open, formData.itemId, formData.sourceBranchId, getAvailability]);
 
   const handleInputChange = (field: string, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
+    setFormData((prev) => ({
+      ...prev,
+      [field]: value,
+      ...(field === "sourceBranchId" && prev.destinationBranchId === value
+        ? { destinationBranchId: "" }
+        : {}),
+    }));
     if (errors[field]) {
       setErrors((prev) => {
         const newErrors = { ...prev };
@@ -186,21 +201,44 @@ export function StockTransferModal({
             <Label htmlFor="item" className="font-semibold">
               Item <span className="text-red-600">*</span>
             </Label>
-            <Select
-              value={formData.itemId}
-              onValueChange={(val) => handleInputChange("itemId", val)}
-            >
-              <SelectTrigger id="item" className={errors.itemId ? "border-red-600" : ""}>
-                <SelectValue placeholder="Select an item..." />
-              </SelectTrigger>
-              <SelectContent>
-                {items.map((item) => (
-                  <SelectItem key={item.id} value={item.id}>
-                    {item.sku} - {item.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Popover open={itemPickerOpen} onOpenChange={setItemPickerOpen}>
+              <PopoverTrigger asChild>
+                <Button
+                  id="item"
+                  type="button"
+                  variant="outline"
+                  role="combobox"
+                  aria-expanded={itemPickerOpen}
+                  className={`w-full justify-between font-normal ${errors.itemId ? "border-red-600" : ""}`}
+                >
+                  {items.find((item) => item.id === formData.itemId)
+                    ? `${items.find((item) => item.id === formData.itemId)?.sku} - ${items.find((item) => item.id === formData.itemId)?.name}`
+                    : "Search and select an item..."}
+                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                <Command>
+                  <CommandInput placeholder="Search by item name or SKU..." />
+                  <CommandList>
+                    <CommandEmpty>No matching items found.</CommandEmpty>
+                    {items.map((item) => (
+                      <CommandItem
+                        key={item.id}
+                        value={`${item.sku} ${item.name}`}
+                        onSelect={() => {
+                          handleInputChange("itemId", item.id);
+                          setItemPickerOpen(false);
+                        }}
+                      >
+                        <Check className={`h-4 w-4 ${formData.itemId === item.id ? "opacity-100" : "opacity-0"}`} />
+                        {item.sku} - {item.name}
+                      </CommandItem>
+                    ))}
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
             {errors.itemId && (
               <p className="text-sm text-red-600 dark:text-red-400">{errors.itemId}</p>
             )}
@@ -247,7 +285,7 @@ export function StockTransferModal({
                 <SelectValue placeholder="Select destination warehouse..." />
               </SelectTrigger>
               <SelectContent>
-                {warehouses.map((warehouse) => (
+                {warehouses.filter((warehouse) => warehouse.id !== formData.sourceBranchId).map((warehouse) => (
                   <SelectItem key={warehouse.id} value={warehouse.id}>
                     {warehouse.code || warehouse.name} - {warehouse.name}
                   </SelectItem>

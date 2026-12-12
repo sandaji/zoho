@@ -550,6 +550,11 @@ export type EmploymentContract = $Result.DefaultSelection<Prisma.$EmploymentCont
  */
 export type StockCount = $Result.DefaultSelection<Prisma.$StockCountPayload>
 /**
+ * Model StockCountSequence
+ * 
+ */
+export type StockCountSequence = $Result.DefaultSelection<Prisma.$StockCountSequencePayload>
+/**
  * Model StockCountLine
  * 
  */
@@ -2544,6 +2549,16 @@ export class PrismaClient<
   get stockCount(): Prisma.StockCountDelegate<ExtArgs, ClientOptions>;
 
   /**
+   * `prisma.stockCountSequence`: Exposes CRUD operations for the **StockCountSequence** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more StockCountSequences
+    * const stockCountSequences = await prisma.stockCountSequence.findMany()
+    * ```
+    */
+  get stockCountSequence(): Prisma.StockCountSequenceDelegate<ExtArgs, ClientOptions>;
+
+  /**
    * `prisma.stockCountLine`: Exposes CRUD operations for the **StockCountLine** model.
     * Example usage:
     * ```ts
@@ -3244,6 +3259,7 @@ export namespace Prisma {
     SalaryComponent: 'SalaryComponent',
     EmploymentContract: 'EmploymentContract',
     StockCount: 'StockCount',
+    StockCountSequence: 'StockCountSequence',
     StockCountLine: 'StockCountLine',
     Rfq: 'Rfq',
     RfqItem: 'RfqItem',
@@ -3274,7 +3290,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "user" | "branch" | "employeeTransfer" | "warehouse" | "product" | "category" | "subcategory" | "branchInventory" | "inventory" | "stockBatch" | "stockMovement" | "stockTransfer" | "transferIssue" | "transferItem" | "notification" | "customer" | "customerCodeSetting" | "salesDocument" | "salesDocumentItem" | "payment" | "documentSequence" | "salesOrder" | "sOItem" | "dispatchNote" | "dispatchItem" | "cashierSession" | "vendor" | "purchaseOrder" | "purchaseRequisition" | "purchaseRequisitionItem" | "approvalRequest" | "purchaseOrderItem" | "goodsReceiptNote" | "gRNItem" | "truck" | "delivery" | "deliveryDispatchNote" | "pettyCashFund" | "pettyCashEntry" | "paymentVoucher" | "financeTransaction" | "expenseReport" | "expenseReportItem" | "savingsGoal" | "dailySpendingLimit" | "payroll" | "chartOfAccount" | "journal" | "fiscalYear" | "fiscalPeriod" | "journalEntry" | "budget" | "bankStatement" | "bankStatementLine" | "accountReceivable" | "aRPayment" | "accountPayable" | "aPPayment" | "bankAccount" | "bankTransaction" | "financialForecast" | "financialAlert" | "taxRecord" | "leaveType" | "leaveAllocation" | "leaveRequest" | "jobPosting" | "applicant" | "interview" | "goal" | "performanceEvaluation" | "developmentPlan" | "benefit" | "benefitEnrollment" | "module" | "permission" | "role" | "rolePermission" | "roleAssignment" | "auditLog" | "journalHeader" | "journalLine" | "vATTransaction" | "department" | "approvalStep" | "crmTerritory" | "crmTerritoryMember" | "crmLead" | "crmOpportunity" | "crmInteraction" | "crmTask" | "crmSalesTarget" | "workflowDefinition" | "workflowStage" | "workflowInstance" | "workflowStep" | "workflowDelegation" | "workflowEvent" | "auditFinding" | "auditFindingEvent" | "riskRegisterEntry" | "salaryStructure" | "salaryComponent" | "employmentContract" | "stockCount" | "stockCountLine" | "rfq" | "rfqItem" | "rfqQuote" | "rfqQuoteLine" | "vendorEvaluation" | "promotion" | "promotionRedemption" | "messageTemplate" | "messageOutbox" | "messageOptOut" | "mpesaRequest" | "apiKey" | "webhookEndpoint" | "webhookDelivery"
+      modelProps: "user" | "branch" | "employeeTransfer" | "warehouse" | "product" | "category" | "subcategory" | "branchInventory" | "inventory" | "stockBatch" | "stockMovement" | "stockTransfer" | "transferIssue" | "transferItem" | "notification" | "customer" | "customerCodeSetting" | "salesDocument" | "salesDocumentItem" | "payment" | "documentSequence" | "salesOrder" | "sOItem" | "dispatchNote" | "dispatchItem" | "cashierSession" | "vendor" | "purchaseOrder" | "purchaseRequisition" | "purchaseRequisitionItem" | "approvalRequest" | "purchaseOrderItem" | "goodsReceiptNote" | "gRNItem" | "truck" | "delivery" | "deliveryDispatchNote" | "pettyCashFund" | "pettyCashEntry" | "paymentVoucher" | "financeTransaction" | "expenseReport" | "expenseReportItem" | "savingsGoal" | "dailySpendingLimit" | "payroll" | "chartOfAccount" | "journal" | "fiscalYear" | "fiscalPeriod" | "journalEntry" | "budget" | "bankStatement" | "bankStatementLine" | "accountReceivable" | "aRPayment" | "accountPayable" | "aPPayment" | "bankAccount" | "bankTransaction" | "financialForecast" | "financialAlert" | "taxRecord" | "leaveType" | "leaveAllocation" | "leaveRequest" | "jobPosting" | "applicant" | "interview" | "goal" | "performanceEvaluation" | "developmentPlan" | "benefit" | "benefitEnrollment" | "module" | "permission" | "role" | "rolePermission" | "roleAssignment" | "auditLog" | "journalHeader" | "journalLine" | "vATTransaction" | "department" | "approvalStep" | "crmTerritory" | "crmTerritoryMember" | "crmLead" | "crmOpportunity" | "crmInteraction" | "crmTask" | "crmSalesTarget" | "workflowDefinition" | "workflowStage" | "workflowInstance" | "workflowStep" | "workflowDelegation" | "workflowEvent" | "auditFinding" | "auditFindingEvent" | "riskRegisterEntry" | "salaryStructure" | "salaryComponent" | "employmentContract" | "stockCount" | "stockCountSequence" | "stockCountLine" | "rfq" | "rfqItem" | "rfqQuote" | "rfqQuoteLine" | "vendorEvaluation" | "promotion" | "promotionRedemption" | "messageTemplate" | "messageOutbox" | "messageOptOut" | "mpesaRequest" | "apiKey" | "webhookEndpoint" | "webhookDelivery"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -11048,6 +11064,80 @@ export namespace Prisma {
           }
         }
       }
+      StockCountSequence: {
+        payload: Prisma.$StockCountSequencePayload<ExtArgs>
+        fields: Prisma.StockCountSequenceFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.StockCountSequenceFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StockCountSequencePayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.StockCountSequenceFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StockCountSequencePayload>
+          }
+          findFirst: {
+            args: Prisma.StockCountSequenceFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StockCountSequencePayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.StockCountSequenceFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StockCountSequencePayload>
+          }
+          findMany: {
+            args: Prisma.StockCountSequenceFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StockCountSequencePayload>[]
+          }
+          create: {
+            args: Prisma.StockCountSequenceCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StockCountSequencePayload>
+          }
+          createMany: {
+            args: Prisma.StockCountSequenceCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.StockCountSequenceCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StockCountSequencePayload>[]
+          }
+          delete: {
+            args: Prisma.StockCountSequenceDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StockCountSequencePayload>
+          }
+          update: {
+            args: Prisma.StockCountSequenceUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StockCountSequencePayload>
+          }
+          deleteMany: {
+            args: Prisma.StockCountSequenceDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.StockCountSequenceUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.StockCountSequenceUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StockCountSequencePayload>[]
+          }
+          upsert: {
+            args: Prisma.StockCountSequenceUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$StockCountSequencePayload>
+          }
+          aggregate: {
+            args: Prisma.StockCountSequenceAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateStockCountSequence>
+          }
+          groupBy: {
+            args: Prisma.StockCountSequenceGroupByArgs<ExtArgs>
+            result: $Utils.Optional<StockCountSequenceGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.StockCountSequenceCountArgs<ExtArgs>
+            result: $Utils.Optional<StockCountSequenceCountAggregateOutputType> | number
+          }
+        }
+      }
       StockCountLine: {
         payload: Prisma.$StockCountLinePayload<ExtArgs>
         fields: Prisma.StockCountLineFieldRefs
@@ -12386,6 +12476,7 @@ export namespace Prisma {
     salaryComponent?: SalaryComponentOmit
     employmentContract?: EmploymentContractOmit
     stockCount?: StockCountOmit
+    stockCountSequence?: StockCountSequenceOmit
     stockCountLine?: StockCountLineOmit
     rfq?: RfqOmit
     rfqItem?: RfqItemOmit
@@ -32786,6 +32877,7 @@ export namespace Prisma {
     requested_qty: number
     unitCost: number
     pickedQty: number
+    costLots: number
     _all: number
   }
 
@@ -32845,6 +32937,7 @@ export namespace Prisma {
     requested_qty?: true
     unitCost?: true
     pickedQty?: true
+    costLots?: true
     _all?: true
   }
 
@@ -32945,6 +33038,7 @@ export namespace Prisma {
     requested_qty: number
     unitCost: Decimal | null
     pickedQty: number | null
+    costLots: JsonValue | null
     _count: TransferItemCountAggregateOutputType | null
     _avg: TransferItemAvgAggregateOutputType | null
     _sum: TransferItemSumAggregateOutputType | null
@@ -32977,6 +33071,7 @@ export namespace Prisma {
     requested_qty?: boolean
     unitCost?: boolean
     pickedQty?: boolean
+    costLots?: boolean
     product?: boolean | ProductDefaultArgs<ExtArgs>
     transfer?: boolean | StockTransferDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["transferItem"]>
@@ -32992,6 +33087,7 @@ export namespace Prisma {
     requested_qty?: boolean
     unitCost?: boolean
     pickedQty?: boolean
+    costLots?: boolean
     product?: boolean | ProductDefaultArgs<ExtArgs>
     transfer?: boolean | StockTransferDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["transferItem"]>
@@ -33007,6 +33103,7 @@ export namespace Prisma {
     requested_qty?: boolean
     unitCost?: boolean
     pickedQty?: boolean
+    costLots?: boolean
     product?: boolean | ProductDefaultArgs<ExtArgs>
     transfer?: boolean | StockTransferDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["transferItem"]>
@@ -33022,9 +33119,10 @@ export namespace Prisma {
     requested_qty?: boolean
     unitCost?: boolean
     pickedQty?: boolean
+    costLots?: boolean
   }
 
-  export type TransferItemOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "productId" | "transferId" | "batchId" | "damaged_qty" | "dispatched_qty" | "received_qty" | "requested_qty" | "unitCost" | "pickedQty", ExtArgs["result"]["transferItem"]>
+  export type TransferItemOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "productId" | "transferId" | "batchId" | "damaged_qty" | "dispatched_qty" | "received_qty" | "requested_qty" | "unitCost" | "pickedQty" | "costLots", ExtArgs["result"]["transferItem"]>
   export type TransferItemInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     product?: boolean | ProductDefaultArgs<ExtArgs>
     transfer?: boolean | StockTransferDefaultArgs<ExtArgs>
@@ -33055,6 +33153,7 @@ export namespace Prisma {
       requested_qty: number
       unitCost: Prisma.Decimal | null
       pickedQty: number | null
+      costLots: Prisma.JsonValue | null
     }, ExtArgs["result"]["transferItem"]>
     composites: {}
   }
@@ -33490,6 +33589,7 @@ export namespace Prisma {
     readonly requested_qty: FieldRef<"TransferItem", 'Int'>
     readonly unitCost: FieldRef<"TransferItem", 'Decimal'>
     readonly pickedQty: FieldRef<"TransferItem", 'Int'>
+    readonly costLots: FieldRef<"TransferItem", 'Json'>
   }
     
 
@@ -141904,6 +142004,1005 @@ export namespace Prisma {
 
 
   /**
+   * Model StockCountSequence
+   */
+
+  export type AggregateStockCountSequence = {
+    _count: StockCountSequenceCountAggregateOutputType | null
+    _avg: StockCountSequenceAvgAggregateOutputType | null
+    _sum: StockCountSequenceSumAggregateOutputType | null
+    _min: StockCountSequenceMinAggregateOutputType | null
+    _max: StockCountSequenceMaxAggregateOutputType | null
+  }
+
+  export type StockCountSequenceAvgAggregateOutputType = {
+    year: number | null
+    nextNumber: number | null
+  }
+
+  export type StockCountSequenceSumAggregateOutputType = {
+    year: number | null
+    nextNumber: number | null
+  }
+
+  export type StockCountSequenceMinAggregateOutputType = {
+    year: number | null
+    nextNumber: number | null
+  }
+
+  export type StockCountSequenceMaxAggregateOutputType = {
+    year: number | null
+    nextNumber: number | null
+  }
+
+  export type StockCountSequenceCountAggregateOutputType = {
+    year: number
+    nextNumber: number
+    _all: number
+  }
+
+
+  export type StockCountSequenceAvgAggregateInputType = {
+    year?: true
+    nextNumber?: true
+  }
+
+  export type StockCountSequenceSumAggregateInputType = {
+    year?: true
+    nextNumber?: true
+  }
+
+  export type StockCountSequenceMinAggregateInputType = {
+    year?: true
+    nextNumber?: true
+  }
+
+  export type StockCountSequenceMaxAggregateInputType = {
+    year?: true
+    nextNumber?: true
+  }
+
+  export type StockCountSequenceCountAggregateInputType = {
+    year?: true
+    nextNumber?: true
+    _all?: true
+  }
+
+  export type StockCountSequenceAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StockCountSequence to aggregate.
+     */
+    where?: StockCountSequenceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StockCountSequences to fetch.
+     */
+    orderBy?: StockCountSequenceOrderByWithRelationInput | StockCountSequenceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: StockCountSequenceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StockCountSequences from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StockCountSequences.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned StockCountSequences
+    **/
+    _count?: true | StockCountSequenceCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: StockCountSequenceAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: StockCountSequenceSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: StockCountSequenceMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: StockCountSequenceMaxAggregateInputType
+  }
+
+  export type GetStockCountSequenceAggregateType<T extends StockCountSequenceAggregateArgs> = {
+        [P in keyof T & keyof AggregateStockCountSequence]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateStockCountSequence[P]>
+      : GetScalarType<T[P], AggregateStockCountSequence[P]>
+  }
+
+
+
+
+  export type StockCountSequenceGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: StockCountSequenceWhereInput
+    orderBy?: StockCountSequenceOrderByWithAggregationInput | StockCountSequenceOrderByWithAggregationInput[]
+    by: StockCountSequenceScalarFieldEnum[] | StockCountSequenceScalarFieldEnum
+    having?: StockCountSequenceScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: StockCountSequenceCountAggregateInputType | true
+    _avg?: StockCountSequenceAvgAggregateInputType
+    _sum?: StockCountSequenceSumAggregateInputType
+    _min?: StockCountSequenceMinAggregateInputType
+    _max?: StockCountSequenceMaxAggregateInputType
+  }
+
+  export type StockCountSequenceGroupByOutputType = {
+    year: number
+    nextNumber: number
+    _count: StockCountSequenceCountAggregateOutputType | null
+    _avg: StockCountSequenceAvgAggregateOutputType | null
+    _sum: StockCountSequenceSumAggregateOutputType | null
+    _min: StockCountSequenceMinAggregateOutputType | null
+    _max: StockCountSequenceMaxAggregateOutputType | null
+  }
+
+  type GetStockCountSequenceGroupByPayload<T extends StockCountSequenceGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<StockCountSequenceGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof StockCountSequenceGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], StockCountSequenceGroupByOutputType[P]>
+            : GetScalarType<T[P], StockCountSequenceGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type StockCountSequenceSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    year?: boolean
+    nextNumber?: boolean
+  }, ExtArgs["result"]["stockCountSequence"]>
+
+  export type StockCountSequenceSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    year?: boolean
+    nextNumber?: boolean
+  }, ExtArgs["result"]["stockCountSequence"]>
+
+  export type StockCountSequenceSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    year?: boolean
+    nextNumber?: boolean
+  }, ExtArgs["result"]["stockCountSequence"]>
+
+  export type StockCountSequenceSelectScalar = {
+    year?: boolean
+    nextNumber?: boolean
+  }
+
+  export type StockCountSequenceOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"year" | "nextNumber", ExtArgs["result"]["stockCountSequence"]>
+
+  export type $StockCountSequencePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "StockCountSequence"
+    objects: {}
+    scalars: $Extensions.GetPayloadResult<{
+      year: number
+      nextNumber: number
+    }, ExtArgs["result"]["stockCountSequence"]>
+    composites: {}
+  }
+
+  type StockCountSequenceGetPayload<S extends boolean | null | undefined | StockCountSequenceDefaultArgs> = $Result.GetResult<Prisma.$StockCountSequencePayload, S>
+
+  type StockCountSequenceCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<StockCountSequenceFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: StockCountSequenceCountAggregateInputType | true
+    }
+
+  export interface StockCountSequenceDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['StockCountSequence'], meta: { name: 'StockCountSequence' } }
+    /**
+     * Find zero or one StockCountSequence that matches the filter.
+     * @param {StockCountSequenceFindUniqueArgs} args - Arguments to find a StockCountSequence
+     * @example
+     * // Get one StockCountSequence
+     * const stockCountSequence = await prisma.stockCountSequence.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends StockCountSequenceFindUniqueArgs>(args: SelectSubset<T, StockCountSequenceFindUniqueArgs<ExtArgs>>): Prisma__StockCountSequenceClient<$Result.GetResult<Prisma.$StockCountSequencePayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one StockCountSequence that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {StockCountSequenceFindUniqueOrThrowArgs} args - Arguments to find a StockCountSequence
+     * @example
+     * // Get one StockCountSequence
+     * const stockCountSequence = await prisma.stockCountSequence.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends StockCountSequenceFindUniqueOrThrowArgs>(args: SelectSubset<T, StockCountSequenceFindUniqueOrThrowArgs<ExtArgs>>): Prisma__StockCountSequenceClient<$Result.GetResult<Prisma.$StockCountSequencePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StockCountSequence that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StockCountSequenceFindFirstArgs} args - Arguments to find a StockCountSequence
+     * @example
+     * // Get one StockCountSequence
+     * const stockCountSequence = await prisma.stockCountSequence.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends StockCountSequenceFindFirstArgs>(args?: SelectSubset<T, StockCountSequenceFindFirstArgs<ExtArgs>>): Prisma__StockCountSequenceClient<$Result.GetResult<Prisma.$StockCountSequencePayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first StockCountSequence that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StockCountSequenceFindFirstOrThrowArgs} args - Arguments to find a StockCountSequence
+     * @example
+     * // Get one StockCountSequence
+     * const stockCountSequence = await prisma.stockCountSequence.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends StockCountSequenceFindFirstOrThrowArgs>(args?: SelectSubset<T, StockCountSequenceFindFirstOrThrowArgs<ExtArgs>>): Prisma__StockCountSequenceClient<$Result.GetResult<Prisma.$StockCountSequencePayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more StockCountSequences that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StockCountSequenceFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all StockCountSequences
+     * const stockCountSequences = await prisma.stockCountSequence.findMany()
+     * 
+     * // Get first 10 StockCountSequences
+     * const stockCountSequences = await prisma.stockCountSequence.findMany({ take: 10 })
+     * 
+     * // Only select the `year`
+     * const stockCountSequenceWithYearOnly = await prisma.stockCountSequence.findMany({ select: { year: true } })
+     * 
+     */
+    findMany<T extends StockCountSequenceFindManyArgs>(args?: SelectSubset<T, StockCountSequenceFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StockCountSequencePayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a StockCountSequence.
+     * @param {StockCountSequenceCreateArgs} args - Arguments to create a StockCountSequence.
+     * @example
+     * // Create one StockCountSequence
+     * const StockCountSequence = await prisma.stockCountSequence.create({
+     *   data: {
+     *     // ... data to create a StockCountSequence
+     *   }
+     * })
+     * 
+     */
+    create<T extends StockCountSequenceCreateArgs>(args: SelectSubset<T, StockCountSequenceCreateArgs<ExtArgs>>): Prisma__StockCountSequenceClient<$Result.GetResult<Prisma.$StockCountSequencePayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many StockCountSequences.
+     * @param {StockCountSequenceCreateManyArgs} args - Arguments to create many StockCountSequences.
+     * @example
+     * // Create many StockCountSequences
+     * const stockCountSequence = await prisma.stockCountSequence.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends StockCountSequenceCreateManyArgs>(args?: SelectSubset<T, StockCountSequenceCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many StockCountSequences and returns the data saved in the database.
+     * @param {StockCountSequenceCreateManyAndReturnArgs} args - Arguments to create many StockCountSequences.
+     * @example
+     * // Create many StockCountSequences
+     * const stockCountSequence = await prisma.stockCountSequence.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many StockCountSequences and only return the `year`
+     * const stockCountSequenceWithYearOnly = await prisma.stockCountSequence.createManyAndReturn({
+     *   select: { year: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends StockCountSequenceCreateManyAndReturnArgs>(args?: SelectSubset<T, StockCountSequenceCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StockCountSequencePayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a StockCountSequence.
+     * @param {StockCountSequenceDeleteArgs} args - Arguments to delete one StockCountSequence.
+     * @example
+     * // Delete one StockCountSequence
+     * const StockCountSequence = await prisma.stockCountSequence.delete({
+     *   where: {
+     *     // ... filter to delete one StockCountSequence
+     *   }
+     * })
+     * 
+     */
+    delete<T extends StockCountSequenceDeleteArgs>(args: SelectSubset<T, StockCountSequenceDeleteArgs<ExtArgs>>): Prisma__StockCountSequenceClient<$Result.GetResult<Prisma.$StockCountSequencePayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one StockCountSequence.
+     * @param {StockCountSequenceUpdateArgs} args - Arguments to update one StockCountSequence.
+     * @example
+     * // Update one StockCountSequence
+     * const stockCountSequence = await prisma.stockCountSequence.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends StockCountSequenceUpdateArgs>(args: SelectSubset<T, StockCountSequenceUpdateArgs<ExtArgs>>): Prisma__StockCountSequenceClient<$Result.GetResult<Prisma.$StockCountSequencePayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more StockCountSequences.
+     * @param {StockCountSequenceDeleteManyArgs} args - Arguments to filter StockCountSequences to delete.
+     * @example
+     * // Delete a few StockCountSequences
+     * const { count } = await prisma.stockCountSequence.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends StockCountSequenceDeleteManyArgs>(args?: SelectSubset<T, StockCountSequenceDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StockCountSequences.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StockCountSequenceUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many StockCountSequences
+     * const stockCountSequence = await prisma.stockCountSequence.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends StockCountSequenceUpdateManyArgs>(args: SelectSubset<T, StockCountSequenceUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more StockCountSequences and returns the data updated in the database.
+     * @param {StockCountSequenceUpdateManyAndReturnArgs} args - Arguments to update many StockCountSequences.
+     * @example
+     * // Update many StockCountSequences
+     * const stockCountSequence = await prisma.stockCountSequence.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more StockCountSequences and only return the `year`
+     * const stockCountSequenceWithYearOnly = await prisma.stockCountSequence.updateManyAndReturn({
+     *   select: { year: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends StockCountSequenceUpdateManyAndReturnArgs>(args: SelectSubset<T, StockCountSequenceUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$StockCountSequencePayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one StockCountSequence.
+     * @param {StockCountSequenceUpsertArgs} args - Arguments to update or create a StockCountSequence.
+     * @example
+     * // Update or create a StockCountSequence
+     * const stockCountSequence = await prisma.stockCountSequence.upsert({
+     *   create: {
+     *     // ... data to create a StockCountSequence
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the StockCountSequence we want to update
+     *   }
+     * })
+     */
+    upsert<T extends StockCountSequenceUpsertArgs>(args: SelectSubset<T, StockCountSequenceUpsertArgs<ExtArgs>>): Prisma__StockCountSequenceClient<$Result.GetResult<Prisma.$StockCountSequencePayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of StockCountSequences.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StockCountSequenceCountArgs} args - Arguments to filter StockCountSequences to count.
+     * @example
+     * // Count the number of StockCountSequences
+     * const count = await prisma.stockCountSequence.count({
+     *   where: {
+     *     // ... the filter for the StockCountSequences we want to count
+     *   }
+     * })
+    **/
+    count<T extends StockCountSequenceCountArgs>(
+      args?: Subset<T, StockCountSequenceCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], StockCountSequenceCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a StockCountSequence.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StockCountSequenceAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends StockCountSequenceAggregateArgs>(args: Subset<T, StockCountSequenceAggregateArgs>): Prisma.PrismaPromise<GetStockCountSequenceAggregateType<T>>
+
+    /**
+     * Group by StockCountSequence.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {StockCountSequenceGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends StockCountSequenceGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: StockCountSequenceGroupByArgs['orderBy'] }
+        : { orderBy?: StockCountSequenceGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, StockCountSequenceGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetStockCountSequenceGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the StockCountSequence model
+   */
+  readonly fields: StockCountSequenceFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for StockCountSequence.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__StockCountSequenceClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the StockCountSequence model
+   */
+  interface StockCountSequenceFieldRefs {
+    readonly year: FieldRef<"StockCountSequence", 'Int'>
+    readonly nextNumber: FieldRef<"StockCountSequence", 'Int'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * StockCountSequence findUnique
+   */
+  export type StockCountSequenceFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockCountSequence
+     */
+    select?: StockCountSequenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockCountSequence
+     */
+    omit?: StockCountSequenceOmit<ExtArgs> | null
+    /**
+     * Filter, which StockCountSequence to fetch.
+     */
+    where: StockCountSequenceWhereUniqueInput
+  }
+
+  /**
+   * StockCountSequence findUniqueOrThrow
+   */
+  export type StockCountSequenceFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockCountSequence
+     */
+    select?: StockCountSequenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockCountSequence
+     */
+    omit?: StockCountSequenceOmit<ExtArgs> | null
+    /**
+     * Filter, which StockCountSequence to fetch.
+     */
+    where: StockCountSequenceWhereUniqueInput
+  }
+
+  /**
+   * StockCountSequence findFirst
+   */
+  export type StockCountSequenceFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockCountSequence
+     */
+    select?: StockCountSequenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockCountSequence
+     */
+    omit?: StockCountSequenceOmit<ExtArgs> | null
+    /**
+     * Filter, which StockCountSequence to fetch.
+     */
+    where?: StockCountSequenceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StockCountSequences to fetch.
+     */
+    orderBy?: StockCountSequenceOrderByWithRelationInput | StockCountSequenceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StockCountSequences.
+     */
+    cursor?: StockCountSequenceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StockCountSequences from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StockCountSequences.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StockCountSequences.
+     */
+    distinct?: StockCountSequenceScalarFieldEnum | StockCountSequenceScalarFieldEnum[]
+  }
+
+  /**
+   * StockCountSequence findFirstOrThrow
+   */
+  export type StockCountSequenceFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockCountSequence
+     */
+    select?: StockCountSequenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockCountSequence
+     */
+    omit?: StockCountSequenceOmit<ExtArgs> | null
+    /**
+     * Filter, which StockCountSequence to fetch.
+     */
+    where?: StockCountSequenceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StockCountSequences to fetch.
+     */
+    orderBy?: StockCountSequenceOrderByWithRelationInput | StockCountSequenceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for StockCountSequences.
+     */
+    cursor?: StockCountSequenceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StockCountSequences from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StockCountSequences.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StockCountSequences.
+     */
+    distinct?: StockCountSequenceScalarFieldEnum | StockCountSequenceScalarFieldEnum[]
+  }
+
+  /**
+   * StockCountSequence findMany
+   */
+  export type StockCountSequenceFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockCountSequence
+     */
+    select?: StockCountSequenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockCountSequence
+     */
+    omit?: StockCountSequenceOmit<ExtArgs> | null
+    /**
+     * Filter, which StockCountSequences to fetch.
+     */
+    where?: StockCountSequenceWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of StockCountSequences to fetch.
+     */
+    orderBy?: StockCountSequenceOrderByWithRelationInput | StockCountSequenceOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing StockCountSequences.
+     */
+    cursor?: StockCountSequenceWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` StockCountSequences from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` StockCountSequences.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of StockCountSequences.
+     */
+    distinct?: StockCountSequenceScalarFieldEnum | StockCountSequenceScalarFieldEnum[]
+  }
+
+  /**
+   * StockCountSequence create
+   */
+  export type StockCountSequenceCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockCountSequence
+     */
+    select?: StockCountSequenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockCountSequence
+     */
+    omit?: StockCountSequenceOmit<ExtArgs> | null
+    /**
+     * The data needed to create a StockCountSequence.
+     */
+    data: XOR<StockCountSequenceCreateInput, StockCountSequenceUncheckedCreateInput>
+  }
+
+  /**
+   * StockCountSequence createMany
+   */
+  export type StockCountSequenceCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many StockCountSequences.
+     */
+    data: StockCountSequenceCreateManyInput | StockCountSequenceCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StockCountSequence createManyAndReturn
+   */
+  export type StockCountSequenceCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockCountSequence
+     */
+    select?: StockCountSequenceSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockCountSequence
+     */
+    omit?: StockCountSequenceOmit<ExtArgs> | null
+    /**
+     * The data used to create many StockCountSequences.
+     */
+    data: StockCountSequenceCreateManyInput | StockCountSequenceCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * StockCountSequence update
+   */
+  export type StockCountSequenceUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockCountSequence
+     */
+    select?: StockCountSequenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockCountSequence
+     */
+    omit?: StockCountSequenceOmit<ExtArgs> | null
+    /**
+     * The data needed to update a StockCountSequence.
+     */
+    data: XOR<StockCountSequenceUpdateInput, StockCountSequenceUncheckedUpdateInput>
+    /**
+     * Choose, which StockCountSequence to update.
+     */
+    where: StockCountSequenceWhereUniqueInput
+  }
+
+  /**
+   * StockCountSequence updateMany
+   */
+  export type StockCountSequenceUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update StockCountSequences.
+     */
+    data: XOR<StockCountSequenceUpdateManyMutationInput, StockCountSequenceUncheckedUpdateManyInput>
+    /**
+     * Filter which StockCountSequences to update
+     */
+    where?: StockCountSequenceWhereInput
+    /**
+     * Limit how many StockCountSequences to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StockCountSequence updateManyAndReturn
+   */
+  export type StockCountSequenceUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockCountSequence
+     */
+    select?: StockCountSequenceSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockCountSequence
+     */
+    omit?: StockCountSequenceOmit<ExtArgs> | null
+    /**
+     * The data used to update StockCountSequences.
+     */
+    data: XOR<StockCountSequenceUpdateManyMutationInput, StockCountSequenceUncheckedUpdateManyInput>
+    /**
+     * Filter which StockCountSequences to update
+     */
+    where?: StockCountSequenceWhereInput
+    /**
+     * Limit how many StockCountSequences to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * StockCountSequence upsert
+   */
+  export type StockCountSequenceUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockCountSequence
+     */
+    select?: StockCountSequenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockCountSequence
+     */
+    omit?: StockCountSequenceOmit<ExtArgs> | null
+    /**
+     * The filter to search for the StockCountSequence to update in case it exists.
+     */
+    where: StockCountSequenceWhereUniqueInput
+    /**
+     * In case the StockCountSequence found by the `where` argument doesn't exist, create a new StockCountSequence with this data.
+     */
+    create: XOR<StockCountSequenceCreateInput, StockCountSequenceUncheckedCreateInput>
+    /**
+     * In case the StockCountSequence was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<StockCountSequenceUpdateInput, StockCountSequenceUncheckedUpdateInput>
+  }
+
+  /**
+   * StockCountSequence delete
+   */
+  export type StockCountSequenceDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockCountSequence
+     */
+    select?: StockCountSequenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockCountSequence
+     */
+    omit?: StockCountSequenceOmit<ExtArgs> | null
+    /**
+     * Filter which StockCountSequence to delete.
+     */
+    where: StockCountSequenceWhereUniqueInput
+  }
+
+  /**
+   * StockCountSequence deleteMany
+   */
+  export type StockCountSequenceDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which StockCountSequences to delete
+     */
+    where?: StockCountSequenceWhereInput
+    /**
+     * Limit how many StockCountSequences to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * StockCountSequence without action
+   */
+  export type StockCountSequenceDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the StockCountSequence
+     */
+    select?: StockCountSequenceSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the StockCountSequence
+     */
+    omit?: StockCountSequenceOmit<ExtArgs> | null
+  }
+
+
+  /**
    * Model StockCountLine
    */
 
@@ -159088,7 +160187,8 @@ export namespace Prisma {
     received_qty: 'received_qty',
     requested_qty: 'requested_qty',
     unitCost: 'unitCost',
-    pickedQty: 'pickedQty'
+    pickedQty: 'pickedQty',
+    costLots: 'costLots'
   };
 
   export type TransferItemScalarFieldEnum = (typeof TransferItemScalarFieldEnum)[keyof typeof TransferItemScalarFieldEnum]
@@ -160703,6 +161803,14 @@ export namespace Prisma {
   export type StockCountScalarFieldEnum = (typeof StockCountScalarFieldEnum)[keyof typeof StockCountScalarFieldEnum]
 
 
+  export const StockCountSequenceScalarFieldEnum: {
+    year: 'year',
+    nextNumber: 'nextNumber'
+  };
+
+  export type StockCountSequenceScalarFieldEnum = (typeof StockCountSequenceScalarFieldEnum)[keyof typeof StockCountSequenceScalarFieldEnum]
+
+
   export const StockCountLineScalarFieldEnum: {
     id: 'id',
     countId: 'countId',
@@ -160992,19 +162100,19 @@ export namespace Prisma {
   export type SortOrder = (typeof SortOrder)[keyof typeof SortOrder]
 
 
-  export const JsonNullValueInput: {
-    JsonNull: typeof JsonNull
-  };
-
-  export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
-
-
   export const NullableJsonNullValueInput: {
     DbNull: typeof DbNull,
     JsonNull: typeof JsonNull
   };
 
   export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
+  export const JsonNullValueInput: {
+    JsonNull: typeof JsonNull
+  };
+
+  export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
   export const QueryMode: {
@@ -161213,6 +162321,20 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'Json'
+   */
+  export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
+    
+
+
+  /**
+   * Reference to a field of type 'QueryMode'
+   */
+  export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
+    
+
+
+  /**
    * Reference to a field of type 'SalesDocumentType'
    */
   export type EnumSalesDocumentTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SalesDocumentType'>
@@ -161349,20 +162471,6 @@ export namespace Prisma {
    * Reference to a field of type 'ApprovalStatus[]'
    */
   export type ListEnumApprovalStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ApprovalStatus[]'>
-    
-
-
-  /**
-   * Reference to a field of type 'Json'
-   */
-  export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Json'>
-    
-
-
-  /**
-   * Reference to a field of type 'QueryMode'
-   */
-  export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
     
 
 
@@ -163365,6 +164473,7 @@ export namespace Prisma {
     requested_qty?: IntFilter<"TransferItem"> | number
     unitCost?: DecimalNullableFilter<"TransferItem"> | Decimal | DecimalJsLike | number | string | null
     pickedQty?: IntNullableFilter<"TransferItem"> | number | null
+    costLots?: JsonNullableFilter<"TransferItem">
     product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
     transfer?: XOR<StockTransferScalarRelationFilter, StockTransferWhereInput>
   }
@@ -163380,6 +164489,7 @@ export namespace Prisma {
     requested_qty?: SortOrder
     unitCost?: SortOrderInput | SortOrder
     pickedQty?: SortOrderInput | SortOrder
+    costLots?: SortOrderInput | SortOrder
     product?: ProductOrderByWithRelationInput
     transfer?: StockTransferOrderByWithRelationInput
   }
@@ -163398,6 +164508,7 @@ export namespace Prisma {
     requested_qty?: IntFilter<"TransferItem"> | number
     unitCost?: DecimalNullableFilter<"TransferItem"> | Decimal | DecimalJsLike | number | string | null
     pickedQty?: IntNullableFilter<"TransferItem"> | number | null
+    costLots?: JsonNullableFilter<"TransferItem">
     product?: XOR<ProductScalarRelationFilter, ProductWhereInput>
     transfer?: XOR<StockTransferScalarRelationFilter, StockTransferWhereInput>
   }, "id">
@@ -163413,6 +164524,7 @@ export namespace Prisma {
     requested_qty?: SortOrder
     unitCost?: SortOrderInput | SortOrder
     pickedQty?: SortOrderInput | SortOrder
+    costLots?: SortOrderInput | SortOrder
     _count?: TransferItemCountOrderByAggregateInput
     _avg?: TransferItemAvgOrderByAggregateInput
     _max?: TransferItemMaxOrderByAggregateInput
@@ -163434,6 +164546,7 @@ export namespace Prisma {
     requested_qty?: IntWithAggregatesFilter<"TransferItem"> | number
     unitCost?: DecimalNullableWithAggregatesFilter<"TransferItem"> | Decimal | DecimalJsLike | number | string | null
     pickedQty?: IntNullableWithAggregatesFilter<"TransferItem"> | number | null
+    costLots?: JsonNullableWithAggregatesFilter<"TransferItem">
   }
 
   export type NotificationWhereInput = {
@@ -171844,6 +172957,45 @@ export namespace Prisma {
     updatedAt?: DateTimeWithAggregatesFilter<"StockCount"> | Date | string
   }
 
+  export type StockCountSequenceWhereInput = {
+    AND?: StockCountSequenceWhereInput | StockCountSequenceWhereInput[]
+    OR?: StockCountSequenceWhereInput[]
+    NOT?: StockCountSequenceWhereInput | StockCountSequenceWhereInput[]
+    year?: IntFilter<"StockCountSequence"> | number
+    nextNumber?: IntFilter<"StockCountSequence"> | number
+  }
+
+  export type StockCountSequenceOrderByWithRelationInput = {
+    year?: SortOrder
+    nextNumber?: SortOrder
+  }
+
+  export type StockCountSequenceWhereUniqueInput = Prisma.AtLeast<{
+    year?: number
+    AND?: StockCountSequenceWhereInput | StockCountSequenceWhereInput[]
+    OR?: StockCountSequenceWhereInput[]
+    NOT?: StockCountSequenceWhereInput | StockCountSequenceWhereInput[]
+    nextNumber?: IntFilter<"StockCountSequence"> | number
+  }, "year">
+
+  export type StockCountSequenceOrderByWithAggregationInput = {
+    year?: SortOrder
+    nextNumber?: SortOrder
+    _count?: StockCountSequenceCountOrderByAggregateInput
+    _avg?: StockCountSequenceAvgOrderByAggregateInput
+    _max?: StockCountSequenceMaxOrderByAggregateInput
+    _min?: StockCountSequenceMinOrderByAggregateInput
+    _sum?: StockCountSequenceSumOrderByAggregateInput
+  }
+
+  export type StockCountSequenceScalarWhereWithAggregatesInput = {
+    AND?: StockCountSequenceScalarWhereWithAggregatesInput | StockCountSequenceScalarWhereWithAggregatesInput[]
+    OR?: StockCountSequenceScalarWhereWithAggregatesInput[]
+    NOT?: StockCountSequenceScalarWhereWithAggregatesInput | StockCountSequenceScalarWhereWithAggregatesInput[]
+    year?: IntWithAggregatesFilter<"StockCountSequence"> | number
+    nextNumber?: IntWithAggregatesFilter<"StockCountSequence"> | number
+  }
+
   export type StockCountLineWhereInput = {
     AND?: StockCountLineWhereInput | StockCountLineWhereInput[]
     OR?: StockCountLineWhereInput[]
@@ -174948,6 +176100,7 @@ export namespace Prisma {
     requested_qty: number
     unitCost?: Decimal | DecimalJsLike | number | string | null
     pickedQty?: number | null
+    costLots?: NullableJsonNullValueInput | InputJsonValue
     product: ProductCreateNestedOneWithoutTransferItemsInput
     transfer: StockTransferCreateNestedOneWithoutItemsInput
   }
@@ -174963,6 +176116,7 @@ export namespace Prisma {
     requested_qty: number
     unitCost?: Decimal | DecimalJsLike | number | string | null
     pickedQty?: number | null
+    costLots?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type TransferItemUpdateInput = {
@@ -174974,6 +176128,7 @@ export namespace Prisma {
     requested_qty?: IntFieldUpdateOperationsInput | number
     unitCost?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     pickedQty?: NullableIntFieldUpdateOperationsInput | number | null
+    costLots?: NullableJsonNullValueInput | InputJsonValue
     product?: ProductUpdateOneRequiredWithoutTransferItemsNestedInput
     transfer?: StockTransferUpdateOneRequiredWithoutItemsNestedInput
   }
@@ -174989,6 +176144,7 @@ export namespace Prisma {
     requested_qty?: IntFieldUpdateOperationsInput | number
     unitCost?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     pickedQty?: NullableIntFieldUpdateOperationsInput | number | null
+    costLots?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type TransferItemCreateManyInput = {
@@ -175002,6 +176158,7 @@ export namespace Prisma {
     requested_qty: number
     unitCost?: Decimal | DecimalJsLike | number | string | null
     pickedQty?: number | null
+    costLots?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type TransferItemUpdateManyMutationInput = {
@@ -175013,6 +176170,7 @@ export namespace Prisma {
     requested_qty?: IntFieldUpdateOperationsInput | number
     unitCost?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     pickedQty?: NullableIntFieldUpdateOperationsInput | number | null
+    costLots?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type TransferItemUncheckedUpdateManyInput = {
@@ -175026,6 +176184,7 @@ export namespace Prisma {
     requested_qty?: IntFieldUpdateOperationsInput | number
     unitCost?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     pickedQty?: NullableIntFieldUpdateOperationsInput | number | null
+    costLots?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type NotificationCreateInput = {
@@ -184508,6 +185667,41 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
 
+  export type StockCountSequenceCreateInput = {
+    year: number
+    nextNumber?: number
+  }
+
+  export type StockCountSequenceUncheckedCreateInput = {
+    year: number
+    nextNumber?: number
+  }
+
+  export type StockCountSequenceUpdateInput = {
+    year?: IntFieldUpdateOperationsInput | number
+    nextNumber?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type StockCountSequenceUncheckedUpdateInput = {
+    year?: IntFieldUpdateOperationsInput | number
+    nextNumber?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type StockCountSequenceCreateManyInput = {
+    year: number
+    nextNumber?: number
+  }
+
+  export type StockCountSequenceUpdateManyMutationInput = {
+    year?: IntFieldUpdateOperationsInput | number
+    nextNumber?: IntFieldUpdateOperationsInput | number
+  }
+
+  export type StockCountSequenceUncheckedUpdateManyInput = {
+    year?: IntFieldUpdateOperationsInput | number
+    nextNumber?: IntFieldUpdateOperationsInput | number
+  }
+
   export type StockCountLineCreateInput = {
     id?: string
     countId: string
@@ -187834,6 +189028,29 @@ export namespace Prisma {
     gte?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
     not?: NestedDecimalNullableFilter<$PrismaModel> | Decimal | DecimalJsLike | number | string | null
   }
+  export type JsonNullableFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<JsonNullableFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonNullableFilterBase<$PrismaModel>>, 'path'>>,
+        Required<JsonNullableFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<JsonNullableFilterBase<$PrismaModel>>, 'path'>>
+
+  export type JsonNullableFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+  }
 
   export type TransferItemCountOrderByAggregateInput = {
     id?: SortOrder
@@ -187846,6 +189063,7 @@ export namespace Prisma {
     requested_qty?: SortOrder
     unitCost?: SortOrder
     pickedQty?: SortOrder
+    costLots?: SortOrder
   }
 
   export type TransferItemAvgOrderByAggregateInput = {
@@ -187906,6 +189124,32 @@ export namespace Prisma {
     _sum?: NestedDecimalNullableFilter<$PrismaModel>
     _min?: NestedDecimalNullableFilter<$PrismaModel>
     _max?: NestedDecimalNullableFilter<$PrismaModel>
+  }
+  export type JsonNullableWithAggregatesFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, 'path'>>,
+        Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, 'path'>>
+
+  export type JsonNullableWithAggregatesFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedJsonNullableFilter<$PrismaModel>
+    _max?: NestedJsonNullableFilter<$PrismaModel>
   }
 
   export type NotificationCountOrderByAggregateInput = {
@@ -191281,29 +192525,6 @@ export namespace Prisma {
     notIn?: $Enums.ForecastType[] | ListEnumForecastTypeFieldRefInput<$PrismaModel>
     not?: NestedEnumForecastTypeFilter<$PrismaModel> | $Enums.ForecastType
   }
-  export type JsonNullableFilter<$PrismaModel = never> =
-    | PatchUndefined<
-        Either<Required<JsonNullableFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonNullableFilterBase<$PrismaModel>>, 'path'>>,
-        Required<JsonNullableFilterBase<$PrismaModel>>
-      >
-    | OptionalFlat<Omit<Required<JsonNullableFilterBase<$PrismaModel>>, 'path'>>
-
-  export type JsonNullableFilterBase<$PrismaModel = never> = {
-    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
-    path?: string[]
-    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
-    string_contains?: string | StringFieldRefInput<$PrismaModel>
-    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
-    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
-    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
-  }
 
   export type EnumForecastStatusFilter<$PrismaModel = never> = {
     equals?: $Enums.ForecastStatus | EnumForecastStatusFieldRefInput<$PrismaModel>
@@ -191386,32 +192607,6 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumForecastTypeFilter<$PrismaModel>
     _max?: NestedEnumForecastTypeFilter<$PrismaModel>
-  }
-  export type JsonNullableWithAggregatesFilter<$PrismaModel = never> =
-    | PatchUndefined<
-        Either<Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, Exclude<keyof Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, 'path'>>,
-        Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>
-      >
-    | OptionalFlat<Omit<Required<JsonNullableWithAggregatesFilterBase<$PrismaModel>>, 'path'>>
-
-  export type JsonNullableWithAggregatesFilterBase<$PrismaModel = never> = {
-    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
-    path?: string[]
-    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
-    string_contains?: string | StringFieldRefInput<$PrismaModel>
-    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
-    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
-    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
-    _count?: NestedIntNullableFilter<$PrismaModel>
-    _min?: NestedJsonNullableFilter<$PrismaModel>
-    _max?: NestedJsonNullableFilter<$PrismaModel>
   }
 
   export type EnumForecastStatusWithAggregatesFilter<$PrismaModel = never> = {
@@ -193799,6 +194994,31 @@ export namespace Prisma {
 
   export type StockCountSumOrderByAggregateInput = {
     totalVarianceValue?: SortOrder
+  }
+
+  export type StockCountSequenceCountOrderByAggregateInput = {
+    year?: SortOrder
+    nextNumber?: SortOrder
+  }
+
+  export type StockCountSequenceAvgOrderByAggregateInput = {
+    year?: SortOrder
+    nextNumber?: SortOrder
+  }
+
+  export type StockCountSequenceMaxOrderByAggregateInput = {
+    year?: SortOrder
+    nextNumber?: SortOrder
+  }
+
+  export type StockCountSequenceMinOrderByAggregateInput = {
+    year?: SortOrder
+    nextNumber?: SortOrder
+  }
+
+  export type StockCountSequenceSumOrderByAggregateInput = {
+    year?: SortOrder
+    nextNumber?: SortOrder
   }
 
   export type StockCountLineCountIdProductIdCompoundUniqueInput = {
@@ -203393,6 +204613,29 @@ export namespace Prisma {
     _min?: NestedDecimalNullableFilter<$PrismaModel>
     _max?: NestedDecimalNullableFilter<$PrismaModel>
   }
+  export type NestedJsonNullableFilter<$PrismaModel = never> =
+    | PatchUndefined<
+        Either<Required<NestedJsonNullableFilterBase<$PrismaModel>>, Exclude<keyof Required<NestedJsonNullableFilterBase<$PrismaModel>>, 'path'>>,
+        Required<NestedJsonNullableFilterBase<$PrismaModel>>
+      >
+    | OptionalFlat<Omit<Required<NestedJsonNullableFilterBase<$PrismaModel>>, 'path'>>
+
+  export type NestedJsonNullableFilterBase<$PrismaModel = never> = {
+    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+    path?: string[]
+    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
+    string_contains?: string | StringFieldRefInput<$PrismaModel>
+    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
+    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
+    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
+    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
+    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
+  }
 
   export type NestedEnumSalesDocumentTypeFilter<$PrismaModel = never> = {
     equals?: $Enums.SalesDocumentType | EnumSalesDocumentTypeFieldRefInput<$PrismaModel>
@@ -203881,29 +205124,6 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumForecastTypeFilter<$PrismaModel>
     _max?: NestedEnumForecastTypeFilter<$PrismaModel>
-  }
-  export type NestedJsonNullableFilter<$PrismaModel = never> =
-    | PatchUndefined<
-        Either<Required<NestedJsonNullableFilterBase<$PrismaModel>>, Exclude<keyof Required<NestedJsonNullableFilterBase<$PrismaModel>>, 'path'>>,
-        Required<NestedJsonNullableFilterBase<$PrismaModel>>
-      >
-    | OptionalFlat<Omit<Required<NestedJsonNullableFilterBase<$PrismaModel>>, 'path'>>
-
-  export type NestedJsonNullableFilterBase<$PrismaModel = never> = {
-    equals?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
-    path?: string[]
-    mode?: QueryMode | EnumQueryModeFieldRefInput<$PrismaModel>
-    string_contains?: string | StringFieldRefInput<$PrismaModel>
-    string_starts_with?: string | StringFieldRefInput<$PrismaModel>
-    string_ends_with?: string | StringFieldRefInput<$PrismaModel>
-    array_starts_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    array_ends_with?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    array_contains?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | null
-    lt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    lte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    gt?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    gte?: InputJsonValue | JsonFieldRefInput<$PrismaModel>
-    not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
   }
 
   export type NestedEnumForecastStatusWithAggregatesFilter<$PrismaModel = never> = {
@@ -210684,6 +211904,7 @@ export namespace Prisma {
     requested_qty: number
     unitCost?: Decimal | DecimalJsLike | number | string | null
     pickedQty?: number | null
+    costLots?: NullableJsonNullValueInput | InputJsonValue
     transfer: StockTransferCreateNestedOneWithoutItemsInput
   }
 
@@ -210697,6 +211918,7 @@ export namespace Prisma {
     requested_qty: number
     unitCost?: Decimal | DecimalJsLike | number | string | null
     pickedQty?: number | null
+    costLots?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type TransferItemCreateOrConnectWithoutProductInput = {
@@ -211040,6 +212262,7 @@ export namespace Prisma {
     requested_qty?: IntFilter<"TransferItem"> | number
     unitCost?: DecimalNullableFilter<"TransferItem"> | Decimal | DecimalJsLike | number | string | null
     pickedQty?: IntNullableFilter<"TransferItem"> | number | null
+    costLots?: JsonNullableFilter<"TransferItem">
   }
 
   export type SubcategoryCreateWithoutCategoryInput = {
@@ -213503,6 +214726,7 @@ export namespace Prisma {
     requested_qty: number
     unitCost?: Decimal | DecimalJsLike | number | string | null
     pickedQty?: number | null
+    costLots?: NullableJsonNullValueInput | InputJsonValue
     product: ProductCreateNestedOneWithoutTransferItemsInput
   }
 
@@ -213516,6 +214740,7 @@ export namespace Prisma {
     requested_qty: number
     unitCost?: Decimal | DecimalJsLike | number | string | null
     pickedQty?: number | null
+    costLots?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type TransferItemCreateOrConnectWithoutTransferInput = {
@@ -240603,6 +241828,7 @@ export namespace Prisma {
     requested_qty: number
     unitCost?: Decimal | DecimalJsLike | number | string | null
     pickedQty?: number | null
+    costLots?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type BranchInventoryUpdateWithoutProductInput = {
@@ -240983,6 +242209,7 @@ export namespace Prisma {
     requested_qty?: IntFieldUpdateOperationsInput | number
     unitCost?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     pickedQty?: NullableIntFieldUpdateOperationsInput | number | null
+    costLots?: NullableJsonNullValueInput | InputJsonValue
     transfer?: StockTransferUpdateOneRequiredWithoutItemsNestedInput
   }
 
@@ -240996,6 +242223,7 @@ export namespace Prisma {
     requested_qty?: IntFieldUpdateOperationsInput | number
     unitCost?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     pickedQty?: NullableIntFieldUpdateOperationsInput | number | null
+    costLots?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type TransferItemUncheckedUpdateManyWithoutProductInput = {
@@ -241008,6 +242236,7 @@ export namespace Prisma {
     requested_qty?: IntFieldUpdateOperationsInput | number
     unitCost?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     pickedQty?: NullableIntFieldUpdateOperationsInput | number | null
+    costLots?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type SubcategoryCreateManyCategoryInput = {
@@ -241073,6 +242302,7 @@ export namespace Prisma {
     requested_qty: number
     unitCost?: Decimal | DecimalJsLike | number | string | null
     pickedQty?: number | null
+    costLots?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type StockMovementUpdateWithoutTransferInput = {
@@ -241159,6 +242389,7 @@ export namespace Prisma {
     requested_qty?: IntFieldUpdateOperationsInput | number
     unitCost?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     pickedQty?: NullableIntFieldUpdateOperationsInput | number | null
+    costLots?: NullableJsonNullValueInput | InputJsonValue
     product?: ProductUpdateOneRequiredWithoutTransferItemsNestedInput
   }
 
@@ -241172,6 +242403,7 @@ export namespace Prisma {
     requested_qty?: IntFieldUpdateOperationsInput | number
     unitCost?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     pickedQty?: NullableIntFieldUpdateOperationsInput | number | null
+    costLots?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type TransferItemUncheckedUpdateManyWithoutTransferInput = {
@@ -241184,6 +242416,7 @@ export namespace Prisma {
     requested_qty?: IntFieldUpdateOperationsInput | number
     unitCost?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
     pickedQty?: NullableIntFieldUpdateOperationsInput | number | null
+    costLots?: NullableJsonNullValueInput | InputJsonValue
   }
 
   export type PaymentCreateManyCustomerInput = {

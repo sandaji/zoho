@@ -111,7 +111,7 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
       {
         id: "stock-transfers",
         label: "Stock Transfers",
-        href: "/dashboard/warehouse/transfers",
+        href: "/dashboard/inventory/stock-transfer",
         icon: RefreshCw,
         permissions: [
           "inventory.stock.view",

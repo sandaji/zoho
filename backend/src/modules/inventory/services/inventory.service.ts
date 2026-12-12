@@ -50,6 +50,7 @@ export interface FIFOBatchUsed {
   quantityTaken: number;
   unitCost: Prisma.Decimal;
   cost: Prisma.Decimal;
+  receivedAt: Date;
 }
 
 export interface FIFODepletionResult {
@@ -68,22 +69,15 @@ export class InventoryService {
     userId: string | null | undefined,
     changes: Record<string, any>,
   ) {
-    try {
-      await tx.auditLog.create({
-        data: {
-          entityType: "StockTransfer",
-          entityId: transferId,
-          action,
-          userId: userId || null,
-          changes,
-        },
-      });
-    } catch (err) {
-      logger.error(
-        { err, transferId, action },
-        "Failed to write transfer audit log entry",
-      );
-    }
+    await tx.auditLog.create({
+      data: {
+        entityType: "StockTransfer",
+        entityId: transferId,
+        action,
+        userId: userId || null,
+        changes,
+      },
+    });
   }
 
   // =================================================================
@@ -108,6 +102,8 @@ export class InventoryService {
       grnItemId?: string;
       userId?: string;
       reference?: string;
+      movementType?: "INBOUND" | "TRANSFER_IN";
+      receivedAt?: Date;
     },
   ): Promise<any> {
     const { productId, warehouseId, grnItemId, quantity, reference } = data;
@@ -154,7 +150,7 @@ export class InventoryService {
         initialQuantity: quantity,
         currentQuantity: quantity,
         unitCost,
-        receivedAt: new Date(),
+        receivedAt: data.receivedAt ?? new Date(),
         isDepleted: false,
       },
     });
@@ -177,7 +173,7 @@ export class InventoryService {
     if (userId) {
       await tx.stockMovement.create({
         data: {
-          type: "INBOUND",
+          type: data.movementType ?? "INBOUND",
           quantity,
           productId,
           warehouseId,
@@ -227,18 +223,19 @@ export class InventoryService {
     productId: string,
     warehouseId: string,
     requestedQty: number,
-  ): Promise<{ totalCost: Prisma.Decimal; batchesUsed: FIFOBatchUsed[] }> {
+    allowPartial = false,
+  ): Promise<{ totalCost: Prisma.Decimal; batchesUsed: FIFOBatchUsed[]; totalQuantity: number }> {
     const availableBatches = await tx.stockBatch.findMany({
       where: { productId, warehouseId, isDepleted: false },
-      orderBy: { receivedAt: "asc" }, // FIFO: oldest first
-      select: { id: true, currentQuantity: true, unitCost: true },
+      orderBy: [{ receivedAt: "asc" }, { id: "asc" }], // FIFO: oldest first, stable on ties
+      select: { id: true, currentQuantity: true, unitCost: true, receivedAt: true },
     });
 
     const totalAvailable = availableBatches.reduce(
       (sum, b) => sum + b.currentQuantity,
       0,
     );
-    if (totalAvailable < requestedQty) {
+    if (totalAvailable < requestedQty && !allowPartial) {
       throw new AppError(
         ErrorCode.INVALID_OPERATION,
         422,
@@ -246,7 +243,8 @@ export class InventoryService {
       );
     }
 
-    let remainingQty = requestedQty;
+    const quantityToRelieve = allowPartial ? Math.min(requestedQty, totalAvailable) : requestedQty;
+    let remainingQty = quantityToRelieve;
     let totalCost = new Prisma.Decimal(0);
     const batchesUsed: FIFOBatchUsed[] = [];
 
@@ -261,22 +259,68 @@ export class InventoryService {
         quantityTaken: quantityToTake,
         unitCost: batch.unitCost as Prisma.Decimal,
         cost: batchCost,
+        receivedAt: batch.receivedAt,
       });
       totalCost = totalCost.add(batchCost);
 
-      const newCurrentQuantity = batch.currentQuantity - quantityToTake;
-      await tx.stockBatch.update({
-        where: { id: batch.id },
-        data: {
-          currentQuantity: newCurrentQuantity,
-          isDepleted: newCurrentQuantity === 0,
-        },
+      // Take from the lot with a guarded decrement rather than writing an
+      // absolute figure read earlier: two simultaneous sales would otherwise
+      // each write "stale minus mine" and one deduction would be lost.
+      const claimed = await tx.stockBatch.updateMany({
+        where: { id: batch.id, currentQuantity: { gte: quantityToTake } },
+        data: { currentQuantity: { decrement: quantityToTake } },
+      });
+      if (claimed.count !== 1) {
+        throw new AppError(
+          ErrorCode.INVALID_OPERATION,
+          409,
+          "Stock changed while this was being processed. Please try again.",
+        );
+      }
+      await tx.stockBatch.updateMany({
+        where: { id: batch.id, currentQuantity: 0 },
+        data: { isDepleted: true },
       });
 
       remainingQty -= quantityToTake;
     }
 
-    return { totalCost, batchesUsed };
+    return { totalCost, batchesUsed, totalQuantity: quantityToRelieve };
+  }
+
+  /**
+   * Gives reserved stock back to available, never more than is actually
+   * reserved. Returns how much was released and how much was missing, so the
+   * caller can record a shortfall instead of hiding it.
+   */
+  private static async releaseReservation(
+    tx: Prisma.TransactionClient,
+    productId: string,
+    warehouseId: string,
+    quantity: number,
+  ): Promise<{ released: number; shortfall: number }> {
+    const row = await tx.inventory.findUnique({
+      where: { productId_warehouseId: { productId, warehouseId } },
+      select: { reserved: true },
+    });
+    const releasable = Math.min(quantity, Math.max(row?.reserved ?? 0, 0));
+    if (releasable > 0) {
+      const done = await tx.inventory.updateMany({
+        where: { productId, warehouseId, reserved: { gte: releasable } },
+        data: {
+          reserved: { decrement: releasable },
+          available: { increment: releasable },
+        },
+      });
+      if (done.count !== 1) {
+        throw new AppError(
+          ErrorCode.INVALID_OPERATION,
+          409,
+          "Stock changed while this was being processed. Please try again.",
+        );
+      }
+    }
+    return { released: releasable, shortfall: quantity - releasable };
   }
 
   static async depleteStockFIFO(
@@ -637,32 +681,40 @@ export class InventoryService {
           // through the old bare-ledger increase path before this fix — in
           // that case fall back to the ledger-only decrement rather than
           // blocking a legitimate write-off on historical data drift.
-          try {
-            await InventoryService.depleteBatchesOnly(
-              tx,
-              productId,
-              warehouseId,
-              quantity,
-            );
-          } catch (err) {
+          const relief = await InventoryService.depleteBatchesOnly(
+            tx,
+            productId,
+            warehouseId,
+            quantity,
+            true,
+          );
+          if (relief.totalQuantity < quantity) {
             logger.warn(
               {
                 productId,
                 warehouseId,
                 quantity,
-                err: err instanceof Error ? err.message : err,
+                relievedFromLots: relief.totalQuantity,
               },
-              "adjustInventory decrease: StockBatch coverage insufficient (likely pre-existing ledger/batch drift) — decrementing Inventory ledger only",
+              "adjustInventory decrease: cost lots covered only part of the ledger adjustment",
             );
           }
 
-          await tx.inventory.update({
-            where: { productId_warehouseId: { productId, warehouseId } },
+          // Guarded decrement: two simultaneous decreases cannot both pass.
+          const decreased = await tx.inventory.updateMany({
+            where: { productId, warehouseId, available: { gte: quantity } },
             data: {
               quantity: { decrement: quantity },
               available: { decrement: quantity },
             },
           });
+          if (decreased.count !== 1) {
+            throw new AppError(
+              ErrorCode.INSUFFICIENT_INVENTORY,
+              400,
+              `Cannot decrease by ${quantity}. Not enough available stock in this warehouse.`,
+            );
+          }
         }
 
         const after = await tx.inventory.findUniqueOrThrow({
@@ -672,7 +724,7 @@ export class InventoryService {
         await tx.stockMovement.create({
           data: {
             type: "ADJUSTMENT",
-            quantity: Math.abs(quantity),
+            quantity: adjustmentType === "increase" ? quantity : -quantity,
             productId,
             warehouseId,
             reference: reference || `${reason}${notes ? `: ${notes}` : ""}`,
@@ -783,13 +835,28 @@ export class InventoryService {
         const unitCost =
           quantity > 0 ? totalCost.div(quantity) : new Prisma.Decimal(0);
 
-        const sourceAfter = await tx.inventory.update({
+        // Guarded decrement: two simultaneous transfers cannot both pass.
+        const sourceUpdate = await tx.inventory.updateMany({
           where: {
-            productId_warehouseId: { productId, warehouseId: fromWarehouseId },
+            productId,
+            warehouseId: fromWarehouseId,
+            available: { gte: quantity },
           },
           data: {
             quantity: { decrement: quantity },
             available: { decrement: quantity },
+          },
+        });
+        if (sourceUpdate.count !== 1) {
+          throw new AppError(
+            ErrorCode.INSUFFICIENT_INVENTORY,
+            400,
+            "Insufficient available stock in source warehouse.",
+          );
+        }
+        const sourceAfter = await tx.inventory.findUniqueOrThrow({
+          where: {
+            productId_warehouseId: { productId, warehouseId: fromWarehouseId },
           },
         });
 
@@ -824,6 +891,7 @@ export class InventoryService {
           quantity,
           unitCost,
           userId,
+          movementType: "TRANSFER_IN",
           reference:
             reference ||
             `Direct transfer from ${sourceWarehouse.name}${reason ? ` (${reason})` : ""}`,
@@ -873,20 +941,35 @@ export class InventoryService {
   async listTransfers(args: {
     status?: string;
     warehouseId?: string;
+    branchIds?: string[];
+    onlyOwnedById?: string;
   }): Promise<any> {
-    const { status, warehouseId } = args;
-    const where: any = {};
+    const { status, warehouseId, branchIds, onlyOwnedById } = args;
+    const constraints: Prisma.StockTransferWhereInput[] = [];
     if (status) {
-      where.status = status;
+      constraints.push({ status: status as any });
     }
     if (warehouseId) {
-      where.OR = [
-        { sourceWarehouseId: warehouseId },
-        { destinationWarehouseId: warehouseId },
-      ];
+      constraints.push({
+        OR: [
+          { sourceWarehouseId: warehouseId },
+          { destinationWarehouseId: warehouseId },
+        ],
+      });
+    }
+    if (branchIds) {
+      constraints.push({
+        OR: [
+          { sourceWarehouse: { branchId: { in: branchIds } } },
+          { destinationWarehouse: { branchId: { in: branchIds } } },
+        ],
+      });
+    }
+    if (onlyOwnedById) {
+      constraints.push({ createdById: onlyOwnedById });
     }
     return this.prisma.stockTransfer.findMany({
-      where,
+      where: constraints.length ? { AND: constraints } : undefined,
       include: {
         sourceWarehouse: true,
         destinationWarehouse: true,
@@ -983,25 +1066,43 @@ export class InventoryService {
           );
         }
 
+        // Claim the transfer first. Only one of several simultaneous requests
+        // (cancel, dispatch, ...) can move it out of its current status, so the
+        // reservation below is released exactly once.
+        const claim = await tx.stockTransfer.updateMany({
+          where: { id: transferId, status: transfer.status },
+          data: { status: "CANCELLED", notes: notes ?? transfer.notes },
+        });
+        if (claim.count !== 1) {
+          throw new AppError(
+            ErrorCode.INVALID_OPERATION,
+            409,
+            "This transfer was changed by someone else. Reload it and try again.",
+          );
+        }
+
         // Stock is held from approval until dispatch.
+        const reservationShortfalls: Array<{ productId: string; shortfall: number }> =
+          [];
         if (["APPROVED", "PICKING", "VERIFIED"].includes(transfer.status)) {
-          for (const item of transfer.items) {
-            const released = await tx.inventory.updateMany({
-              where: {
-                productId: item.productId,
-                warehouseId: transfer.sourceWarehouseId,
-                reserved: { gte: item.requested_qty },
-              },
-              data: {
-                reserved: { decrement: item.requested_qty },
-                available: { increment: item.requested_qty },
-              },
-            });
-            if (released.count !== 1) {
-              logger.warn(
-                { transferId, productId: item.productId },
-                "Could not release the reservation while cancelling a transfer",
+          for (const item of [...transfer.items].sort((a, b) => a.productId.localeCompare(b.productId))) {
+            const { shortfall } = await InventoryService.releaseReservation(
+              tx,
+              item.productId,
+              transfer.sourceWarehouseId,
+              item.requested_qty,
+            );
+            if (shortfall > 0) {
+              // The reservation was smaller than the transfer expected. Release what
+              // exists so the cancel can finish, and keep a record of the gap.
+              logger.error(
+                { transferId, productId: item.productId, shortfall },
+                "Reservation was smaller than the transfer expected while cancelling",
               );
+              reservationShortfalls.push({
+                productId: item.productId,
+                shortfall,
+              });
             }
             await synchronizeBranchInventoryForWarehouse(
               tx,
@@ -1011,9 +1112,8 @@ export class InventoryService {
           }
         }
 
-        const updated = await tx.stockTransfer.update({
+        const updated = await tx.stockTransfer.findUniqueOrThrow({
           where: { id: transferId },
-          data: { status: "CANCELLED", notes: notes ?? transfer.notes },
         });
 
         await InventoryService.logTransferAudit(
@@ -1026,6 +1126,7 @@ export class InventoryService {
             previousStatus: transfer.status,
             newStatus: "CANCELLED",
             notes,
+            reservationShortfalls,
           },
         );
 
@@ -1044,15 +1145,40 @@ export class InventoryService {
       );
     }
 
-    if (dto.items.some((item) => item.requested_qty <= 0)) {
+    if (!Array.isArray(dto.items) || dto.items.length === 0) {
       throw new AppError(
         ErrorCode.VALIDATION_ERROR,
         400,
-        "Requested quantity must be greater than zero",
+        "Add at least one item to the transfer",
+      );
+    }
+    if (
+      dto.items.some(
+        (item) =>
+          !item.productId ||
+          !Number.isInteger(item.requested_qty) ||
+          item.requested_qty <= 0,
+      )
+    ) {
+      throw new AppError(
+        ErrorCode.VALIDATION_ERROR,
+        400,
+        "Each item needs a product and a whole-number quantity greater than zero",
+      );
+    }
+    // One line per product: later stages match lines by product, so a repeated
+    // product would be reserved twice but only processed once.
+    if (
+      new Set(dto.items.map((item) => item.productId)).size !== dto.items.length
+    ) {
+      throw new AppError(
+        ErrorCode.VALIDATION_ERROR,
+        400,
+        "Each product can appear only once on a transfer. Combine the quantities into one line.",
       );
     }
 
-    return await this.prisma.$transaction(
+    const transfer = await this.prisma.$transaction(
       async (tx) => {
         // Verify the user exists before creating the transfer
         const user = await tx.user.findUnique({
@@ -1074,6 +1200,23 @@ export class InventoryService {
         if (!sourceWarehouseForSeq) {
           throw notFoundError("Warehouse", dto.sourceWarehouseId);
         }
+        const destinationWarehouse = await tx.warehouse.findUnique({
+          where: { id: dto.destinationWarehouseId },
+          select: { id: true },
+        });
+        if (!destinationWarehouse) {
+          throw notFoundError("Warehouse", dto.destinationWarehouseId);
+        }
+        const knownProducts = await tx.product.count({
+          where: { id: { in: dto.items.map((item) => item.productId) } },
+        });
+        if (knownProducts !== dto.items.length) {
+          throw new AppError(
+            ErrorCode.VALIDATION_ERROR,
+            400,
+            "One or more products on this transfer do not exist",
+          );
+        }
 
         const documentId = await SequenceService.getNextNumber(
           "TRANSFER",
@@ -1085,7 +1228,7 @@ export class InventoryService {
             documentId,
             sourceWarehouseId: dto.sourceWarehouseId,
             destinationWarehouseId: dto.destinationWarehouseId,
-            status: "PENDING_APPROVAL",
+            status: dto.saveAsDraft ? "DRAFT" : "PENDING_APPROVAL",
             notes: dto.notes,
             createdById: userId,
             items: {
@@ -1109,7 +1252,7 @@ export class InventoryService {
           "CREATE",
           userId,
           {
-            event: "TRANSFER_REQUESTED",
+            event: dto.saveAsDraft ? "TRANSFER_DRAFT_SAVED" : "TRANSFER_REQUESTED",
             documentId: transfer.documentId,
             sourceWarehouseId: dto.sourceWarehouseId,
             destinationWarehouseId: dto.destinationWarehouseId,
@@ -1118,22 +1261,57 @@ export class InventoryService {
           },
         );
 
-        notificationService
-          .notifyRoleOrPermission({
-            // Whoever can actually approve it (head-office Manager etc.), not
-            // every branch manager — branch managers only request transfers.
-            permissionCode: "inventory.transfer.approve",
-            title: "New Transfer Request",
-            message: `Stock Transfer ${documentId} requested and requires approval.`,
-            type: "TRANSFER_APPROVAL_REQUIRED",
-            link: "/dashboard/warehouse/transfers",
-          })
-          .catch(() => {});
-
         return transfer;
       },
       { timeout: 15000 },
     );
+    if (!dto.saveAsDraft) notificationService
+      .notifyRoleOrPermission({
+        permissionCode: "inventory.transfer.approve",
+        title: "New Transfer Request",
+        message: `Stock Transfer ${transfer.documentId} requested and requires approval.`,
+        type: "TRANSFER_APPROVAL_REQUIRED",
+        link: "/dashboard/inventory/stock-transfer",
+      })
+      .catch(() => {});
+    return transfer;
+  }
+
+  async submitTransferDraft(userId: string, transferId: string): Promise<any> {
+    const transfer = await this.prisma.$transaction(async (tx) => {
+      const claim = await tx.stockTransfer.updateMany({
+        where: { id: transferId, status: "DRAFT", createdById: userId },
+        data: { status: "PENDING_APPROVAL" },
+      });
+      if (claim.count !== 1) {
+        throw new AppError(
+          ErrorCode.INVALID_OPERATION,
+          409,
+          "This draft is unavailable or was already submitted. Refresh and try again.",
+        );
+      }
+
+      const transfer = await tx.stockTransfer.findUniqueOrThrow({
+        where: { id: transferId },
+        include: { items: true },
+      });
+      await InventoryService.logTransferAudit(tx, transferId, "UPDATE", userId, {
+        event: "TRANSFER_DRAFT_SUBMITTED",
+        previousStatus: "DRAFT",
+        newStatus: "PENDING_APPROVAL",
+      });
+      return transfer;
+    });
+    notificationService
+      .notifyRoleOrPermission({
+        permissionCode: "inventory.transfer.approve",
+        title: "New Transfer Request",
+        message: `Stock Transfer ${transfer.documentId} submitted from draft and requires approval.`,
+        type: "TRANSFER_APPROVAL_REQUIRED",
+        link: "/dashboard/inventory/stock-transfer",
+      })
+      .catch(() => {});
+    return transfer;
   }
 
   async approveTransfer(
@@ -1157,41 +1335,42 @@ export class InventoryService {
           );
         }
 
-        for (const item of transfer.items) {
-          const inventory = await tx.inventory.findFirst({
+        // Claim the transfer first, so a second simultaneous approval cannot
+        // reserve the same stock again.
+        const claim = await tx.stockTransfer.updateMany({
+          where: { id: transferId, status: "PENDING_APPROVAL" },
+          data: { status: "APPROVED" },
+        });
+        if (claim.count !== 1) {
+          throw new AppError(
+            ErrorCode.INVALID_STATUS,
+            409,
+            "This transfer was already approved or changed by someone else.",
+          );
+        }
+
+        // Reserve with a guarded update: two transfers asking for the same
+        // stock cannot both succeed. Reserving is not a stock movement, so no
+        // ledger row is written here; the outflow is recorded once, at dispatch.
+        for (const item of [...transfer.items].sort((a, b) => a.productId.localeCompare(b.productId))) {
+          const reserved = await tx.inventory.updateMany({
             where: {
               productId: item.productId,
               warehouseId: transfer.sourceWarehouseId,
+              available: { gte: item.requested_qty },
+            },
+            data: {
+              available: { decrement: item.requested_qty },
+              reserved: { increment: item.requested_qty },
             },
           });
-
-          if (!inventory || inventory.available < item.requested_qty) {
+          if (reserved.count !== 1) {
             throw new AppError(
               ErrorCode.INSUFFICIENT_INVENTORY,
               400,
               `Insufficient available stock for product ${item.productId}`,
             );
           }
-
-          await tx.inventory.update({
-            where: { id: inventory.id },
-            data: {
-              available: { decrement: item.requested_qty },
-              reserved: { increment: item.requested_qty },
-            },
-          });
-
-          await tx.stockMovement.create({
-            data: {
-              type: "TRANSFER_OUT",
-              quantity: item.requested_qty,
-              productId: item.productId,
-              warehouseId: transfer.sourceWarehouseId,
-              transferId: transfer.id,
-              createdById: userId,
-              reference: `Approval reserve for Transfer ${transfer.documentId}`,
-            },
-          });
         }
 
         // Re-sync BranchInventory for every product on the transfer —
@@ -1271,8 +1450,8 @@ export class InventoryService {
       );
     }
 
-    const updated = await this.prisma.stockTransfer.update({
-      where: { id: transferId },
+    const claim = await this.prisma.stockTransfer.updateMany({
+      where: { id: transferId, status: "APPROVED" },
       data: {
         status: "PICKING",
         pickedById: userId,
@@ -1280,6 +1459,10 @@ export class InventoryService {
         notes: dto.notes ?? transfer.notes,
       },
     });
+    if (claim.count !== 1) {
+      throw new AppError(ErrorCode.INVALID_STATUS, 409, "This transfer was already claimed or changed. Reload it and try again.");
+    }
+    const updated = await this.prisma.stockTransfer.findUniqueOrThrow({ where: { id: transferId } });
 
     logger.info(
       { transferId: updated.id, userId },
@@ -1333,12 +1516,20 @@ export class InventoryService {
 
     return this.prisma.$transaction(
       async (tx) => {
-        for (const item of dto.items) {
+        if (!Array.isArray(dto.items) || dto.items.length !== transfer.items.length) {
+          throw new AppError(ErrorCode.VALIDATION_ERROR, 400, "Record a picked quantity for every transfer item");
+        }
+        const pickedProductIds = new Set<string>();
+        for (const item of [...dto.items].sort((a, b) => a.productId.localeCompare(b.productId))) {
           const originalItem = transfer.items.find(
             (i) => i.productId === item.productId,
           );
-          if (!originalItem) continue;
+          if (!originalItem || pickedProductIds.has(item.productId)) {
+            throw new AppError(ErrorCode.VALIDATION_ERROR, 400, `Invalid or duplicate picked product ${item.productId}`);
+          }
+          pickedProductIds.add(item.productId);
           if (
+            !Number.isInteger(item.picked_qty) ||
             item.picked_qty < 0 ||
             item.picked_qty > originalItem.requested_qty
           ) {
@@ -1348,21 +1539,24 @@ export class InventoryService {
               `picked_qty for product ${item.productId} must be between 0 and the requested quantity (${originalItem.requested_qty})`,
             );
           }
+        }
+
+        const completedAt = new Date();
+        const claim = await tx.stockTransfer.updateMany({
+          where: { id: transferId, status: "PICKING", pickingCompletedAt: null },
+          data: { pickingCompletedAt: completedAt, notes: dto.notes ?? transfer.notes },
+        });
+        if (claim.count !== 1) {
+          throw new AppError(ErrorCode.INVALID_STATUS, 409, "Picking was already completed or this transfer changed. Reload it and try again.");
+        }
+        for (const item of dto.items) {
+          const originalItem = transfer.items.find((i) => i.productId === item.productId)!;
           await tx.transferItem.update({
             where: { id: originalItem.id },
-            // DTO field is picked_qty (API contract); the Prisma model field is
-            // pickedQty (mapped to the picked_qty column).
             data: { pickedQty: item.picked_qty },
           });
         }
-
-        const updated = await tx.stockTransfer.update({
-          where: { id: transferId },
-          data: {
-            pickingCompletedAt: new Date(),
-            notes: dto.notes ?? transfer.notes,
-          },
-        });
+        const updated = await tx.stockTransfer.findUniqueOrThrow({ where: { id: transferId } });
 
         logger.info(
           { transferId: updated.id, userId },
@@ -1421,8 +1615,8 @@ export class InventoryService {
       );
     }
 
-    const updated = await this.prisma.stockTransfer.update({
-      where: { id: transferId },
+    const claim = await this.prisma.stockTransfer.updateMany({
+      where: { id: transferId, status: "PICKING", pickingCompletedAt: { not: null } },
       data: {
         status: "VERIFIED",
         verifiedById: userId,
@@ -1430,6 +1624,10 @@ export class InventoryService {
         notes: dto.notes ?? transfer.notes,
       },
     });
+    if (claim.count !== 1) {
+      throw new AppError(ErrorCode.INVALID_STATUS, 409, "This transfer was already verified or changed. Reload it and try again.");
+    }
+    const updated = await this.prisma.stockTransfer.findUniqueOrThrow({ where: { id: transferId } });
 
     logger.info({ transferId: updated.id, userId }, "Stock transfer verified");
 
@@ -1515,7 +1713,7 @@ export class InventoryService {
       );
     }
 
-    return await this.prisma.$transaction(
+    const dispatchedTransfer = await this.prisma.$transaction(
       async (tx) => {
         const transfer = await tx.stockTransfer.findUnique({
           where: { id: transferId },
@@ -1528,6 +1726,20 @@ export class InventoryService {
             ErrorCode.INVALID_STATUS,
             400,
             "Transfer must be in VERIFIED status to dispatch",
+          );
+        }
+
+        // Claim the transfer first, so a second simultaneous dispatch (or a
+        // cancel) cannot deduct or release the same stock again.
+        const claim = await tx.stockTransfer.updateMany({
+          where: { id: transferId, status: "VERIFIED" },
+          data: { status: "DISPATCHED" },
+        });
+        if (claim.count !== 1) {
+          throw new AppError(
+            ErrorCode.INVALID_STATUS,
+            409,
+            "This transfer was already dispatched or changed by someone else.",
           );
         }
 
@@ -1582,12 +1794,14 @@ export class InventoryService {
           if (
             !Number.isInteger(item.dispatched_qty) ||
             item.dispatched_qty < 0 ||
-            item.dispatched_qty > line.requested_qty
+            item.dispatched_qty > line.requested_qty ||
+            line.pickedQty === null ||
+            item.dispatched_qty > line.pickedQty
           ) {
             throw new AppError(
               ErrorCode.VALIDATION_ERROR,
               400,
-              `Dispatched quantity for product ${item.productId} must be a whole number from 0 to the approved quantity (${line.requested_qty})`,
+              `Dispatched quantity for product ${item.productId} must not exceed the picked quantity (${line.pickedQty ?? 0}) or approved quantity (${line.requested_qty})`,
             );
           }
         }
@@ -1599,20 +1813,27 @@ export class InventoryService {
           );
         }
 
-        for (const item of dto.items) {
+        for (const item of [...dto.items].sort((a, b) => a.productId.localeCompare(b.productId))) {
           const originalItem = transfer.items.find(
             (i) => i.productId === item.productId,
           );
           if (!originalItem || item.dispatched_qty === 0) continue;
 
-          const inventory = await tx.inventory.findFirst({
+          // Take the units out of the reservation with a guarded update. If the
+          // reservation is smaller than expected the dispatch stops, because
+          // sending stock that was never held would corrupt the ledger.
+          const sourceUpdate = await tx.inventory.updateMany({
             where: {
               productId: item.productId,
               warehouseId: transfer.sourceWarehouseId,
+              reserved: { gte: item.dispatched_qty },
+            },
+            data: {
+              quantity: { decrement: item.dispatched_qty },
+              reserved: { decrement: item.dispatched_qty },
             },
           });
-
-          if (!inventory || inventory.reserved < item.dispatched_qty) {
+          if (sourceUpdate.count !== 1) {
             throw new AppError(
               ErrorCode.INSUFFICIENT_INVENTORY,
               400,
@@ -1627,7 +1848,7 @@ export class InventoryService {
           // depleteStockFIFO) because dispatch here moves `reserved`→physical
           // exit, not `available`→physical exit; the ledger update below
           // handles that explicitly.
-          const { totalCost } = await InventoryService.depleteBatchesOnly(
+          const { totalCost, batchesUsed } = await InventoryService.depleteBatchesOnly(
             tx,
             item.productId,
             transfer.sourceWarehouseId,
@@ -1637,14 +1858,6 @@ export class InventoryService {
             item.dispatched_qty > 0
               ? totalCost.div(item.dispatched_qty)
               : new Prisma.Decimal(0);
-
-          await tx.inventory.update({
-            where: { id: inventory.id },
-            data: {
-              quantity: { decrement: item.dispatched_qty },
-              reserved: { decrement: item.dispatched_qty },
-            },
-          });
 
           await tx.inventory.upsert({
             where: {
@@ -1667,7 +1880,15 @@ export class InventoryService {
 
           await tx.transferItem.update({
             where: { id: originalItem.id },
-            data: { dispatched_qty: item.dispatched_qty, unitCost },
+            data: {
+              dispatched_qty: item.dispatched_qty,
+              unitCost,
+              costLots: batchesUsed.map((batch) => ({
+                quantity: batch.quantityTaken,
+                unitCost: batch.unitCost.toString(),
+                receivedAt: batch.receivedAt.toISOString(),
+              })),
+            },
           });
 
           await tx.stockMovement.create({
@@ -1696,29 +1917,32 @@ export class InventoryService {
 
         // Release whatever was reserved at approval but not sent, so it does
         // not stay locked against sales and other transfers.
-        for (const line of transfer.items) {
+        const reservationShortfalls: Array<{ productId: string; shortfall: number }> =
+          [];
+        for (const line of [...transfer.items].sort((a, b) => a.productId.localeCompare(b.productId))) {
           const sent =
             dto.items.find((i) => i.productId === line.productId)
               ?.dispatched_qty ?? 0;
           const unsent = line.requested_qty - sent;
           if (unsent <= 0) continue;
 
-          const released = await tx.inventory.updateMany({
-            where: {
-              productId: line.productId,
-              warehouseId: transfer.sourceWarehouseId,
-              reserved: { gte: unsent },
-            },
-            data: {
-              reserved: { decrement: unsent },
-              available: { increment: unsent },
-            },
-          });
-          if (released.count !== 1) {
-            logger.warn(
-              { transferId, productId: line.productId, unsent },
-              "Could not release the unsent reservation for this transfer",
+          const { shortfall } = await InventoryService.releaseReservation(
+            tx,
+            line.productId,
+            transfer.sourceWarehouseId,
+            unsent,
+          );
+          if (shortfall > 0) {
+            // Release what exists so the dispatch can finish, and keep a record
+            // of the gap instead of hiding it.
+            logger.error(
+              { transferId, productId: line.productId, shortfall },
+              "Reservation was smaller than expected while releasing unsent stock",
             );
+            reservationShortfalls.push({
+              productId: line.productId,
+              shortfall,
+            });
           }
           await synchronizeBranchInventoryForWarehouse(
             tx,
@@ -1759,22 +1983,23 @@ export class InventoryService {
             truckId: dto.truckId,
             vehicleRegistration,
             dispatchedItems: dto.items,
+            reservationShortfalls,
           },
         );
-
-        notificationService
-          .notifyRoleOrPermission({
-            title: "Stock Transfer Dispatched",
-            message: `Stock Transfer ${updatedTransfer.documentId} has been dispatched via ${dto.dispatchMode}.`,
-            type: "TRANSFER_DISPATCHED",
-            link: "/dashboard/warehouse/transfers",
-          })
-          .catch(() => {});
 
         return updatedTransfer;
       },
       { timeout: 20000 },
     );
+    notificationService
+      .notifyRoleOrPermission({
+        title: "Stock Transfer Dispatched",
+        message: `Stock Transfer ${dispatchedTransfer.documentId} has been dispatched via ${dto.dispatchMode}.`,
+        type: "TRANSFER_DISPATCHED",
+        link: "/dashboard/inventory/stock-transfer",
+      })
+      .catch(() => {});
+    return dispatchedTransfer;
   }
 
   async receiveTransfer(
@@ -1795,6 +2020,20 @@ export class InventoryService {
             ErrorCode.INVALID_STATUS,
             400,
             "Transfer must be in DISPATCHED status to receive",
+          );
+        }
+
+        // Claim the transfer first, so a second simultaneous receive cannot add
+        // the same stock to the destination again. The final status is set below.
+        const claim = await tx.stockTransfer.updateMany({
+          where: { id: transferId, status: "DISPATCHED" },
+          data: { status: "RECEIVED" },
+        });
+        if (claim.count !== 1) {
+          throw new AppError(
+            ErrorCode.INVALID_STATUS,
+            409,
+            "This transfer was already received or changed by someone else.",
           );
         }
 
@@ -1850,10 +2089,9 @@ export class InventoryService {
           );
         }
 
-        let isPartial = false;
         let hasDiscrepancy = false;
 
-        for (const item of dto.items) {
+        for (const item of [...dto.items].sort((a, b) => a.productId.localeCompare(b.productId))) {
           const originalItem = transfer.items.find(
             (i) => i.productId === item.productId,
           );
@@ -1863,7 +2101,6 @@ export class InventoryService {
             originalItem.dispatched_qty -
             (item.received_qty + item.damaged_qty);
           if (variance !== 0 || item.damaged_qty > 0) hasDiscrepancy = true;
-          if (item.received_qty < originalItem.dispatched_qty) isPartial = true;
 
           // Keep what was actually received, so later status checks are right.
           await tx.transferItem.update({
@@ -1875,28 +2112,74 @@ export class InventoryService {
           // on the destination warehouse (previously this was never released
           // — every completed transfer left `reserved` permanently inflated
           // at the destination by the dispatched quantity).
-          await tx.inventory.update({
+          const holdReleased = await tx.inventory.updateMany({
             where: {
-              productId_warehouseId: {
-                productId: item.productId,
-                warehouseId: transfer.destinationWarehouseId,
-              },
+              productId: item.productId,
+              warehouseId: transfer.destinationWarehouseId,
+              reserved: { gte: originalItem.dispatched_qty },
             },
             data: { reserved: { decrement: originalItem.dispatched_qty } },
           });
+          if (holdReleased.count !== 1) {
+            throw new AppError(
+              ErrorCode.INVALID_OPERATION,
+              409,
+              `The in-transit hold for product ${item.productId} at the destination is smaller than what was dispatched. Check the stock records before receiving.`,
+            );
+          }
 
-          if (item.received_qty > 0) {
-            // Create a real StockBatch at the destination carrying the FIFO
-            // cost captured at dispatch time (previously this was a raw
-            // Inventory upsert with no cost basis at all).
-            await InventoryService.receiveStock(tx, {
-              productId: item.productId,
-              warehouseId: transfer.destinationWarehouseId,
-              quantity: item.received_qty,
-              unitCost: originalItem.unitCost ?? 0,
-              userId,
-              reference: `Receipt for Transfer ${transfer.documentId}`,
-            });
+          // Anything dispatched but not received (damaged or missing) goes back
+          // to the source warehouse at its original cost, so the units are not
+          // lost from the stock records. They return as ordinary stock; if some
+          // are actually unsellable, write them off with a stock decrease.
+          const returnQty = originalItem.dispatched_qty - item.received_qty;
+          const savedLots = Array.isArray(originalItem.costLots)
+            ? (originalItem.costLots as Array<{ quantity: number; unitCost: string; receivedAt: string }>)
+            : [];
+          const costLots = savedLots.length
+            ? savedLots
+            : [{
+                quantity: originalItem.dispatched_qty,
+                unitCost: String(originalItem.unitCost ?? 0),
+                receivedAt: (transfer.dispatchedAt ?? new Date()).toISOString(),
+              }];
+          let receivedRemaining = item.received_qty;
+          let returnedRemaining = returnQty;
+          const missingQty = returnQty - item.damaged_qty;
+          for (const lot of costLots) {
+            const lotQuantity = Math.max(0, Math.trunc(lot.quantity));
+            const receivedFromLot = Math.min(lotQuantity, receivedRemaining);
+            const returnedFromLot = Math.min(lotQuantity - receivedFromLot, returnedRemaining);
+            const lotReceivedAt = new Date(lot.receivedAt);
+            const safeReceivedAt = Number.isNaN(lotReceivedAt.getTime())
+              ? transfer.dispatchedAt ?? new Date()
+              : lotReceivedAt;
+            if (receivedFromLot > 0) {
+              await InventoryService.receiveStock(tx, {
+                productId: item.productId,
+                warehouseId: transfer.destinationWarehouseId,
+                quantity: receivedFromLot,
+                unitCost: lot.unitCost,
+                receivedAt: safeReceivedAt,
+                userId,
+                movementType: "TRANSFER_IN",
+                reference: `Receipt for Transfer ${transfer.documentId}`,
+              });
+              receivedRemaining -= receivedFromLot;
+            }
+            if (returnedFromLot > 0) {
+              await InventoryService.receiveStock(tx, {
+                productId: item.productId,
+                warehouseId: transfer.sourceWarehouseId,
+                quantity: returnedFromLot,
+                unitCost: lot.unitCost,
+                receivedAt: safeReceivedAt,
+                userId,
+                movementType: "TRANSFER_IN",
+                reference: `Returned to source from Transfer ${transfer.documentId} (${item.damaged_qty} damaged, ${missingQty} not received)`,
+              });
+              returnedRemaining -= returnedFromLot;
+            }
           }
 
           if (item.damaged_qty > 0) {
@@ -1924,7 +2207,7 @@ export class InventoryService {
         }
 
         if (hasDiscrepancy) {
-          for (const item of dto.items) {
+          for (const item of [...dto.items].sort((a, b) => a.productId.localeCompare(b.productId))) {
             const originalItem = transfer.items.find(
               (i) => i.productId === item.productId,
             );
@@ -1959,11 +2242,7 @@ export class InventoryService {
           }
         }
 
-        const finalStatus = hasDiscrepancy
-          ? "DISCREPANCY"
-          : isPartial
-            ? "PARTIALLY_RECEIVED"
-            : "RECEIVED";
+        const finalStatus = hasDiscrepancy ? "DISCREPANCY" : "RECEIVED";
 
         const updatedTransfer = await tx.stockTransfer.update({
           where: { id: transferId },
@@ -2003,7 +2282,7 @@ export class InventoryService {
               title: "Transfer Discrepancy Flagged",
               message: `Stock Transfer ${updatedTransfer.documentId} was received with inventory discrepancies.`,
               type: "TRANSFER_DISCREPANCY",
-              link: "/dashboard/warehouse/transfers",
+              link: "/dashboard/inventory/stock-transfer",
             })
             .catch(() => {});
         }
@@ -2032,11 +2311,7 @@ export class InventoryService {
     // DISCREPANCY, which only has raise_issue/resolve_issue actions
     // available, effectively bricking an in-progress transfer with no way
     // back into the normal approve→pick→verify→dispatch→receive flow.
-    if (
-      !["DISCREPANCY", "PARTIALLY_RECEIVED", "RECEIVED"].includes(
-        transfer.status,
-      )
-    ) {
+    if (!["DISCREPANCY", "PARTIALLY_RECEIVED", "RECEIVED"].includes(transfer.status)) {
       throw new AppError(
         ErrorCode.INVALID_STATUS,
         400,
@@ -2097,7 +2372,7 @@ export class InventoryService {
             title: "Transfer Issue Raised",
             message: `A dispute (${dto.category.replace("_", " ")}) was filed against transfer ${transfer.documentId}.`,
             type: "ISSUE_RAISED",
-            link: "/dashboard/warehouse/transfers",
+            link: "/dashboard/inventory/stock-transfer",
           })
           .catch(() => {});
 
@@ -2145,28 +2420,12 @@ export class InventoryService {
         });
 
         if (remainingOpenIssues === 0) {
-          // Restore the status the transfer would actually be in based on
-          // its item quantities, rather than hardcoding RECEIVED —
-          // otherwise resolving an issue on a transfer that was only
-          // PARTIALLY_RECEIVED would silently promote it to fully RECEIVED,
-          // implying the missing quantity showed up when it didn't.
-          const transferWithItems = await tx.stockTransfer.findUnique({
-            where: { id: issue.transferId },
-            include: { items: true },
-          });
-          const isPartial = (transferWithItems?.items || []).some(
-            (i) =>
-              i.dispatched_qty !== null &&
-              (i.received_qty ?? 0) < i.dispatched_qty,
-          );
-          const restoredStatus = isPartial ? "PARTIALLY_RECEIVED" : "RECEIVED";
-
           await tx.stockTransfer.update({
             where: { id: issue.transferId },
-            data: { status: restoredStatus },
+            data: { status: "RECEIVED" },
           });
           logger.info(
-            { transferId: issue.transferId, restoredStatus },
+            { transferId: issue.transferId, restoredStatus: "RECEIVED" },
             "All transfer issues resolved; transfer status restored",
           );
         }
@@ -2190,7 +2449,7 @@ export class InventoryService {
             title: "Transfer Issue Resolved",
             message: `The issue raised on transfer ${issue.transferId} was marked as ${dto.status.toLowerCase()}.`,
             type: "ISSUE_RESOLVED",
-            link: "/dashboard/warehouse/transfers",
+            link: "/dashboard/inventory/stock-transfer",
           })
           .catch(() => {});
 
