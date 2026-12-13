@@ -26,6 +26,7 @@ import {
   type GovOverview,
   type RiskEntry,
 } from "@/lib/audit-governance.service";
+import { Spinner } from "@/components/ui/spinner";
 
 const when = (d?: string | null) => (d ? new Date(d).toLocaleDateString() : "—");
 const who = (p?: { name?: string | null; email: string } | null) => p?.name || p?.email || "Unassigned";
@@ -83,7 +84,10 @@ export default function AuditFindingsPage() {
           <p className="text-sm text-muted-foreground">Issues raised by audit, who owns them, and how they were closed.</p>
         </div>
         <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-          {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+          {loading ?   <Badge variant="outline">
+        <Spinner data-icon="inline-start" />
+       Loading...
+      </Badge> : <RefreshCw className="mr-2 h-4 w-4" />}
           Refresh
         </Button>
       </div>

@@ -104,10 +104,11 @@ export function CategoryManagementDialog({
         fetchCategories();
         onCategoryAdded?.();
       } else {
-        throw new Error("Failed to create category");
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error?.message || body.message || "Failed to create category");
       }
     } catch (error) {
-      toast.error("Failed to create category");
+      toast.error(error instanceof Error ? error.message : "Failed to create category");
     } finally {
       setIsSaving(false);
     }
@@ -132,10 +133,11 @@ export function CategoryManagementDialog({
         fetchCategories();
         onCategoryAdded?.();
       } else {
-        throw new Error("Failed to create subcategory");
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error?.message || body.message || "Failed to create subcategory");
       }
     } catch (error) {
-      toast.error("Failed to create subcategory");
+      toast.error(error instanceof Error ? error.message : "Failed to create subcategory");
     } finally {
       setIsSaving(false);
     }
@@ -154,10 +156,11 @@ export function CategoryManagementDialog({
         fetchCategories();
         onCategoryAdded?.();
       } else {
-        throw new Error("Failed to delete category");
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error?.message || body.message || "Failed to delete category");
       }
     } catch (error) {
-      toast.error("Failed to delete category");
+      toast.error(error instanceof Error ? error.message : "Failed to delete category");
     }
   };
 
@@ -174,10 +177,11 @@ export function CategoryManagementDialog({
         fetchCategories();
         onCategoryAdded?.();
       } else {
-        throw new Error("Failed to delete subcategory");
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error?.message || body.message || "Failed to delete subcategory");
       }
     } catch (error) {
-      toast.error("Failed to delete subcategory");
+      toast.error(error instanceof Error ? error.message : "Failed to delete subcategory");
     }
   };
 
@@ -267,7 +271,7 @@ export function CategoryManagementDialog({
               <Label>Create New Category</Label>
               <div className="flex gap-2">
                 <Input
-                  placeholder="Category name (e.g., Electronics)"
+                  placeholder="Category name (saved in Title Case)"
                   value={newCategoryName}
                   onChange={(e) => setNewCategoryName(e.target.value)}
                   onKeyPress={(e) => e.key === "Enter" && handleCreateCategory()}

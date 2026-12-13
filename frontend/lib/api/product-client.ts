@@ -16,6 +16,8 @@ export class ProductClient extends BaseApiClient {
     category?: string;
     status?: string;
     branchId?: string;
+    showInactive?: boolean;
+    stockedHere?: boolean;
     sortBy?: string;
     sortOrder?: "asc" | "desc";
   }): Promise<ApiResponse<PaginatedResponse<Product>>> {
@@ -47,7 +49,14 @@ export class ProductClient extends BaseApiClient {
   }
 
   /**
-   * Delete a product
+   * Bring a deactivated product back
+   */
+  public async restore(id: string): Promise<ApiResponse<Product>> {
+    return this.post<ApiResponse<Product>>(`${API_ENDPOINTS.PRODUCT_BY_ID(id)}/restore`, {});
+  }
+
+  /**
+   * Deactivate a product (the server refuses while it has stock or open documents)
    */
   public async remove(id: string): Promise<ApiResponse<void>> {
     return this.delete<ApiResponse<void>>(API_ENDPOINTS.PRODUCT_BY_ID(id));

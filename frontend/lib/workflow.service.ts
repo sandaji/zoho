@@ -46,6 +46,8 @@ export interface WfInstance {
   status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED" | string;
   outcomeApplied: boolean;
   outcomeError?: string | null;
+  /** Request details; for price overrides: productId, requestedPrice, quantity, consumedAt. */
+  payload?: Record<string, any> | null;
   createdAt: string;
   completedAt?: string | null;
   steps?: WfStep[];
@@ -120,6 +122,9 @@ export const workflowService = {
   cancel: (id: string, reason: string) =>
     call<WfInstance>(`/v1/workflow/instances/${id}/cancel`, "POST", { reason }),
   retryOutcome: (id: string) => call<WfInstance>(`/v1/workflow/instances/${id}/retry-outcome`, "POST"),
+
+  requestPriceOverride: (d: { productId: string; requestedPrice: number; quantity: number; reason: string }) =>
+    call<WfInstance>("/v1/workflow/price-override", "POST", d),
 
   definitions: () => call<WfDefinition[]>("/v1/workflow/definitions", "GET"),
   saveDefinition: (

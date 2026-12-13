@@ -18,6 +18,10 @@ interface POSCartProps {
 
   docMode?: "SALE" | "DRAFT" | "QUOTE";
   editingDocId?: string | null;
+  /** Drafts and quotes: edit line prices; below-catalogue prices need an approved override. */
+  onUpdatePrice?: (productId: string, price: number) => void;
+  priceStatusFor?: (item: CartItem) => "none" | "needed" | "pending" | "approved";
+  onRequestOverride?: (item: CartItem) => void;
 }
 
 export const POSCart: React.FC<POSCartProps> = ({
@@ -28,6 +32,9 @@ export const POSCart: React.FC<POSCartProps> = ({
   onClear,
   docMode = "SALE",
   editingDocId = null,
+  onUpdatePrice,
+  priceStatusFor,
+  onRequestOverride,
 }) => {
   return (
     <div className="space-y-4">
@@ -93,6 +100,10 @@ export const POSCart: React.FC<POSCartProps> = ({
                   onUpdateQuantity={onUpdateQuantity}
                   onUpdateDiscount={onUpdateDiscount}
                   onRemove={onRemove}
+                  editablePrice={docMode !== "SALE" && !!onUpdatePrice}
+                  onUpdatePrice={onUpdatePrice}
+                  priceStatus={priceStatusFor ? priceStatusFor(item) : "none"}
+                  onRequestOverride={onRequestOverride}
                 />
               ))}
             </TableBody>

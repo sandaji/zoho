@@ -7,12 +7,14 @@ interface StockHealthBadgeProps {
   status: "healthy" | "low_stock" | "out_of_stock";
   currentStock: number;
   size?: "sm" | "md" | "lg";
+  showQuantity?: boolean;
 }
 
 export function StockHealthBadge({
   status,
   currentStock,
   size = "md",
+  showQuantity = true,
 }: StockHealthBadgeProps) {
   const statusConfig = {
     healthy: {
@@ -60,7 +62,7 @@ export function StockHealthBadge({
     >
       <Icon className="h-3.5 w-3.5 flex-shrink-0" />
       <span>{config.label}</span>
-      {currentStock !== undefined && (
+      {showQuantity && currentStock !== undefined && (
         <span className="text-xs ml-1 opacity-80">({currentStock})</span>
       )}
     </div>

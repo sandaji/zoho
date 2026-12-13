@@ -2,6 +2,173 @@ import { prisma } from "@core/database/db";
 import { AppError, ErrorCode } from "@core/errors/errors";
 import { logger } from "@core/utils/logger";
 import { InventoryService } from "../../inventory/services/inventory.service";
+import { resolveCategory, sameName } from "../category.util";
+import { isTrustedImageUrl } from "../cloudinary.util";
+import workflow from "../../workflow/workflow.service";
+
+// Costs keep cents (2 decimals). Selling prices are whole shillings and include VAT.
+const roundCost = (n: number) => Math.round(n * 100) / 100;
+
+const PRODUCT_TYPES = ["physical", "digital", "service"];
+const PRODUCT_STATUSES = ["active", "inactive", "discontinued"];
+
+const badRequest = (message: string) =>
+  new AppError(ErrorCode.BAD_REQUEST, 400, message);
+
+/**
+ * Validates and normalises a create/update body. The route passes req.body
+ * straight through, so nothing here can be assumed to be the right type.
+ *  - SKU: trimmed and uppercased (duplicates are compared case-insensitively)
+ *  - UPC / barcode: trimmed, empty becomes null
+ *  - prices, tax, stock numbers: finite numbers in a sane range
+ *  - product_type / status: must be one of the allowed values
+ * Returns a copy; throws a 400 describing the first problem.
+ */
+function cleanProductInput(
+  input: Partial<CreateProductDTO>,
+  mode: "create" | "update",
+): Partial<CreateProductDTO> {
+  const data: any = { ...(input ?? {}) };
+  const isNum = (v: unknown): v is number =>
+    typeof v === "number" && Number.isFinite(v);
+  const has = (k: string) => data[k] !== undefined;
+
+  // Required text
+  for (const key of ["sku", "name"] as const) {
+    if (has(key)) {
+      if (typeof data[key] !== "string" || !data[key].trim()) {
+        throw badRequest(`${key === "sku" ? "SKU" : "Product name"} is required`);
+      }
+      data[key] = data[key].trim();
+    } else if (mode === "create") {
+      throw badRequest(`${key === "sku" ? "SKU" : "Product name"} is required`);
+    }
+  }
+  if (has("sku")) data.sku = data.sku.toUpperCase();
+
+  // Barcodes
+  for (const key of ["upc", "barcode"] as const) {
+    if (has(key) && data[key] !== null) {
+      if (typeof data[key] !== "string") throw badRequest(`${key} must be text`);
+      data[key] = data[key].trim() || null;
+    }
+  }
+
+  // Prices: cost may be 0 (samples), selling price must be above 0
+  if (mode === "create" || has("cost_price")) {
+    if (!isNum(data.cost_price) || data.cost_price < 0) {
+      throw badRequest("Cost price must be a number, 0 or more");
+    }
+  }
+  if (mode === "create" || has("unit_price")) {
+    if (!isNum(data.unit_price) || data.unit_price <= 0) {
+      throw badRequest("Selling price must be a number greater than 0");
+    }
+  }
+
+  if (has("tax_rate") && data.tax_rate !== null) {
+    if (!isNum(data.tax_rate) || data.tax_rate < 0 || data.tax_rate > 1) {
+      throw badRequest(
+        "tax_rate must be a fraction between 0 and 1 (for example 0.16 for 16%)",
+      );
+    }
+  }
+
+  // Image link (uploaded to Cloudinary by the browser)
+  if (has("image_url") && data.image_url !== null) {
+    if (typeof data.image_url !== "string") throw badRequest("image_url must be text");
+    data.image_url = data.image_url.trim() || null;
+    if (
+      data.image_url !== null &&
+      (data.image_url.length > 500 || !isTrustedImageUrl(data.image_url))
+    ) {
+      throw badRequest(
+        "image_url must be an https link to an image uploaded through the product form",
+      );
+    }
+  }
+
+  // Whole-number fields
+  for (const key of ["quantity", "reorder_level", "reorder_quantity", "lead_time_days"]) {
+    if (has(key) && data[key] !== null) {
+      if (!isNum(data[key]) || !Number.isInteger(data[key]) || data[key] < 0) {
+        throw badRequest(`${key} must be a whole number, 0 or more`);
+      }
+    }
+  }
+
+  // Measurements
+  for (const key of ["weight", "length", "width", "height"]) {
+    if (has(key) && data[key] !== null) {
+      if (!isNum(data[key]) || data[key] < 0) {
+        throw badRequest(`${key} must be a number, 0 or more`);
+      }
+    }
+  }
+
+  if (has("product_type") && !PRODUCT_TYPES.includes(data.product_type)) {
+    throw badRequest(`product_type must be one of: ${PRODUCT_TYPES.join(", ")}`);
+  }
+  if (has("status") && !PRODUCT_STATUSES.includes(data.status)) {
+    throw badRequest(`status must be one of: ${PRODUCT_STATUSES.join(", ")}`);
+  }
+
+  if (mode === "create") {
+    if (typeof data.vendorId !== "string" || !data.vendorId) {
+      throw badRequest("Vendor is required");
+    }
+    if (typeof data.branchId !== "string" || !data.branchId) {
+      throw badRequest("Branch is required");
+    }
+  }
+
+  return data;
+}
+
+/** SKU duplicates are compared case-insensitively. */
+async function assertSkuFree(sku: string, excludeId?: string) {
+  const clash = await prisma.product.findFirst({
+    where: {
+      sku: { equals: sku, mode: "insensitive" },
+      ...(excludeId && { id: { not: excludeId } }),
+    },
+    select: { sku: true },
+  });
+  if (clash) {
+    throw new AppError(
+      ErrorCode.ALREADY_EXISTS,
+      409,
+      `Product with SKU "${clash.sku}" already exists`,
+    );
+  }
+}
+
+/**
+ * A UPC or barcode may belong to one product only, and the two columns are
+ * checked against each other, so a barcode cannot equal another product's UPC.
+ */
+async function assertCodesFree(
+  codes: Array<string | null | undefined>,
+  excludeId?: string,
+) {
+  const wanted = Array.from(new Set(codes.filter((c): c is string => !!c)));
+  if (wanted.length === 0) return;
+  const clash = await prisma.product.findFirst({
+    where: {
+      ...(excludeId && { id: { not: excludeId } }),
+      OR: [{ upc: { in: wanted } }, { barcode: { in: wanted } }],
+    },
+    select: { sku: true, upc: true, barcode: true },
+  });
+  if (clash) {
+    const code = wanted.find((c) => c === clash.upc || c === clash.barcode) ?? wanted[0];
+    throw new AppError(
+      ErrorCode.ALREADY_EXISTS,
+      409,
+      `Barcode/UPC "${code}" is already used by product ${clash.sku}`,
+    );
+  }
+}
 
 interface CreateProductDTO {
   sku: string;
@@ -32,6 +199,8 @@ interface CreateProductDTO {
   quantity?: number; // Initial quantity for this branch
   reorder_level?: number; // Branch-specific reorder level
   reorder_quantity?: number; // Branch-specific reorder quantity
+  // Optional: warehouse (inside the chosen branch) that receives the opening stock.
+  warehouseId?: string;
 }
 
 interface GetProductsQuery {
@@ -42,6 +211,8 @@ interface GetProductsQuery {
   status?: string;
   branchId?: string; // Branch-specific inventory filtering
   vendorId?: string; // Vendor-specific filtering
+  showInactive?: boolean; // true = list deactivated products only
+  stockedHere?: boolean; // with branchId: only products that have a record at that branch
   sortBy?: string;
   sortOrder?: "asc" | "desc";
 }
@@ -70,40 +241,39 @@ export class ProductService {
   /**
    * Create a new product
    */
-  async createProduct(data: CreateProductDTO) {
+  async createProduct(input: CreateProductDTO) {
     try {
+      const data = cleanProductInput(input, "create") as CreateProductDTO;
       // --- Pre-flight checks (outside transaction to minimise tx duration) ---
 
-      // Check if SKU already exists
-      const existingSKU = await prisma.product.findUnique({
-        where: { sku: data.sku },
+      await assertSkuFree(data.sku);
+      await assertCodesFree([data.upc, data.barcode]);
+
+      const vendor = await prisma.vendor.findUnique({
+        where: { id: data.vendorId },
+        select: { id: true },
       });
-      if (existingSKU) {
-        throw new AppError(
-          ErrorCode.ALREADY_EXISTS,
-          409,
-          `Product with SKU "${data.sku}" already exists`,
-        );
+      if (!vendor) {
+        throw new AppError(ErrorCode.NOT_FOUND, 404, "Specified vendor not found");
       }
 
-      // Check if UPC already exists (if provided)
-      if (data.upc) {
-        const existingUPC = await prisma.product.findUnique({
-          where: { upc: data.upc },
-        });
-        if (existingUPC) {
-          throw new AppError(
-            ErrorCode.ALREADY_EXISTS,
-            409,
-            `Product with UPC "${data.upc}" already exists`,
-          );
-        }
-      }
+      // Category / subcategory must exist in the category tables; store the canonical names.
+      const resolvedCategory = await resolveCategory(
+        prisma,
+        data.category,
+        data.subcategory,
+        { create: false },
+      );
+      data.category = resolvedCategory.category;
+      data.subcategory = resolvedCategory.subcategory;
 
       // Verify branch and its warehouses exist
       const branch = await prisma.branch.findUnique({
         where: { id: data.branchId },
-        include: { warehouses: { where: { isActive: true } } },
+        // Oldest first, so "the branch's first warehouse" is predictable.
+        include: {
+          warehouses: { where: { isActive: true }, orderBy: { createdAt: "asc" } },
+        },
       });
       if (!branch) {
         throw new AppError(
@@ -120,9 +290,37 @@ export class ProductService {
         );
       }
 
-      const initialQuantity = data.quantity || 0;
-      const reorderLevel = data.reorder_level || 10;
-      const reorderQuantity = data.reorder_quantity || 20;
+      // Opening stock goes to the warehouse the user chose, which must belong to
+      // the chosen branch. If none was chosen, use the branch's oldest active warehouse.
+      let targetWarehouse = branch.warehouses[0]!;
+      if (data.warehouseId) {
+        const chosen = branch.warehouses.find((w) => w.id === data.warehouseId);
+        if (!chosen) {
+          throw new AppError(
+            ErrorCode.BAD_REQUEST,
+            400,
+            "The selected warehouse does not belong to the selected branch (or is inactive)",
+          );
+        }
+        targetWarehouse = chosen;
+      }
+
+      if (
+        data.tax_rate !== undefined &&
+        data.tax_rate !== null &&
+        (typeof data.tax_rate !== "number" || data.tax_rate < 0 || data.tax_rate > 1)
+      ) {
+        throw new AppError(
+          ErrorCode.BAD_REQUEST,
+          400,
+          "tax_rate must be a fraction between 0 and 1 (for example 0.16 for 16%)",
+        );
+      }
+
+      // ?? (not ||) so an explicit 0 is kept: 0 stock, 0 reorder level, 0% tax.
+      const initialQuantity = data.quantity ?? 0;
+      const reorderLevel = data.reorder_level ?? 10;
+      const reorderQuantity = data.reorder_quantity ?? 20;
 
       // Determine inventory status based on quantity
       let inventoryStatus: "in_stock" | "low_stock" | "out_of_stock" =
@@ -148,10 +346,10 @@ export class ProductService {
               category: data.category || null,
               subcategory: data.subcategory || null,
               product_type: data.product_type || "physical",
-              // Prices are stored as whole shillings (unit_price includes VAT).
-              cost_price: Math.round(data.cost_price),
+              // Cost keeps cents; selling price is whole shillings (includes VAT).
+              cost_price: roundCost(data.cost_price),
               unit_price: Math.round(data.unit_price),
-              tax_rate: data.tax_rate || 0.16,
+              tax_rate: data.tax_rate ?? 0.16, // 0 is valid (zero-rated / exempt)
               unit_of_measurement: data.unit_of_measurement || "pcs",
               weight: data.weight || null,
               weight_unit: data.weight_unit || null,
@@ -194,13 +392,13 @@ export class ProductService {
           // itself, so the row created in step 2 above gets its
           // quantity/available/status recalculated from the real ledger
           // while keeping the reorder_level/reorder_quantity just set on it.
-          const primaryWarehouse = branch.warehouses[0];
+          const primaryWarehouse = targetWarehouse;
           if (initialQuantity > 0) {
             await InventoryService.receiveStock(tx, {
               productId: product.id,
               warehouseId: primaryWarehouse!.id,
               quantity: initialQuantity,
-              unitCost: data.cost_price,
+              unitCost: roundCost(data.cost_price),
               reference: "Initial stock on product creation",
             });
           } else {
@@ -238,6 +436,14 @@ export class ProductService {
     } catch (error) {
       if (error instanceof AppError) {
         throw error;
+      }
+      // Two requests racing past the checks hit the database unique index.
+      if ((error as { code?: string })?.code === "P2002") {
+        throw new AppError(
+          ErrorCode.ALREADY_EXISTS,
+          409,
+          "A product with this SKU or UPC already exists",
+        );
       }
       logger.error(error as Error, "Error creating product");
       throw new AppError(
@@ -286,7 +492,9 @@ export class ProductService {
     // Validate branch + vendor once for the whole batch
     const branch = await prisma.branch.findUnique({
       where: { id: branchId },
-      include: { warehouses: { where: { isActive: true } } },
+      include: {
+        warehouses: { where: { isActive: true }, orderBy: { createdAt: "asc" } },
+      },
     });
     if (!branch) {
       throw new AppError(
@@ -329,10 +537,10 @@ export class ProductService {
       const rowNum = i + 2;
 
       try {
-        const sku = row.sku?.toString().trim();
+        const sku = row.sku?.toString().trim().toUpperCase();
         const name = row.name?.toString().trim();
-        // Whole shillings only; the selling price includes VAT.
-        const costPrice = Math.round(Number(row.cost_price));
+        // Cost keeps cents; the selling price is whole shillings and includes VAT.
+        const costPrice = roundCost(Number(row.cost_price));
         const unitPrice = Math.round(Number(row.unit_price));
 
         if (!sku) throw new Error("SKU is required");
@@ -356,7 +564,10 @@ export class ProductService {
           throw new Error("Valid selling price is required");
         }
 
-        const existingSKU = await prisma.product.findUnique({ where: { sku } });
+        const existingSKU = await prisma.product.findFirst({
+          where: { sku: { equals: sku, mode: "insensitive" } },
+          select: { id: true },
+        });
         if (existingSKU) {
           throw new Error(`SKU "${sku}" already exists`);
         }
@@ -375,6 +586,14 @@ export class ProductService {
             : 10;
         const reorderQuantity = Math.max(reorderLevel * 2, 20);
 
+        // Bulk import creates missing categories (Title Case) instead of failing the row.
+        const resolvedCategory = await resolveCategory(
+          prisma,
+          row.category?.toString(),
+          null,
+          { create: true },
+        );
+
         const statusValue = row.status?.toString().trim().toLowerCase();
         const status = validStatuses.includes(statusValue || "")
           ? (statusValue as "active" | "inactive" | "discontinued")
@@ -391,7 +610,7 @@ export class ProductService {
               data: {
                 sku,
                 name,
-                category: row.category?.toString().trim() || null,
+                category: resolvedCategory.category,
                 cost_price: costPrice,
                 unit_price: unitPrice,
                 tax_rate: 0.16,
@@ -477,19 +696,29 @@ export class ProductService {
     try {
       const { page, limit, search, category, status, branchId, vendorId } =
         query;
+      const showInactive = query.showInactive === true;
       const skip = (page - 1) * limit;
 
       // Build filter conditions for products table
+      // Deactivated products are hidden unless asked for (so they can be restored).
       const where: any = {
-        isActive: true,
+        isActive: !showInactive,
       };
 
       if (search) {
         where.OR = [
           { name: { contains: search, mode: "insensitive" } },
           { sku: { contains: search, mode: "insensitive" } },
+          { barcode: { contains: search, mode: "insensitive" } },
+          { upc: { contains: search, mode: "insensitive" } },
+          { category: { contains: search, mode: "insensitive" } },
+          { subcategory: { contains: search, mode: "insensitive" } },
           { description: { contains: search, mode: "insensitive" } },
         ];
+      }
+
+      if (branchId && query.stockedHere === true) {
+        where.branchInventory = { some: { branchId } };
       }
 
       if (category) {
@@ -589,8 +818,13 @@ export class ProductService {
   /**
    * Update product
    */
-  async updateProduct(id: string, data: Partial<CreateProductDTO>) {
+  async updateProduct(
+    id: string,
+    input: Partial<CreateProductDTO>,
+    changedById?: string,
+  ) {
     try {
+      const data = cleanProductInput(input, "update");
       // Check if product exists
       const existing = await prisma.product.findUnique({
         where: { id },
@@ -601,18 +835,44 @@ export class ProductService {
         throw new AppError(ErrorCode.NOT_FOUND, 404, "Product not found");
       }
 
-      // Check for duplicate SKU if updating
       if (data.sku && data.sku !== existing.sku) {
-        const duplicateSKU = await prisma.product.findUnique({
-          where: { sku: data.sku },
-        });
+        await assertSkuFree(data.sku, id);
+      }
+      if (data.upc || data.barcode) {
+        await assertCodesFree([data.upc, data.barcode], id);
+      }
 
-        if (duplicateSKU) {
-          throw new AppError(
-            ErrorCode.ALREADY_EXISTS,
-            409,
-            `Product with SKU "${data.sku}" already exists`,
+      // Category changes are checked against the category tables. A value the
+      // product already has is left alone, so older products with free-text
+      // categories can still be edited before the sync script has been run.
+      if (data.category !== undefined || data.subcategory !== undefined) {
+        const nextCategory =
+          data.category !== undefined ? data.category : existing.category;
+        const categoryChanged =
+          data.category !== undefined && !sameName(data.category, existing.category);
+        const nextSubcategory =
+          data.subcategory !== undefined
+            ? data.subcategory
+            : categoryChanged
+              ? null
+              : existing.subcategory;
+
+        const unchanged =
+          sameName(nextCategory, existing.category) &&
+          sameName(nextSubcategory, existing.subcategory);
+
+        if (unchanged) {
+          delete data.category;
+          delete data.subcategory;
+        } else {
+          const resolved = await resolveCategory(
+            prisma,
+            nextCategory,
+            nextSubcategory,
+            { create: false },
           );
+          data.category = resolved.category;
+          data.subcategory = resolved.subcategory;
         }
       }
 
@@ -631,8 +891,17 @@ export class ProductService {
         );
       }
 
-      // Update the product
-      const product = await prisma.product.update({
+      // Work out whether cost or selling price actually changes, so it can be logged.
+      const newCost =
+        data.cost_price !== undefined ? roundCost(data.cost_price) : existing.cost_price;
+      const newPrice =
+        data.unit_price !== undefined ? Math.round(data.unit_price) : existing.unit_price;
+      const priceChanged =
+        newCost !== existing.cost_price || newPrice !== existing.unit_price;
+
+      // Update the product (and log a price change in the same transaction)
+      const product = await prisma.$transaction(async (tx) => {
+        const updated = await tx.product.update({
         where: { id },
         data: {
           ...(data.sku && { sku: data.sku }),
@@ -648,7 +917,7 @@ export class ProductService {
           }),
           ...(data.product_type && { product_type: data.product_type }),
           ...(data.cost_price !== undefined && {
-            cost_price: Math.round(data.cost_price),
+            cost_price: roundCost(data.cost_price),
           }),
           ...(data.unit_price !== undefined && {
             unit_price: Math.round(data.unit_price),
@@ -677,90 +946,34 @@ export class ProductService {
           }),
           ...(data.status && { status: data.status }),
         },
+        });
+
+        if (priceChanged) {
+          await tx.productPriceChange.create({
+            data: {
+              productId: id,
+              oldCost: existing.cost_price,
+              newCost,
+              oldPrice: existing.unit_price,
+              newPrice,
+              changedById: changedById ?? null,
+            },
+          });
+        }
+        return updated;
       });
 
       logger.info(`Product updated: ${product.id} - ${product.name}`);
 
-      // CONSOLIDATION: Update localized inventory if branchId and inventory fields are provided
-      if (
-        data.branchId &&
-        (data.quantity !== undefined ||
-          data.reorder_level !== undefined ||
-          data.reorder_quantity !== undefined)
-      ) {
-        const branchInv = existing.branchInventory?.find(
-          (bi: any) => bi.branchId === data.branchId,
-        );
-        const currentReserved = branchInv?.reserved || 0;
-
-        // Update Branch-level inventory
-        await prisma.branchInventory.upsert({
-          where: {
-            productId_branchId: {
-              productId: id,
-              branchId: data.branchId,
-            },
-          },
-          create: {
-            productId: id,
-            branchId: data.branchId,
-            quantity: data.quantity || 0,
-            available: (data.quantity || 0) - currentReserved,
-            reorder_level: data.reorder_level || 10,
-            reorder_quantity: data.reorder_quantity || 20,
-          },
-          update: {
-            ...(data.quantity !== undefined && {
-              quantity: data.quantity,
-              available: data.quantity - currentReserved,
-            }),
-            ...(data.reorder_level !== undefined && {
-              reorder_level: data.reorder_level,
-            }),
-            ...(data.reorder_quantity !== undefined && {
-              reorder_quantity: data.reorder_quantity,
-            }),
-          },
-        });
-
-        // Update Warehouse-level inventory (for POS validation)
-        if (data.quantity !== undefined) {
-          const warehouse = await prisma.warehouse.findFirst({
-            where: { branchId: data.branchId, isActive: true },
-          });
-          if (warehouse) {
-            const warehouseInv = await prisma.inventory.findUnique({
-              where: {
-                productId_warehouseId: {
-                  productId: id,
-                  warehouseId: warehouse.id,
-                },
-              },
-            });
-            const whReserved = warehouseInv?.reserved || 0;
-
-            await prisma.inventory.upsert({
-              where: {
-                productId_warehouseId: {
-                  productId: id,
-                  warehouseId: warehouse.id,
-                },
-              },
-              create: {
-                productId: id,
-                warehouseId: warehouse.id,
-                quantity: data.quantity,
-                available: data.quantity - whReserved,
-              },
-              update: {
-                quantity: data.quantity,
-                available: data.quantity - whReserved,
-              },
-            });
-          }
-        }
-        logger.info(
-          `Inventory synchronized for product ${id} in branch ${data.branchId}`,
+      // Stock is deliberately NOT written here. Quantities change only through
+      // InventoryService (adjustments, receiving, transfers, sales) so the
+      // StockBatch / StockMovement ledger stays correct. If a caller still sends
+      // quantity/branchId (older clients), they are ignored. Reorder levels have
+      // their own method: updateReorderLevels().
+      if (data.quantity !== undefined) {
+        logger.warn(
+          { productId: id },
+          "updateProduct ignored a 'quantity' value; use stock adjustment instead",
         );
       }
 
@@ -769,6 +982,13 @@ export class ProductService {
       if (error instanceof AppError) {
         throw error;
       }
+      if ((error as { code?: string })?.code === "P2002") {
+        throw new AppError(
+          ErrorCode.ALREADY_EXISTS,
+          409,
+          "A product with this SKU or UPC already exists",
+        );
+      }
       logger.error(error as Error, `Error updating product ${id}`);
       throw new AppError(
         ErrorCode.INTERNAL_ERROR,
@@ -776,6 +996,77 @@ export class ProductService {
         "Failed to update product",
       );
     }
+  }
+
+  /**
+   * Change a branch's reorder level / reorder quantity for a product.
+   * Touches thresholds only, never stock quantities.
+   */
+  async updateReorderLevels(
+    productId: string,
+    input: {
+      branchId: string;
+      reorder_level?: number;
+      reorder_quantity?: number;
+    },
+  ) {
+    const { branchId, reorder_level, reorder_quantity } = input;
+
+    if (!branchId) {
+      throw new AppError(ErrorCode.BAD_REQUEST, 400, "branchId is required");
+    }
+    const isCount = (v: unknown) =>
+      typeof v === "number" && Number.isInteger(v) && v >= 0;
+    if (reorder_level === undefined && reorder_quantity === undefined) {
+      throw new AppError(
+        ErrorCode.BAD_REQUEST,
+        400,
+        "Provide reorder_level and/or reorder_quantity",
+      );
+    }
+    if (reorder_level !== undefined && !isCount(reorder_level)) {
+      throw new AppError(
+        ErrorCode.BAD_REQUEST,
+        400,
+        "reorder_level must be a whole number, 0 or more",
+      );
+    }
+    if (reorder_quantity !== undefined && !isCount(reorder_quantity)) {
+      throw new AppError(
+        ErrorCode.BAD_REQUEST,
+        400,
+        "reorder_quantity must be a whole number, 0 or more",
+      );
+    }
+
+    const existing = await prisma.branchInventory.findUnique({
+      where: { productId_branchId: { productId, branchId } },
+    });
+    if (!existing) {
+      throw new AppError(
+        ErrorCode.NOT_FOUND,
+        404,
+        "This product has no stock record at that branch",
+      );
+    }
+
+    // Status follows the new threshold, using the stock already recorded.
+    const level = reorder_level ?? existing.reorder_level;
+    const status =
+      existing.quantity === 0
+        ? "out_of_stock"
+        : existing.quantity <= level
+          ? "low_stock"
+          : "in_stock";
+
+    return prisma.branchInventory.update({
+      where: { productId_branchId: { productId, branchId } },
+      data: {
+        ...(reorder_level !== undefined && { reorder_level }),
+        ...(reorder_quantity !== undefined && { reorder_quantity }),
+        status,
+      },
+    });
   }
 
   /**
@@ -871,16 +1162,94 @@ export class ProductService {
         throw new AppError(ErrorCode.NOT_FOUND, 404, "Product not found");
       }
 
-      // Soft delete by setting status to discontinued
+      if (!existing.isActive) {
+        return; // already deactivated
+      }
+
+      // A product can only be retired when nothing still depends on it.
+      const blockers: string[] = [];
+
+      const stock = await prisma.inventory.aggregate({
+        where: { productId: id },
+        _sum: { quantity: true },
+      });
+      const onHand = stock._sum.quantity ?? 0;
+      if (onHand > 0) {
+        blockers.push(`${onHand} unit(s) still in stock`);
+      }
+
+      const [openSalesOrders, openPOs, openTransfers, openRequisitions] =
+        await Promise.all([
+          prisma.sOItem.count({
+            where: {
+              productId: id,
+              salesOrder: {
+                status: { in: ["DRAFT", "APPROVED", "DISPATCHED", "DELIVERY_FAILED"] as any },
+              },
+            },
+          }),
+          prisma.purchaseOrderItem.count({
+            where: {
+              productId: id,
+              purchaseOrder: {
+                status: {
+                  in: ["DRAFT", "SUBMITTED", "ACKNOWLEDGED", "APPROVED", "PARTIALLY_RECEIVED"] as any,
+                },
+              },
+            },
+          }),
+          prisma.transferItem.count({
+            where: {
+              productId: id,
+              transfer: {
+                status: {
+                  in: [
+                    "DRAFT",
+                    "PENDING_APPROVAL",
+                    "APPROVED",
+                    "PICKING",
+                    "VERIFIED",
+                    "DISPATCHED",
+                    "PARTIALLY_RECEIVED",
+                    "DISCREPANCY",
+                  ] as any,
+                },
+              },
+            },
+          }),
+          prisma.purchaseRequisitionItem.count({
+            where: {
+              productId: id,
+              purchaseRequisition: {
+                status: { in: ["DRAFT", "SUBMITTED", "APPROVED"] as any },
+              },
+            },
+          }),
+        ]);
+
+      if (openSalesOrders > 0) blockers.push(`${openSalesOrders} open sales order line(s)`);
+      if (openPOs > 0) blockers.push(`${openPOs} open purchase order line(s)`);
+      if (openTransfers > 0) blockers.push(`${openTransfers} open stock transfer line(s)`);
+      if (openRequisitions > 0) blockers.push(`${openRequisitions} open requisition line(s)`);
+
+      if (blockers.length > 0) {
+        throw new AppError(
+          ErrorCode.INVALID_STATUS,
+          409,
+          `Cannot deactivate "${existing.name}": ${blockers.join("; ")}. Clear these first.`,
+        );
+      }
+
+      // Soft delete: hidden from lists and POS, history kept, can be restored.
       await prisma.product.update({
         where: { id },
         data: {
-          status: "discontinued",
+          status: "inactive",
           isActive: false,
         },
       });
 
-      logger.info(`Product deleted: ${id}`);
+      logger.info(`Product deactivated: ${id}`);
     } catch (error) {
       if (error instanceof AppError) {
         throw error;
@@ -894,37 +1263,101 @@ export class ProductService {
     }
   }
   /**
-   * Create an approval request for a vendor change
+   * Recent cost / selling price changes for a product, newest first.
+   */
+  async getPriceHistory(productId: string, limit = 50) {
+    const rows = await prisma.productPriceChange.findMany({
+      where: { productId },
+      orderBy: { createdAt: "desc" },
+      take: Math.min(Math.max(limit, 1), 200),
+    });
+    const userIds = Array.from(
+      new Set(rows.map((r) => r.changedById).filter((v): v is string => !!v)),
+    );
+    const users = userIds.length
+      ? await prisma.user.findMany({
+          where: { id: { in: userIds } },
+          select: { id: true, name: true },
+        })
+      : [];
+    const nameById = new Map(users.map((u) => [u.id, u.name]));
+    return rows.map((r) => ({
+      id: r.id,
+      oldCost: r.oldCost,
+      newCost: r.newCost,
+      oldPrice: r.oldPrice,
+      newPrice: r.newPrice,
+      changedBy: r.changedById ? (nameById.get(r.changedById) ?? "Unknown user") : "System",
+      createdAt: r.createdAt,
+    }));
+  }
+
+  /**
+   * Bring a deactivated product back.
+   */
+  async restoreProduct(id: string) {
+    const existing = await prisma.product.findUnique({ where: { id } });
+    if (!existing) {
+      throw new AppError(ErrorCode.NOT_FOUND, 404, "Product not found");
+    }
+    if (existing.isActive) {
+      return existing;
+    }
+    // SKU / barcodes are still unique in the table, so no clash is possible.
+    const restored = await prisma.product.update({
+      where: { id },
+      data: { isActive: true, status: "active" },
+    });
+    logger.info(`Product restored: ${id}`);
+    return restored;
+  }
+
+  /**
+   * Ask for a vendor change. Goes through the approval workflow (VENDOR_CHANGE);
+   * the product's vendor changes only when someone else approves it.
    */
   async requestVendorChange(
     userId: string,
+    branchId: string | null,
     productId: string,
     newVendorId: string,
     notes?: string,
   ) {
+    if (typeof newVendorId !== "string" || !newVendorId) {
+      throw new AppError(ErrorCode.BAD_REQUEST, 400, "Choose the new vendor");
+    }
     const product = await prisma.product.findUnique({
       where: { id: productId },
+      select: { id: true, name: true, sku: true, vendorId: true, isActive: true },
     });
     if (!product)
       throw new AppError(ErrorCode.NOT_FOUND, 404, "Product not found");
+    if (!product.isActive)
+      throw new AppError(ErrorCode.INVALID_STATUS, 409, "Restore the product before changing its vendor");
+    if (product.vendorId === newVendorId)
+      throw new AppError(ErrorCode.BAD_REQUEST, 400, "That is already the product's vendor");
 
-    const vendor = await prisma.vendor.findUnique({
-      where: { id: newVendorId },
-    });
-    if (!vendor)
+    const [oldVendor, newVendor] = await Promise.all([
+      prisma.vendor.findUnique({ where: { id: product.vendorId }, select: { id: true, name: true } }),
+      prisma.vendor.findUnique({ where: { id: newVendorId }, select: { id: true, name: true } }),
+    ]);
+    if (!newVendor)
       throw new AppError(ErrorCode.NOT_FOUND, 404, "Vendor not found");
 
-    return prisma.approvalRequest.create({
-      data: {
-        type: "VENDOR_CHANGE",
-        status: "PENDING",
-        requestedById: userId,
-        referenceId: productId,
-        data: {
-          oldVendorId: product.vendorId,
-          newVendorId: newVendorId,
-        },
-        notes: notes || `Request to change vendor for ${product.name}`,
+    return workflow.start({
+      code: "VENDOR_CHANGE",
+      entityId: product.id,
+      title: `Vendor change: ${product.sku} ${product.name} → ${newVendor.name}`,
+      summary:
+        notes?.trim() ||
+        `Change vendor for ${product.name} from ${oldVendor?.name ?? "(none)"} to ${newVendor.name}`,
+      branchId,
+      requestedById: userId,
+      payload: {
+        productId: product.id,
+        productName: product.name,
+        oldVendorId: product.vendorId,
+        newVendorId,
       },
     });
   }

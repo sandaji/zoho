@@ -47,6 +47,8 @@ import {
   User,
   Truck as TruckType,
 } from "@/lib/admin-api";
+import { Badge } from "@/components/ui/badge";
+import { Spinner } from "@/components/ui/spinner";
 
 interface TransferItem {
   id?: string;
@@ -488,7 +490,10 @@ export default function TransfersPage() {
     return (
       <div className="p-6 bg-background min-h-screen">
         <div className="animate-pulse flex items-center justify-center py-12">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+          <Badge variant="outline">
+            <Spinner data-icon="inline-start" />
+            Loading...
+          </Badge>
         </div>
       </div>
     );
@@ -1102,7 +1107,7 @@ export default function TransfersPage() {
               Cancel
             </Button>
             <Button
-              onClick={handleRequestTransfer}
+              onClick={() => handleRequestTransfer(false)}
               disabled={submitting || transferForm.items.length === 0}
               className="flex-1 bg-emerald-600 text-white shadow-md shadow-emerald-950/10 hover:bg-emerald-700"
             >

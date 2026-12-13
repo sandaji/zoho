@@ -120,6 +120,16 @@ export const DEFAULT_DEFINITIONS: DefaultDefinition[] = [
     ],
   },
   {
+    code: "VENDOR_CHANGE",
+    name: "Product vendor change",
+    description:
+      "A product's vendor is locked after creation. Someone who manages products asks for a change; a different person holding the approver permission signs it off, and only then does the product's vendor change.",
+    entityType: "PRODUCT_VENDOR_CHANGE",
+    stages: [
+      { order: 1, name: "Vendor change approval", approverPermission: "inventory.product.manage", escalateAfterHours: 48 },
+    ],
+  },
+  {
     code: "STOCK_ADJUSTMENT",
     name: "Stock adjustment",
     description:

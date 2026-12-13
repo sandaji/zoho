@@ -137,11 +137,7 @@ export default function LoginPage() {
             </form>
           </Form>
 
-          <div className="mt-6 pt-6 border-t border-border">
-            <p className="text-center text-sm text-muted-foreground">
-              Need an account? Contact your administrator.
-            </p>
-          </div>
+         
         </div>
       </div>
     </div>

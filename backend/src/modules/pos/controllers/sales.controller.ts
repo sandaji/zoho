@@ -347,6 +347,30 @@ export class SalesController {
         }
       }
 
+      // Same price-override rule as creating a document, applied only to lines that
+      // are new, cheaper or larger than what is already saved (re-saving an
+      // already-approved discount must not ask again).
+      const rawOverrideIds = (req.body as any)?.priceOverrideApprovalIds;
+      const overrideIds: string[] = Array.isArray(rawOverrideIds)
+        ? rawOverrideIds.filter((x: unknown): x is string => typeof x === "string")
+        : [];
+      const saved = new Map<string, { price: number; qty: number }>();
+      for (const it of ((source as any).items ?? []) as any[]) {
+        saved.set(it.productId, { price: Number(it.unitPrice), qty: Number(it.quantity) });
+      }
+      const changedLines = input.items
+        .filter((i) => {
+          const prev = saved.get(i.productId);
+          return !prev || Number(i.unitPrice) < prev.price - 0.005 || Number(i.quantity) > prev.qty;
+        })
+        .map((i) => ({ productId: i.productId, unitPrice: Number(i.unitPrice), quantity: Number(i.quantity) }));
+      const overridesUsed = await workflow.checkPriceOverrides(
+        userId,
+        await PermissionService.getUserPermissions(userId),
+        changedLines,
+        overrideIds,
+      );
+
       const updated = await SalesService.updateDocumentItems(
         id,
         branchId,
@@ -367,6 +391,11 @@ export class SalesController {
         },
       );
 
+      if (overridesUsed.length) {
+        await workflow
+          .consumePriceOverrides(overridesUsed, userId, String((source as any).documentId ?? id))
+          .catch((e) => logger.error({ err: e }, "Could not mark price override as used"));
+      }
       res.status(200).json({ success: true, data: updated });
     } catch (error) {
       next(error);

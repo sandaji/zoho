@@ -217,6 +217,21 @@ model Product {
   @@map("products")
 }
 
+/// Every change to a product's cost or selling price (who, when, old and new).
+model ProductPriceChange {
+  id          String   @id @default(cuid())
+  productId   String   @map("product_id")
+  oldCost     Float    @map("old_cost")
+  newCost     Float    @map("new_cost")
+  oldPrice    Float    @map("old_price")
+  newPrice    Float    @map("new_price")
+  changedById String?  @map("changed_by_id")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([productId, createdAt])
+  @@map("product_price_changes")
+}
+
 /// Product Categories
 model Category {
   id            String        @id @default(cuid())

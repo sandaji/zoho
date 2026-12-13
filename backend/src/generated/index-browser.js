@@ -209,6 +209,17 @@ exports.Prisma.ProductScalarFieldEnum = {
   vendorId: 'vendorId'
 };
 
+exports.Prisma.ProductPriceChangeScalarFieldEnum = {
+  id: 'id',
+  productId: 'productId',
+  oldCost: 'oldCost',
+  newCost: 'newCost',
+  oldPrice: 'oldPrice',
+  newPrice: 'newPrice',
+  changedById: 'changedById',
+  createdAt: 'createdAt'
+};
+
 exports.Prisma.CategoryScalarFieldEnum = {
   id: 'id',
   name: 'name',
@@ -2322,6 +2333,7 @@ exports.Prisma.ModelName = {
   EmployeeTransfer: 'EmployeeTransfer',
   Warehouse: 'Warehouse',
   Product: 'Product',
+  ProductPriceChange: 'ProductPriceChange',
   Category: 'Category',
   Subcategory: 'Subcategory',
   BranchInventory: 'BranchInventory',

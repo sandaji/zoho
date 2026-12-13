@@ -22,6 +22,9 @@ import { POSCashier } from "@/components/pos/POSCashier";
 import { POSMpesaStk } from "@/components/pos/POSMpesaStk";
 import { authFetch } from "@/lib/api-client";
 import { hasAdminRole } from "@/lib/role-routing";
+import { useHasPermission } from "@/hooks/use-permissions";
+import { workflowService, type WfInstance } from "@/lib/workflow.service";
+import { PriceOverrideDialog } from "@/components/pos/PriceOverrideDialog";
 
 // ------------------ Types ------------------
 type PaymentMethod = "cash" | "card" | "mpesa" | "cheque" | "bank_transfer" | "credit";
@@ -36,6 +39,8 @@ export interface CartItem {
   discount_percent: number;
   available: number;
   tax_rate: number;
+  /** Catalogue price when the line was added; a lower unit_price on a draft/quote needs approval. */
+  catalog_price?: number;
   /** Server-calculated receipt values, present on completed sales. */
   subtotal?: number;
   tax_amount?: number;
@@ -72,6 +77,8 @@ export default function POSPage() {
   const router = useRouter();
   const { user, token, isAuthenticated, isLoading } = useAuth();
   const { toast } = useToast();
+  const { hasPermission } = useHasPermission();
+  const canOverridePrice = hasPermission("sales.price.override");
 
   // Cashier session management
   const {
@@ -99,6 +106,78 @@ export default function POSPage() {
   // Document mode state
   const [docMode, setDocMode] = useState<"SALE" | "DRAFT" | "QUOTE">("SALE");
   const [editingDocId, setEditingDocId] = useState<string | null>(null);
+
+  // The user's price-override requests (drafts and quotes only)
+  const [overrides, setOverrides] = useState<WfInstance[]>([]);
+  const [overrideItem, setOverrideItem] = useState<CartItem | null>(null);
+
+  const loadOverrides = async () => {
+    try {
+      const mine = await workflowService.mine();
+      setOverrides(mine.filter((w) => w.entityType === "PRICE_OVERRIDE"));
+    } catch {
+      setOverrides([]);
+    }
+  };
+
+  useEffect(() => {
+    if (docMode !== "SALE" && !canOverridePrice) void loadOverrides();
+  }, [docMode, canOverridePrice]);
+
+  /** Open (unused) overrides that cover this line, split by state. */
+  const matchingOverride = (c: CartItem, status: "APPROVED" | "PENDING") =>
+    overrides.find((w) => {
+      const p = (w.payload || {}) as Record<string, any>;
+      return (
+        w.status === status &&
+        !p.consumedAt &&
+        p.productId === c.productId &&
+        c.unit_price >= Number(p.requestedPrice) - 0.005 &&
+        c.quantity <= Number(p.quantity)
+      );
+    });
+
+  /** A line needs approval when it is below list price (or bigger/new on a saved doc is checked by the server). */
+  const priceStatusFor = (c: CartItem): "none" | "needed" | "pending" | "approved" => {
+    if (canOverridePrice || docMode === "SALE") return "none";
+    if (c.catalog_price == null || c.unit_price >= c.catalog_price - 0.005) return "none";
+    if (matchingOverride(c, "APPROVED")) return "approved";
+    if (matchingOverride(c, "PENDING")) return "pending";
+    return "needed";
+  };
+
+  const approvedOverrideIds = (): string[] =>
+    Array.from(
+      new Set(
+        cart
+          .filter((c) => priceStatusFor(c) === "approved")
+          .map((c) => matchingOverride(c, "APPROVED")?.id)
+          .filter((id): id is string => !!id)
+      )
+    );
+
+  const priceBlocker = (): string | null => {
+    const blocked = cart.filter((c) => {
+      const s = priceStatusFor(c);
+      return s === "needed" || s === "pending";
+    });
+    if (!blocked.length) return null;
+    return `${blocked.map((c) => c.name).join(", ")}: price is below list and needs an approved override.`;
+  };
+
+  const updatePrice = (productId: string, price: number) => {
+    setCart((prev) =>
+      prev.map((c) => {
+        if (c.productId !== productId) return c;
+        const lineValue = Math.floor(c.quantity * price);
+        const discount =
+          c.discount_percent > 0
+            ? Math.floor((lineValue * c.discount_percent) / 100)
+            : Math.min(c.discount, lineValue);
+        return { ...c, unit_price: price, discount };
+      })
+    );
+  };
 
   // Cashier session dialogs
   const [showOpenDialog, setShowOpenDialog] = useState(false);
@@ -208,6 +287,7 @@ export default function POSPage() {
           sku: product.sku,
           name: product.name,
           unit_price: product.unit_price,
+          catalog_price: product.unit_price,
           quantity: 1,
           discount: 0,
           discount_percent: 0,
@@ -463,7 +543,8 @@ export default function POSPage() {
         productId: item.productId,
         sku: item.product?.sku || "",
         name: item.product?.name || item.description || "Unknown",
-        unit_price: item.unitPrice,
+        unit_price: Number(item.unitPrice),
+        catalog_price: Number(item.product?.unit_price ?? item.product?.sellingPrice ?? item.unitPrice),
         quantity: item.quantity,
         discount: item.discount || 0,
         discount_percent: 0,
@@ -507,6 +588,12 @@ export default function POSPage() {
       return;
     }
 
+    const blocker = priceBlocker();
+    if (blocker) {
+      toast(blocker, "warning");
+      return;
+    }
+
     try {
       setLoading(true);
 
@@ -517,6 +604,7 @@ export default function POSPage() {
         taxRate: c.tax_rate,
         discount: c.discount,
       }));
+      const priceOverrideApprovalIds = approvedOverrideIds();
 
       const endpoint = editingDocId
         ? API_ENDPOINTS.SALES_DOCUMENT_UPDATE_ITEMS(editingDocId)
@@ -529,6 +617,7 @@ export default function POSPage() {
             discount: clampedOrderDiscount,
             customerId: selectedCustomer?.id || undefined,
             notes: notes || undefined,
+            priceOverrideApprovalIds,
           }
         : {
             type: docMode,
@@ -537,6 +626,7 @@ export default function POSPage() {
             customerId: selectedCustomer?.id || undefined,
             notes: notes || undefined,
             items,
+            priceOverrideApprovalIds,
           };
 
       const res = await authFetch(getApiUrl(endpoint), {
@@ -583,6 +673,11 @@ export default function POSPage() {
       toast("Confirm the payment and enter its reference before converting", "warning");
       return;
     }
+    const blocker = priceBlocker();
+    if (blocker) {
+      toast(blocker, "warning");
+      return;
+    }
     setLoading(true);
     try {
       const items = cart.map((c) => ({
@@ -592,6 +687,7 @@ export default function POSPage() {
         taxRate: c.tax_rate,
         discount: c.discount,
       }));
+      const priceOverrideApprovalIds = approvedOverrideIds();
       const headers = getAuthHeadersWithToken(token || "");
       const saved = await authFetch(
         getApiUrl(API_ENDPOINTS.SALES_DOCUMENT_UPDATE_ITEMS(editingDocId)),
@@ -603,6 +699,7 @@ export default function POSPage() {
             discount: clampedOrderDiscount,
             customerId: selectedCustomer?.id || null,
             notes,
+            priceOverrideApprovalIds,
           }),
         }
       );
@@ -785,6 +882,14 @@ export default function POSPage() {
                 onClear={clearCart}
                 docMode={docMode}
                 editingDocId={editingDocId}
+                onUpdatePrice={updatePrice}
+                priceStatusFor={priceStatusFor}
+                onRequestOverride={setOverrideItem}
+              />
+              <PriceOverrideDialog
+                item={overrideItem}
+                onClose={() => setOverrideItem(null)}
+                onRequested={() => void loadOverrides()}
               />
             </div>
           </div>

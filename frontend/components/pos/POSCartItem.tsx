@@ -23,6 +23,12 @@ interface POSCartItemProps {
   onUpdateQuantity: (productId: string, quantity: number) => void;
   onUpdateDiscount: (productId: string, discount: number, isPercent?: boolean) => void;
   onRemove: (productId: string) => void;
+  /** Drafts and quotes may price a line; sales always use the catalogue price. */
+  editablePrice?: boolean;
+  onUpdatePrice?: (productId: string, price: number) => void;
+  /** Where a below-catalogue price stands: none, needed (ask), pending (waiting), approved. */
+  priceStatus?: "none" | "needed" | "pending" | "approved";
+  onRequestOverride?: (item: CartItem) => void;
 }
 
 export const POSCartItem: React.FC<POSCartItemProps> = ({
@@ -30,7 +36,16 @@ export const POSCartItem: React.FC<POSCartItemProps> = ({
   onUpdateQuantity,
   onUpdateDiscount,
   onRemove,
+  editablePrice = false,
+  onUpdatePrice,
+  priceStatus = "none",
+  onRequestOverride,
 }) => {
+  // Typing is kept as text so a half-typed number ("12.") is not rewritten under the cursor.
+  const [priceText, setPriceText] = useState(String(item.unit_price));
+  React.useEffect(() => {
+    setPriceText(String(item.unit_price));
+  }, [item.unit_price]);
   // Item-specific discount state (not shared with other items)
   const [isDiscountDialogOpen, setIsDiscountDialogOpen] = useState(false);
   const [discountValue, setDiscountValue] = useState(item.discount_percent.toFixed(2));
@@ -85,7 +100,42 @@ export const POSCartItem: React.FC<POSCartItemProps> = ({
           />
         </div>
       </TableCell>
-      <TableCell className="text-right font-medium">{item.unit_price}</TableCell>
+      <TableCell className="text-right font-medium">
+        {editablePrice && onUpdatePrice ? (
+          <div className="flex flex-col items-end gap-1">
+            <Input
+              type="number"
+              min="0"
+              step="0.01"
+              value={priceText}
+              onChange={(e) => {
+                setPriceText(e.target.value);
+                const n = parseFloat(e.target.value);
+                if (Number.isFinite(n) && n >= 0) onUpdatePrice(item.productId, n);
+              }}
+              className="h-8 w-24 text-right"
+            />
+            {priceStatus !== "none" && item.catalog_price != null && (
+              <div className="text-[11px] font-normal leading-tight">
+                <span className="text-muted-foreground">List {item.catalog_price}</span>
+                {priceStatus === "approved" && <span className="ml-1 text-success">· approved</span>}
+                {priceStatus === "pending" && <span className="ml-1 text-amber-600">· awaiting approval</span>}
+                {priceStatus === "needed" && (
+                  <button
+                    type="button"
+                    className="ml-1 text-primary underline"
+                    onClick={() => onRequestOverride?.(item)}
+                  >
+                    needs approval - request
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        ) : (
+          item.unit_price
+        )}
+      </TableCell>
       <TableCell className="text-right">
         <Dialog open={isDiscountDialogOpen} onOpenChange={setIsDiscountDialogOpen}>
           <DialogTrigger asChild>

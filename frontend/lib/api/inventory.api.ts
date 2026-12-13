@@ -174,6 +174,8 @@ export async function getProducts(params?: {
   category?: string;
   status?: string;
   branchId?: string;
+  showInactive?: boolean;
+  stockedHere?: boolean;
   sortBy?: string;
   sortOrder?: "asc" | "desc";
 }): Promise<ApiResponse<PaginatedResponse<Product>>> {
@@ -250,10 +252,18 @@ export async function updateProduct(
 }
 
 /**
- * Delete product
+ * Deactivate product (soft delete). Rejects with the server's reason when the
+ * product still has stock or open documents.
  */
 export async function deleteProduct(id: string): Promise<ApiResponse<void>> {
   return productClient.remove(id);
+}
+
+/**
+ * Restore a deactivated product
+ */
+export async function restoreProduct(id: string): Promise<ApiResponse<Product>> {
+  return productClient.restore(id);
 }
 
 /**

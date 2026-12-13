@@ -43,6 +43,8 @@ export function useInventory(options: UseInventoryOptions = {}) {
   const categoryParam = searchParams.get("category") || "all";
   const statusParam = searchParams.get("status") || "all";
   const branchIdParam = searchParams.get("branchId") || "";
+  const showInactiveParam = searchParams.get("inactive") === "1";
+  const stockedHereParam = searchParams.get("stocked") === "1";
   const sortByParam = searchParams.get("sortBy") || "createdAt";
   const sortOrderParam = (searchParams.get("sortOrder") as "asc" | "desc") || "desc";
 
@@ -71,6 +73,8 @@ export function useInventory(options: UseInventoryOptions = {}) {
     category: categoryParam,
     status: statusParam,
     branchId: branchIdParam,
+    showInactive: showInactiveParam,
+    stockedHere: stockedHereParam,
     sortBy: sortByParam,
     sortOrder: sortOrderParam,
   });
@@ -95,6 +99,8 @@ export function useInventory(options: UseInventoryOptions = {}) {
       category?: string;
       status?: string;
       branchId?: string;
+      showInactive?: boolean;
+      stockedHere?: boolean;
       sortBy?: string;
       sortOrder?: "asc" | "desc";
     }) => {
@@ -112,11 +118,22 @@ export function useInventory(options: UseInventoryOptions = {}) {
           category: params?.category || filters.category,
           status: params?.status || filters.status,
           branchId: params?.branchId !== undefined ? params.branchId : filters.branchId,
+          showInactive:
+            (params?.showInactive !== undefined ? params.showInactive : filters.showInactive) ||
+            undefined,
+          stockedHere:
+            (params?.stockedHere !== undefined ? params.stockedHere : filters.stockedHere) ||
+            undefined,
           sortBy: params?.sortBy || filters.sortBy,
           sortOrder: params?.sortOrder || filters.sortOrder,
         };
 
-        const response = await getProducts(fetchParams);
+        // "all" is only the dropdown's way of saying no filter; don't send it to the server.
+        const response = await getProducts({
+          ...fetchParams,
+          category: fetchParams.category === "all" ? undefined : fetchParams.category,
+          status: fetchParams.status === "all" ? undefined : fetchParams.status,
+        });
         if (requestId !== latestRequest.current) return false;
 
         setProducts(response.data.products);
@@ -138,6 +155,12 @@ export function useInventory(options: UseInventoryOptions = {}) {
 
         if (fetchParams.branchId) newParams.set("branchId", fetchParams.branchId);
         else newParams.delete("branchId");
+
+        if (fetchParams.showInactive) newParams.set("inactive", "1");
+        else newParams.delete("inactive");
+
+        if (fetchParams.stockedHere && fetchParams.branchId) newParams.set("stocked", "1");
+        else newParams.delete("stocked");
 
         if (fetchParams.sortBy !== "createdAt") newParams.set("sortBy", fetchParams.sortBy);
         else newParams.delete("sortBy");
@@ -227,6 +250,20 @@ export function useInventory(options: UseInventoryOptions = {}) {
   }, []);
 
   /**
+   * Show deactivated products instead of active ones
+   */
+  const setShowInactive = useCallback((showInactive: boolean) => {
+    setFilters((prev) => ({ ...prev, showInactive }));
+  }, []);
+
+  /**
+   * With a branch selected, list only products that have stock records there
+   */
+  const setStockedHere = useCallback((stockedHere: boolean) => {
+    setFilters((prev) => ({ ...prev, stockedHere }));
+  }, []);
+
+  /**
    * Update status filter
    */
   const setStatus = useCallback((status: string) => {
@@ -276,6 +313,8 @@ export function useInventory(options: UseInventoryOptions = {}) {
           category: filters.category !== "all" ? filters.category : undefined,
           status: filters.status !== "all" ? filters.status : undefined,
           branchId: filters.branchId || undefined,
+          showInactive: filters.showInactive || undefined,
+          stockedHere: filters.stockedHere || undefined,
           sortBy: "sku",
           sortOrder: "asc",
         });
@@ -289,7 +328,7 @@ export function useInventory(options: UseInventoryOptions = {}) {
     } catch (err) {
       toast.error("Failed to export inventory");
     }
-  }, [filters.search, filters.category, filters.status, filters.branchId]);
+  }, [filters.search, filters.category, filters.status, filters.branchId, filters.showInactive, filters.stockedHere]);
 
   /**
    * Filtered products (handled server-side now, but keeping for compatibility)
@@ -344,7 +383,7 @@ export function useInventory(options: UseInventoryOptions = {}) {
       fetchProducts({ page: 1 });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters.category, filters.status, filters.branchId, filters.sortBy, filters.sortOrder, debouncedSearch]);
+  }, [filters.category, filters.status, filters.branchId, filters.showInactive, filters.stockedHere, filters.sortBy, filters.sortOrder, debouncedSearch]);
 
   return {
     // Data
@@ -377,6 +416,8 @@ export function useInventory(options: UseInventoryOptions = {}) {
     setCategory,
     setBranch,
     setStatus,
+    setShowInactive,
+    setStockedHere,
     setSort,
 
     // Actions

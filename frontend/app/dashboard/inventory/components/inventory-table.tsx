@@ -19,7 +19,8 @@ import {
   Search,
   Package,
   Edit,
-  MoreHorizontal,
+  Archive,
+  ArchiveRestore,
   Filter,
   SlidersHorizontal,
 } from "lucide-react";
@@ -57,6 +58,11 @@ interface InventoryTableProps {
   onPageChange?: (page: number) => void;
   onEdit?: (item: InventoryItem) => void;
   onAdjustStock?: (item: InventoryItem) => void;
+  /** Shown only when provided (caller decides by permission). */
+  onDeactivate?: (item: InventoryItem) => void;
+  onRestore?: (item: InventoryItem) => void;
+  /** True when the list is the deactivated products. */
+  showingInactive?: boolean;
   currentSort?: {
     sortBy: string;
     sortOrder: "asc" | "desc";
@@ -102,7 +108,10 @@ const columnHelper = createColumnHelper<AppTableFeatures, InventoryItem>();
 
 function buildColumns(
   onEdit?: (item: InventoryItem) => void,
-  onAdjustStock?: (item: InventoryItem) => void
+  onAdjustStock?: (item: InventoryItem) => void,
+  onDeactivate?: (item: InventoryItem) => void,
+  onRestore?: (item: InventoryItem) => void,
+  showingInactive?: boolean
 ) {
   return columnHelper.columns([
     // Column ids match the `field` names the server-side sort API expects
@@ -202,31 +211,56 @@ function buildColumns(
         const item = ctx.row.original;
         return (
           <div className="flex items-center space-x-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 w-8 p-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
-              onClick={() => onEdit?.(item)}
-              title="Edit product"
-            >
-              <Edit className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 w-8 p-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
-              onClick={() => onAdjustStock?.(item)}
-              title="Adjust stock"
-            >
-              <SlidersHorizontal className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-8 w-8 p-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
-            >
-              <MoreHorizontal className="h-4 w-4" />
-            </Button>
+            {showingInactive ? (
+              onRestore && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-8 px-2 text-emerald-700 hover:text-emerald-800 dark:text-emerald-400"
+                  onClick={() => onRestore(item)}
+                  title="Restore product"
+                >
+                  <ArchiveRestore className="mr-1 h-4 w-4" />
+                  Restore
+                </Button>
+              )
+            ) : (
+              <>
+                {onEdit && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 w-8 p-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
+                    onClick={() => onEdit(item)}
+                    title="Edit product"
+                  >
+                    <Edit className="h-4 w-4" />
+                  </Button>
+                )}
+                {onAdjustStock && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 w-8 p-0 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100"
+                    onClick={() => onAdjustStock(item)}
+                    title="Adjust stock"
+                  >
+                    <SlidersHorizontal className="h-4 w-4" />
+                  </Button>
+                )}
+                {onDeactivate && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-8 w-8 p-0 text-slate-600 dark:text-slate-400 hover:text-rose-700 dark:hover:text-rose-400"
+                    onClick={() => onDeactivate(item)}
+                    title="Deactivate product"
+                  >
+                    <Archive className="h-4 w-4" />
+                  </Button>
+                )}
+              </>
+            )}
           </div>
         );
       },
@@ -242,11 +276,17 @@ export function InventoryTable({
   onPageChange,
   onEdit,
   onAdjustStock,
+  onDeactivate,
+  onRestore,
+  showingInactive,
   currentSort,
 }: InventoryTableProps) {
   const [searchTerm, setSearchTerm] = useState("");
 
-  const columns = useMemo(() => buildColumns(onEdit, onAdjustStock), [onEdit, onAdjustStock]);
+  const columns = useMemo(
+    () => buildColumns(onEdit, onAdjustStock, onDeactivate, onRestore, showingInactive),
+    [onEdit, onAdjustStock, onDeactivate, onRestore, showingInactive]
+  );
 
   // Sorting and pagination are both server-driven (see useInventory's
   // fetchProducts / setSort), so this table is a pure view: sorting is

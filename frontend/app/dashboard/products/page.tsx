@@ -1,6 +1,9 @@
 "use client";
 
 import { useInventory } from "@/hooks/use-inventory";
+import { useHasPermission } from "@/hooks/use-permissions";
+import { deleteProduct, restoreProduct } from "@/lib/api/inventory.api";
+import { toast } from "sonner";
 import {
   Plus,
   Search,
@@ -34,6 +37,9 @@ export default function ProductsPage() {
     setSearch,
     setCategory,
     setBranch,
+    setStatus,
+    setStockedHere,
+    setShowInactive,
     setSort,
     goToPage,
     refresh,
@@ -45,6 +51,37 @@ export default function ProductsPage() {
   const [stockAdjustProduct, setStockAdjustProduct] = useState<any | null>(null);
   const [isCategoryDialogOpen, setIsCategoryDialogOpen] = useState(false);
   const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
+  const { hasPermission } = useHasPermission();
+  const canManageProducts = hasPermission("inventory.product.manage");
+  const canAdjustStock = hasPermission("inventory.stock.adjust");
+
+  // The server refuses while the product has stock or open documents, and says why.
+  const handleDeactivate = async (item: any) => {
+    if (
+      !window.confirm(
+        `Deactivate "${item.name}"? It will be hidden from lists and the POS. You can restore it later.`
+      )
+    ) {
+      return;
+    }
+    try {
+      await deleteProduct(item.id);
+      toast.success(`${item.name} deactivated`);
+      await refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not deactivate the product");
+    }
+  };
+
+  const handleRestore = async (item: any) => {
+    try {
+      await restoreProduct(item.id);
+      toast.success(`${item.name} restored`);
+      await refresh();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not restore the product");
+    }
+  };
 
   // Get the active branch inventory data
   const getBranchInventoryData = (product: any) => {
@@ -63,17 +100,25 @@ export default function ProductsPage() {
         (sum: number, bi: any) => sum + (bi.quantity || 0),
         0
       );
-      const maxReorder = Math.max(
-        ...product.branchInventory.map((bi: any) => bi.reorder_level || 10)
+      // Low if ANY branch is at/below its own reorder level (a big total elsewhere can't hide it).
+      const anyBranchLow = product.branchInventory.some(
+        (bi: any) => (bi.quantity || 0) <= (bi.reorder_level ?? 0)
       );
-      const maxReorderQty = Math.max(
-        ...product.branchInventory.map((bi: any) => bi.reorder_quantity || 20)
+      const totalReorder = product.branchInventory.reduce(
+        (sum: number, bi: any) => sum + (bi.reorder_level ?? 0),
+        0
+      );
+      // Target level = what the branches are topped up to (reorder level + reorder quantity).
+      const totalTarget = product.branchInventory.reduce(
+        (sum: number, bi: any) => sum + (bi.reorder_level ?? 0) + (bi.reorder_quantity ?? 0),
+        0
       );
       return {
         quantity: totalQty,
-        reorder_level: maxReorder,
-        reorder_quantity: maxReorderQty,
+        reorder_level: totalReorder,
+        reorder_quantity: totalTarget,
         branch: "All Branches",
+        status: totalQty === 0 ? "out_of_stock" : anyBranchLow ? "low_stock" : "in_stock",
       };
     }
 
@@ -90,16 +135,19 @@ export default function ProductsPage() {
       category: product.category || "Uncategorized",
       currentStock: branchInv.quantity,
       minStock: branchInv.reorder_level,
-      maxStock: branchInv.reorder_quantity,
+      // Branch view: reorder level + reorder quantity = target level to refill to.
+      maxStock: (branchInv as any).status
+        ? branchInv.reorder_quantity
+        : (branchInv.reorder_level ?? 0) + (branchInv.reorder_quantity ?? 0),
       unit: product.unit_of_measurement,
       costPrice: product.cost_price,
       sellingPrice: product.unit_price,
-      status:
-        branchInv.quantity <= branchInv.reorder_level
+      status: ((branchInv as any).status ??
+        (branchInv.quantity <= branchInv.reorder_level
           ? branchInv.quantity === 0
             ? "out_of_stock"
             : "low_stock"
-          : ("in_stock" as any),
+          : "in_stock")) as any,
       lastRestocked: product.updatedAt,
       branch: branchInv.branch,
       _raw: product,
@@ -117,9 +165,9 @@ export default function ProductsPage() {
             </div>
             Product Catalogue
           </h1>
-          <p className="text-slate-600 dark:text-slate-400 text-sm">
+        {/*  <p className="text-slate-600 dark:text-slate-400 text-sm">
             Manage your master product data, pricing, and inventory levels.
-          </p>
+          </p> */}
         </div>
 
         {/* Action Buttons */}
@@ -141,6 +189,8 @@ export default function ProductsPage() {
             <Download className="h-4 w-4 mr-2" />
             Export
           </Button>
+          {canManageProducts && (
+          <>
           <Button
             variant="outline"
             onClick={() => setIsImportDialogOpen(true)}
@@ -157,10 +207,14 @@ export default function ProductsPage() {
             <SlidersHorizontal className="h-4 w-4 mr-2" />
             Manage Categories
           </Button>
-          <Button className="shadow-sm" onClick={() => setIsAddDialogOpen(true)}>
-            <Plus className="h-4 w-4 mr-2" />
-            Add Product
-          </Button>
+          </>
+          )}
+          {canManageProducts && (
+            <Button className="shadow-sm" onClick={() => setIsAddDialogOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add Product
+            </Button>
+          )}
         </div>
       </div>
 
@@ -185,7 +239,7 @@ export default function ProductsPage() {
               onChange={(e) => setBranch(e.target.value)}
               className="cursor-pointer rounded-md border border-border/70 bg-background px-4 py-2 font-medium text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring hover:border-primary/50"
             >
-              <option value="">Select Branch</option>
+              <option value="">All branches</option>
               {branches.map((branch) => (
                 <option key={branch.id} value={branch.id}>
                   {branch.name}
@@ -197,7 +251,7 @@ export default function ProductsPage() {
             <div className="flex-1 relative group">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-emerald-600 transition-colors" />
               <Input
-                placeholder="Search by name, SKU, or category..."
+                placeholder="Search name, SKU, barcode, category..."
                 value={filters.search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="border-border/70 bg-background pl-10 text-foreground placeholder:text-muted-foreground focus-visible:ring-ring"
@@ -218,13 +272,39 @@ export default function ProductsPage() {
               ))}
             </select>
 
-            {/* More Filters Button */}
+            {/* Active / deactivated toggle */}
             <Button
-              variant="outline"
-              className="border-border/70 text-muted-foreground hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
+              variant={filters.showInactive ? "default" : "outline"}
+              onClick={() => setShowInactive(!filters.showInactive)}
+              className="border-border/70"
             >
-              More Filters
+              {filters.showInactive ? "Showing deactivated" : "Show deactivated"}
             </Button>
+
+            {/* Status filter */}
+            <select
+              value={filters.status}
+              onChange={(e) => setStatus(e.target.value)}
+              className="cursor-pointer rounded-md border border-border/70 bg-background px-4 py-2 text-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-ring hover:border-primary/50"
+            >
+              <option value="all">All statuses</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+              <option value="discontinued">Discontinued</option>
+            </select>
+
+            {/* Only products stocked at the selected branch */}
+            {filters.branchId && (
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground">
+                <input
+                  type="checkbox"
+                  checked={!!filters.stockedHere}
+                  onChange={(e) => setStockedHere(e.target.checked)}
+                  className="h-4 w-4"
+                />
+                Stocked here only
+              </label>
+            )}
           </div>
         </CardContent>
       </Card>
@@ -237,8 +317,11 @@ export default function ProductsPage() {
           pagination={pagination}
           onSort={setSort}
           onPageChange={goToPage}
-          onEdit={(item) => setEditingProduct((item as any)._raw)}
-          onAdjustStock={(item) => setStockAdjustProduct(item)}
+          onEdit={canManageProducts ? (item) => setEditingProduct((item as any)._raw) : undefined}
+          onAdjustStock={canAdjustStock ? (item) => setStockAdjustProduct(item) : undefined}
+          onDeactivate={canManageProducts ? handleDeactivate : undefined}
+          onRestore={canManageProducts ? handleRestore : undefined}
+          showingInactive={filters.showInactive}
           currentSort={{
             sortBy: filters.sortBy,
             sortOrder: filters.sortOrder,

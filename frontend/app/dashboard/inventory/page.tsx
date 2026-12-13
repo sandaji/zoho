@@ -33,6 +33,7 @@ import { EnhancedInventoryTable } from "./components/enhanced-inventory-table";
 import { AdjustStockModal } from "./components/adjust-stock-modal";
 import { useInventory } from "@/hooks/use-inventory";
 import { toast } from "sonner";
+import { Spinner } from "@/components/ui/spinner";
 
 interface SelectedItemForAdjustment {
   id: string;
@@ -214,8 +215,11 @@ export default function InventoryDashboard() {
       {isLoading && products.length === 0 ? (
         <div className="flex items-center justify-center py-12">
           <div className="text-center space-y-3">
-            <RefreshCw className="h-8 w-8 animate-spin mx-auto text-muted-foreground" />
-            <p className="text-muted-foreground">Loading inventory data...</p>
+            
+             <Badge variant="outline">
+        <Spinner data-icon="inline-start" />
+       Loading Inventory data...
+      </Badge>
           </div>
         </div>
       ) : (

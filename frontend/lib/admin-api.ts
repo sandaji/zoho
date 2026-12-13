@@ -1195,6 +1195,27 @@ export const runPayroll = async (
   return data;
 };
 
+/**
+ * Sends a month's draft payroll through the approval chain (HR manager, finance manager, MD)
+ * as one request. Records only become "approved" when the last stage signs off.
+ */
+export const submitPayrollForApproval = async (
+  token: string,
+  payload: { month: number; year: number },
+): Promise<{ approval: { id: string; instanceNumber: string }; count: number; total: number }> => {
+  const response = await authFetch(`${API_BASE_URL}/v1/payroll/submit-for-approval`, {
+    method: "POST",
+    headers: getAuthHeadersWithToken(token),
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => null);
+    throw new Error(errorData?.error?.message || "Failed to submit payroll for approval");
+  }
+  const { data } = await response.json();
+  return data;
+};
+
 export const updatePayrollStatus = async (
   token: string,
   id: string,

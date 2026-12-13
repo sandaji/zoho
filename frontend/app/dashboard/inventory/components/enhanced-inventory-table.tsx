@@ -1,5 +1,5 @@
 "use client";
-
+// frontend/app/dashboard/inventory/components/enhanced-inventory-tables.tsx
 import * as React from "react";
 import {
   useTable,
@@ -278,7 +278,10 @@ export function EnhancedInventoryTable({
             <div className="animate-spin inline-block">
               <TrendingUp className="h-6 w-6 text-slate-400" />
             </div>
-            <p className="text-slate-600 dark:text-slate-400">Loading inventory...</p>
+            <Badge variant="outline">
+        <Spinner data-icon="inline-start" />
+       Loading Inventory...
+      </Badge>
           </div>
         </CardContent>
       </Card>

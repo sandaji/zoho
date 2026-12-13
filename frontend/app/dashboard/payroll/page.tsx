@@ -19,6 +19,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
+import Link from "next/link";
 import { useAuth } from "@/lib/auth-context";
 import { useHasPermission } from "@/hooks/use-permissions";
 import { API_BASE_URL } from "@/lib/api-config";
@@ -26,7 +27,7 @@ import { getAuthHeadersWithToken } from "@/lib/api-utils";
 import {
   createPayrollRecord,
   listPayrollPage,
-  runPayroll,
+  submitPayrollForApproval,
   updatePayrollRecord,
   type Payroll,
 } from "@/lib/admin-api";
@@ -278,13 +279,13 @@ export default function PayrollDashboard() {
     if (!token) return;
     setSubmitting(true);
     try {
-      const result = await runPayroll(token, {
-        period_start: period.start,
-        period_end: period.end,
+      const result = await submitPayrollForApproval(token, {
         month: period.monthNumber,
         year: period.year,
       });
-      toast.success(`${result.payroll_count} payroll record(s) submitted for review`);
+      toast.success(
+        `${result.count} payroll record(s) sent for approval (${result.approval.instanceNumber}). Track it on the Approvals page.`,
+      );
       await refreshPayroll(true);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not submit this payroll period");
@@ -350,7 +351,7 @@ export default function PayrollDashboard() {
             <div className="space-y-1.5"><Label htmlFor="payroll-month">Payroll period</Label><Input id="payroll-month" type="month" value={selectedMonth} onChange={(event) => { setPage(1); setSelectedMonth(event.target.value || getCurrentMonth()); }} className="w-full sm:w-52" /></div>
             <div className="space-y-1.5"><Label htmlFor="payroll-status">Status</Label><Select value={statusFilter} onValueChange={setStatusFilter}><SelectTrigger id="payroll-status" className="w-full sm:w-48"><SelectValue placeholder="All statuses" /></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem>{Object.entries(STATUS_META).map(([value, meta]) => <SelectItem key={value} value={value}>{meta.label}</SelectItem>)}</SelectContent></Select></div>
           </div>
-          {canManagePayroll && draftCount > 0 && <Button onClick={() => void submitPeriodForReview()} disabled={submitting}><Send className="mr-2 h-4 w-4" /> Submit {draftCount} draft{draftCount === 1 ? "" : "s"}</Button>}
+          {canManagePayroll && draftCount > 0 && <Button onClick={() => void submitPeriodForReview()} disabled={submitting}><Send className="mr-2 h-4 w-4" /> Submit {draftCount} draft{draftCount === 1 ? "" : "s"} for approval</Button>}
         </div>
 
         {loadError && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{loadError}</div>}
@@ -382,8 +383,7 @@ export default function PayrollDashboard() {
                       <TableCell><div className="flex justify-end gap-1.5">
                         <Button variant="ghost" size="sm" onClick={() => setDetailsRecord(record)} aria-label={`View ${record.payroll_no}`}><Eye className="mr-1.5 h-4 w-4" /> View</Button>
                         {canManagePayroll && record.status === PayrollStatus.draft && <Button size="sm" variant="outline" onClick={() => { setEditingRecord(record); setEmployeeId(record.userId); setCreateOpen(true); }} aria-label={`Edit ${record.payroll_no}`}><Pencil className="mr-1.5 h-3.5 w-3.5" /> Edit</Button>}
-                        {canManagePayroll && record.status === PayrollStatus.draft && <Button size="sm" variant="outline" disabled={busyPayrollId === record.id} onClick={() => void changeStatus(record, PayrollStatus.submitted)}><Send className="mr-1.5 h-3.5 w-3.5" /> Submit</Button>}
-                        {canManagePayroll && record.status === PayrollStatus.submitted && <Button size="sm" disabled={busyPayrollId === record.id} onClick={() => void changeStatus(record, PayrollStatus.approved)}><BadgeCheck className="mr-1.5 h-3.5 w-3.5" /> Approve</Button>}
+                        {record.status === PayrollStatus.submitted && <Button size="sm" variant="outline" asChild><Link href="/dashboard/approvals"><Clock3 className="mr-1.5 h-3.5 w-3.5" /> In approval</Link></Button>}
                         {canManagePayroll && record.status === PayrollStatus.approved && <Button size="sm" disabled={busyPayrollId === record.id} onClick={() => { setPayingRecord(record); setPaymentMethod("bank_transfer"); }}><Wallet className="mr-1.5 h-3.5 w-3.5" /> Mark paid</Button>}
                         {busyPayrollId === record.id && <Loader2 className="h-4 w-4 animate-spin self-center text-primary" />}
                       </div></TableCell>

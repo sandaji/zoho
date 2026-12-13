@@ -29,6 +29,7 @@ import {
   type WfDefinition,
   type WfStageDef,
 } from "@/lib/workflow.service";
+import { Spinner } from "@/components/ui/spinner";
 
 const money = (n?: number | null) =>
   n == null ? "—" : `KSh ${n.toLocaleString("en-KE", { maximumFractionDigits: 2 })}`;
@@ -81,7 +82,10 @@ export default function ApprovalsPage() {
           <p className="text-sm text-muted-foreground">Requests waiting on you, requests you raised, and who can act for you.</p>
         </div>
         <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-          {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
+          {loading ?   <Badge variant="outline">
+                  <Spinner data-icon="inline-start" />
+                 Loading...
+                </Badge> : <RefreshCw className="mr-2 h-4 w-4" />}
           Refresh
         </Button>
       </div>

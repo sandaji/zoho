@@ -151,6 +151,19 @@ registerWorkflowHandler("STOCK_COUNT", {
 // so there is nothing to apply.
 registerWorkflowHandler("PRICE_OVERRIDE", { onApproved: async () => {} });
 
+// Vendor change: approval applies the new vendor. Rejection / withdrawal leaves the product as it is.
+registerWorkflowHandler("PRODUCT_VENDOR_CHANGE", {
+  onApproved: async (inst) => {
+    const newVendorId = (inst.payload as any)?.newVendorId;
+    if (typeof newVendorId !== "string" || !newVendorId) throw new Error("The new vendor is missing from the request");
+    const vendor = await prisma.vendor.findUnique({ where: { id: newVendorId }, select: { id: true } });
+    if (!vendor) throw new Error("The requested vendor no longer exists");
+    const product = await prisma.product.findUnique({ where: { id: inst.entityId }, select: { id: true } });
+    if (!product) throw new Error("The product no longer exists");
+    await prisma.product.update({ where: { id: inst.entityId }, data: { vendorId: newVendorId } });
+  },
+});
+
 registerWorkflowHandler("CREDIT_NOTE", {
   onApproved: async (inst, actorId) => {
     await SalesService.approveCreditNote(inst.entityId, actorId);

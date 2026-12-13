@@ -29,6 +29,227 @@ import { VendorSelect } from "@/components/ui/vendor-select";
 import { BranchSelect } from "@/components/ui/branch-select";
 
 import { createProduct, updateProduct, ProductPayload } from "@/lib/admin-api";
+import { authFetch } from "@/lib/api-client";
+import { frontendEnv } from "@/lib/env";
+
+/** Small square version of a Cloudinary image for previews (other links are left as they are). */
+const thumbUrl = (url: string) =>
+  url.includes("res.cloudinary.com") && url.includes("/image/upload/")
+    ? url.replace("/image/upload/", "/image/upload/c_fill,w_256,h_256,q_auto,f_auto/")
+    : url;
+
+/**
+ * Edit-mode only: change reorder level / reorder quantity per branch.
+ * Saves thresholds only (PATCH /v1/products/:id/reorder-levels); never touches stock.
+ */
+function ReorderLevelsEditor({
+  productId,
+  branchInventory,
+  token,
+  onSaved,
+}: {
+  productId: string;
+  branchInventory: Array<{
+    branchId: string;
+    quantity?: number;
+    reorder_level?: number;
+    reorder_quantity?: number;
+    branch?: { name?: string };
+  }>;
+  token: string | null;
+  onSaved?: () => void;
+}) {
+  const [values, setValues] = useState<Record<string, { level: string; qty: string }>>({});
+  const [savingId, setSavingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const next: Record<string, { level: string; qty: string }> = {};
+    for (const bi of branchInventory) {
+      next[bi.branchId] = {
+        level: String(bi.reorder_level ?? 10),
+        qty: String(bi.reorder_quantity ?? 20),
+      };
+    }
+    setValues(next);
+  }, [branchInventory]);
+
+  const save = async (branchId: string) => {
+    const v = values[branchId];
+    if (!v || !token) return;
+    const level = Number(v.level);
+    const qty = Number(v.qty);
+    if (!Number.isInteger(level) || level < 0 || !Number.isInteger(qty) || qty < 0) {
+      toast.error("Reorder level and quantity must be whole numbers, 0 or more");
+      return;
+    }
+    setSavingId(branchId);
+    try {
+      const response = await authFetch(
+        `${frontendEnv.NEXT_PUBLIC_API_URL}/v1/products/${productId}/reorder-levels`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ branchId, reorder_level: level, reorder_quantity: qty }),
+        }
+      );
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.error?.message || error.message || "Failed to save reorder levels");
+      }
+      toast.success("Reorder levels saved");
+      onSaved?.();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Failed to save reorder levels");
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  if (branchInventory.length === 0) {
+    return (
+      <p className="col-span-2 text-sm text-muted-foreground">
+        This product has no branch stock records yet.
+      </p>
+    );
+  }
+
+  return (
+    <div className="col-span-2 space-y-3">
+      <Label className="font-semibold">Reorder levels by branch</Label>
+      {branchInventory.map((bi) => (
+        <div
+          key={bi.branchId}
+          className="grid grid-cols-[1fr_7rem_7rem_auto] items-end gap-3 rounded-md border p-3"
+        >
+          <div>
+            <p className="text-sm font-medium">{bi.branch?.name ?? "Branch"}</p>
+            <p className="text-xs text-muted-foreground">
+              In stock: {(bi.quantity ?? 0).toLocaleString()}
+            </p>
+          </div>
+          <div className="space-y-1">
+            <Label className="text-xs">Reorder level</Label>
+            <Input
+              type="number"
+              min="0"
+              value={values[bi.branchId]?.level ?? ""}
+              onChange={(e) =>
+                setValues((prev) => ({
+                  ...prev,
+                  [bi.branchId]: { ...prev[bi.branchId]!, level: e.target.value },
+                }))
+              }
+            />
+          </div>
+          <div className="space-y-1">
+            <Label className="text-xs">Reorder qty</Label>
+            <Input
+              type="number"
+              min="0"
+              value={values[bi.branchId]?.qty ?? ""}
+              onChange={(e) =>
+                setValues((prev) => ({
+                  ...prev,
+                  [bi.branchId]: { ...prev[bi.branchId]!, qty: e.target.value },
+                }))
+              }
+            />
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={savingId === bi.branchId}
+            onClick={() => save(bi.branchId)}
+          >
+            {savingId === bi.branchId ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save"}
+          </Button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Edit-mode only: read-only log of cost / selling price changes. */
+function PriceHistory({ productId, token }: { productId: string; token: string | null }) {
+  const [rows, setRows] = useState<
+    Array<{
+      id: string;
+      oldCost: number;
+      newCost: number;
+      oldPrice: number;
+      newPrice: number;
+      changedBy: string;
+      createdAt: string;
+    }>
+  >([]);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    setLoading(true);
+    authFetch(`${frontendEnv.NEXT_PUBLIC_API_URL}/v1/products/${productId}/price-history`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => {
+        if (!cancelled) setRows(body?.data ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setRows([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [productId, token]);
+
+  const money = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 2 });
+
+  return (
+    <div className="space-y-2">
+      <Label className="font-semibold">Price history</Label>
+      {loading ? (
+        <p className="text-sm text-muted-foreground">Loading...</p>
+      ) : rows.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No price changes recorded yet.</p>
+      ) : (
+        <div className="max-h-48 overflow-y-auto rounded-md border">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+              <tr>
+                <th className="px-3 py-2">When</th>
+                <th className="px-3 py-2">Cost</th>
+                <th className="px-3 py-2">Selling price</th>
+                <th className="px-3 py-2">By</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id} className="border-t">
+                  <td className="px-3 py-2">{new Date(r.createdAt).toLocaleString()}</td>
+                  <td className="px-3 py-2">
+                    {r.oldCost === r.newCost ? "-" : `${money(r.oldCost)} → ${money(r.newCost)}`}
+                  </td>
+                  <td className="px-3 py-2">
+                    {r.oldPrice === r.newPrice ? "-" : `${money(r.oldPrice)} → ${money(r.newPrice)}`}
+                  </td>
+                  <td className="px-3 py-2">{r.changedBy}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
 
 interface AddProductDialogProps {
   open: boolean;
@@ -120,9 +341,39 @@ export function AddProductDialog({ open, onOpenChange, onProductAdded, editProdu
   const [formData, setFormData] = useState<ProductFormData>(initialFormData);
   const [isLoading, setIsLoading] = useState(false);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [vendorNote, setVendorNote] = useState("");
+  const [requestingVendor, setRequestingVendor] = useState(false);
   const { token } = useAuth();
 
   const isEditMode = !!editProduct;
+
+  // Categories come from the category tables (Manage Categories), not free text.
+  const [categoryOptions, setCategoryOptions] = useState<
+    Array<{ id: string; name: string; subcategories?: Array<{ id: string; name: string }> }>
+  >([]);
+  useEffect(() => {
+    if (!open || !token) return;
+    let cancelled = false;
+    authFetch(`${frontendEnv.NEXT_PUBLIC_API_URL}/v1/products/categories`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => {
+        if (!cancelled && body) setCategoryOptions(body.data?.categories ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setCategoryOptions([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, token]);
+
+  const NO_VALUE = "__none__";
+  const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+  const selectedCategory = categoryOptions.find((c) => sameText(c.name, formData.category));
+  const subcategoryOptions = selectedCategory?.subcategories ?? [];
 
   // Pre-populate form when editing
   useEffect(() => {
@@ -167,19 +418,95 @@ export function AddProductDialog({ open, onOpenChange, onProductAdded, editProdu
     setFormData((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  // The browser uploads straight to Cloudinary using a signature from our server;
+  // only the resulting https link is saved on the product.
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+    e.target.value = ""; // lets the same file be picked again after an error
+    if (!file || !token) return;
+
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      toast.error("Use a JPG, PNG or WebP image");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("The image is larger than 5 MB");
+      return;
+    }
+
+    setUploadingImage(true);
+    try {
+      const signatureResponse = await authFetch(
+        `${frontendEnv.NEXT_PUBLIC_API_URL}/v1/products/image-signature`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: "{}",
+        }
+      );
+      const signatureBody = await signatureResponse.json().catch(() => ({}));
+      if (!signatureResponse.ok) {
+        throw new Error(
+          signatureBody.error?.message || signatureBody.message || "Image uploads are not available"
+        );
+      }
+      const sig = signatureBody.data;
+
+      const form = new FormData();
+      form.append("file", file);
+      form.append("api_key", sig.apiKey);
+      form.append("timestamp", String(sig.timestamp));
+      form.append("signature", sig.signature);
+      form.append("folder", sig.folder);
+      form.append("allowed_formats", sig.allowedFormats);
+
+      const uploadResponse = await fetch(
+        `https://api.cloudinary.com/v1_1/${sig.cloudName}/image/upload`,
+        { method: "POST", body: form }
+      );
+      const uploaded = await uploadResponse.json().catch(() => ({}));
+      if (!uploadResponse.ok || !uploaded.secure_url) {
+        throw new Error(uploaded.error?.message || "Image upload failed");
+      }
+      setImagePreview(uploaded.secure_url);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Image upload failed");
+    } finally {
+      setUploadingImage(false);
     }
   };
 
   const removeImage = () => {
     setImagePreview(null);
+  };
+
+  // A product's vendor is locked; changing it is a request that someone else approves.
+  const vendorChangePending = isEditMode && !!formData.vendorId && formData.vendorId !== editProduct?.vendorId;
+
+  const requestVendorChange = async () => {
+    if (!token || !editProduct?.id || !vendorChangePending) return;
+    setRequestingVendor(true);
+    try {
+      const response = await authFetch(
+        `${frontendEnv.NEXT_PUBLIC_API_URL}/v1/products/${editProduct.id}/vendor-change`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ vendorId: formData.vendorId, notes: vendorNote.trim() || undefined }),
+        }
+      );
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(body.error?.message || body.message || "Could not send the vendor change for approval");
+      }
+      toast.success("Vendor change sent for approval. The vendor changes once it is approved.");
+      setFormData((prev) => ({ ...prev, vendorId: editProduct.vendorId ?? "" }));
+      setVendorNote("");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not send the vendor change for approval");
+    } finally {
+      setRequestingVendor(false);
+    }
   };
 
   const validateForm = (): boolean => {
@@ -199,11 +526,16 @@ export function AddProductDialog({ open, onOpenChange, onProductAdded, editProdu
       toast.error("Valid selling price is required");
       return false;
     }
-    if (!formData.vendorId) {
+    if (!Number.isInteger(parseFloat(formData.unit_price))) {
+      toast.error("Selling price is in whole shillings (no cents)");
+      return false;
+    }
+    if (!formData.vendorId && !isEditMode) {
       toast.error("Vendor is mandatory for product creation");
       return false;
     }
-    if (!formData.branchId) {
+    // Branch only matters when creating (it decides where opening stock goes).
+    if (!isEditMode && !formData.branchId) {
       toast.error("Branch assignment is mandatory");
       return false;
     }
@@ -228,10 +560,12 @@ export function AddProductDialog({ open, onOpenChange, onProductAdded, editProdu
         subcategory: formData.subcategory || null,
         cost_price: parseFloat(formData.cost_price),
         unit_price: parseFloat(formData.unit_price),
-        tax_rate: parseFloat(formData.tax_rate) / 100,
+        // Empty means "use the default"; an explicit 0 is kept (0% tax, 0 reorder level).
+        tax_rate: formData.tax_rate.trim() === "" ? 0.16 : parseFloat(formData.tax_rate) / 100,
         quantity: parseInt(formData.quantity) || 0,
-        reorder_level: parseInt(formData.reorder_level) || 10,
-        reorder_quantity: parseInt(formData.reorder_quantity) || 20,
+        reorder_level: formData.reorder_level.trim() === "" ? 10 : parseInt(formData.reorder_level),
+        reorder_quantity:
+          formData.reorder_quantity.trim() === "" ? 20 : parseInt(formData.reorder_quantity),
         weight: formData.weight ? parseFloat(formData.weight) : null,
         weight_unit: formData.weight_unit || null,
         length: formData.length ? parseFloat(formData.length) : null,
@@ -260,17 +594,24 @@ export function AddProductDialog({ open, onOpenChange, onProductAdded, editProdu
           ...(imageChanged && imagePreview === null && { image_url: null }),
         };
 
-        // Remove fields only if they changed (to avoid vendor lock error)
-        if (updatePayload.vendorId === editProduct.vendorId) {
-          // Keep it
-        } else {
-          delete updatePayload.vendorId;
-        }
+        // The vendor is never saved from here: the server blocks direct changes.
+        // A different vendor goes through "Request vendor change" on the Supplier tab.
+        delete updatePayload.vendorId;
 
         // BranchId is not on the Product model but is used for inventory sync
         // So we should keep it if provided in the form.
         
         delete updatePayload.sku; // SKU is always immutable after creation
+
+        // Editing a product changes master data only. Stock and reorder levels are
+        // never sent from here: the edit form does not load them, so sending them
+        // would overwrite real stock with the form's defaults. Stock changes go
+        // through Adjust Stock, receiving, and transfers.
+        delete updatePayload.quantity;
+        delete updatePayload.reorder_level;
+        delete updatePayload.reorder_quantity;
+        delete updatePayload.branchId;
+        delete updatePayload.warehouseId;
 
         await updateProduct(token, editProduct.id, updatePayload);
         toast.success("Product updated successfully!");
@@ -394,7 +735,7 @@ export function AddProductDialog({ open, onOpenChange, onProductAdded, editProdu
                     {imagePreview ? (
                       <div className="relative">
                         <img
-                          src={imagePreview}
+                          src={thumbUrl(imagePreview)}
                           alt="Preview"
                           className="w-32 h-32 object-cover rounded-lg border"
                         />
@@ -408,12 +749,19 @@ export function AddProductDialog({ open, onOpenChange, onProductAdded, editProdu
                       </div>
                     ) : (
                       <label className="flex flex-col items-center justify-center w-32 h-32 border-2 border-dashed rounded-lg cursor-pointer hover:border-blue-500 transition-colors">
-                        <Upload className="h-8 w-8 text-gray-400" />
-                        <span className="text-xs text-gray-500 mt-2">Upload</span>
+                        {uploadingImage ? (
+                          <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
+                        ) : (
+                          <Upload className="h-8 w-8 text-gray-400" />
+                        )}
+                        <span className="text-xs text-gray-500 mt-2">
+                          {uploadingImage ? "Uploading..." : "Upload"}
+                        </span>
                         <input
                           type="file"
                           className="hidden"
-                          accept="image/*"
+                          accept="image/jpeg,image/png,image/webp"
+                          disabled={uploadingImage}
                           onChange={handleImageUpload}
                         />
                       </label>
@@ -428,22 +776,67 @@ export function AddProductDialog({ open, onOpenChange, onProductAdded, editProdu
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="category">Category</Label>
-                  <Input
-                    id="category"
-                    placeholder="e.g., Electronics"
-                    value={formData.category}
-                    onChange={(e) => handleInputChange("category", e.target.value)}
-                  />
+                  <Select
+                    value={formData.category || NO_VALUE}
+                    onValueChange={(value) =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        category: value === NO_VALUE ? "" : value,
+                        // A subcategory belongs to one category, so changing it clears the subcategory.
+                        subcategory: "",
+                      }))
+                    }
+                  >
+                    <SelectTrigger id="category">
+                      <SelectValue placeholder="Select a category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NO_VALUE}>No category</SelectItem>
+                      {categoryOptions.map((c) => (
+                        <SelectItem key={c.id} value={c.name}>
+                          {c.name}
+                        </SelectItem>
+                      ))}
+                      {/* An older product may carry a category that is not in the list yet. */}
+                      {formData.category && !selectedCategory && (
+                        <SelectItem value={formData.category}>
+                          {formData.category} (not in list)
+                        </SelectItem>
+                      )}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    Add new categories from Manage Categories.
+                  </p>
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="subcategory">Subcategory</Label>
-                  <Input
-                    id="subcategory"
-                    placeholder="e.g., Laptops"
-                    value={formData.subcategory}
-                    onChange={(e) => handleInputChange("subcategory", e.target.value)}
-                  />
+                  <Select
+                    value={formData.subcategory || NO_VALUE}
+                    onValueChange={(value) =>
+                      handleInputChange("subcategory", value === NO_VALUE ? "" : value)
+                    }
+                    disabled={!formData.category}
+                  >
+                    <SelectTrigger id="subcategory">
+                      <SelectValue placeholder="Select a subcategory" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NO_VALUE}>No subcategory</SelectItem>
+                      {subcategoryOptions.map((s) => (
+                        <SelectItem key={s.id} value={s.name}>
+                          {s.name}
+                        </SelectItem>
+                      ))}
+                      {formData.subcategory &&
+                        !subcategoryOptions.some((s) => sameText(s.name, formData.subcategory)) && (
+                          <SelectItem value={formData.subcategory}>
+                            {formData.subcategory} (not in list)
+                          </SelectItem>
+                        )}
+                    </SelectContent>
+                  </Select>
                 </div>
 
                 <div className="space-y-2">
@@ -501,12 +894,12 @@ export function AddProductDialog({ open, onOpenChange, onProductAdded, editProdu
 
                 <div className="space-y-2">
                   <Label htmlFor="unit_price">
-                    Selling Price <span className="text-red-500">*</span>
+                    Selling Price (incl. VAT) <span className="text-red-500">*</span>
                   </Label>
                   <Input
                     id="unit_price"
                     type="number"
-                    step="0.01"
+                    step="1"
                     placeholder="0.00"
                     value={formData.unit_price}
                     onChange={(e) => handleInputChange("unit_price", e.target.value)}
@@ -525,7 +918,7 @@ export function AddProductDialog({ open, onOpenChange, onProductAdded, editProdu
                     onChange={(e) => handleInputChange("tax_rate", e.target.value)}
                   />
                 </div>
-                <div className="space-y-2">
+                <div className={isEditMode ? "hidden" : "space-y-2"}>
                   <Label htmlFor="branchId">
                     Branch Assignment <span className="text-red-500">*</span>
                   </Label>
@@ -535,23 +928,40 @@ export function AddProductDialog({ open, onOpenChange, onProductAdded, editProdu
                   />
                 </div>
               </div>
+              {isEditMode && editProduct?.id && (
+                <PriceHistory productId={editProduct.id} token={token} />
+              )}
             </TabsContent>
 
             {/* Inventory Management */}
             <TabsContent value="inventory" className="space-y-4 mt-4">
               <div className="grid grid-cols-2 gap-4">
-                <div className="col-span-2 space-y-2">
+                {isEditMode && (
+                  <p className="col-span-2 rounded-md border bg-muted/40 p-3 text-sm text-muted-foreground">
+                    Stock quantities are not edited here. Use Adjust Stock, goods receiving, or stock
+                    transfers so every change is recorded. Reorder levels are saved separately below.
+                  </p>
+                )}
+                {isEditMode && editProduct?.id && (
+                  <ReorderLevelsEditor
+                    productId={editProduct.id}
+                    branchInventory={editProduct.branchInventory ?? []}
+                    token={token}
+                    onSaved={onProductAdded}
+                  />
+                )}
+                <div className={isEditMode ? "hidden" : "col-span-2 space-y-2"}>
                   <Label htmlFor="warehouse">Initial Warehouse Location</Label>
                   <WarehouseSelect
                     value={formData.warehouseId}
                     onValueChange={(value) => handleInputChange("warehouseId", value)}
                   />
                   <p className="text-xs text-gray-500">
-                    Leave empty to allocate to the main warehouse automatically
+                    Must belong to the selected branch. Leave empty to use the branch's first warehouse.
                   </p>
                 </div>
 
-                <div className="space-y-2">
+                <div className={isEditMode ? "hidden" : "space-y-2"}>
                   <Label htmlFor="quantity">Current Quantity</Label>
                   <Input
                     id="quantity"
@@ -572,7 +982,7 @@ export function AddProductDialog({ open, onOpenChange, onProductAdded, editProdu
                   />
                 </div>
 
-                <div className="space-y-2">
+                <div className={isEditMode ? "hidden" : "space-y-2"}>
                   <Label htmlFor="reorder_level">Reorder Level</Label>
                   <Input
                     id="reorder_level"
@@ -583,7 +993,7 @@ export function AddProductDialog({ open, onOpenChange, onProductAdded, editProdu
                   />
                 </div>
 
-                <div className="space-y-2">
+                <div className={isEditMode ? "hidden" : "space-y-2"}>
                   <Label htmlFor="reorder_quantity">Reorder Quantity</Label>
                   <Input
                     id="reorder_quantity"
@@ -691,13 +1101,46 @@ export function AddProductDialog({ open, onOpenChange, onProductAdded, editProdu
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="vendorId">
-                    Mandatory Vendor <span className="text-red-500">*</span>
+                    {isEditMode ? "Vendor" : "Mandatory Vendor"} {!isEditMode && <span className="text-red-500">*</span>}
                   </Label>
                   <VendorSelect
                     value={formData.vendorId}
                     onValueChange={(value) => handleInputChange("vendorId", value)}
                   />
+                  {isEditMode && !vendorChangePending && (
+                    <p className="text-xs text-muted-foreground">
+                      The vendor is locked. Pick a different one to request a change.
+                    </p>
+                  )}
                 </div>
+
+                {vendorChangePending && (
+                  <div className="col-span-2 space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 dark:bg-amber-950/20">
+                    <p className="text-sm">
+                      Changing the vendor needs approval. It does not change until someone else approves it
+                      on the Approvals page.
+                    </p>
+                    <Input
+                      placeholder="Why is the vendor changing? (optional)"
+                      value={vendorNote}
+                      onChange={(e) => setVendorNote(e.target.value)}
+                    />
+                    <div className="flex gap-2">
+                      <Button type="button" size="sm" onClick={requestVendorChange} disabled={requestingVendor}>
+                        {requestingVendor && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        Request vendor change
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setFormData((prev) => ({ ...prev, vendorId: editProduct?.vendorId ?? "" }))}
+                      >
+                        Keep current vendor
+                      </Button>
+                    </div>
+                  </div>
+                )}
 
                 <div className="space-y-2">
                   <Label htmlFor="supplier_part_number">Supplier Part Number</Label>
@@ -732,7 +1175,7 @@ export function AddProductDialog({ open, onOpenChange, onProductAdded, editProdu
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isLoading}>
+            <Button type="submit" disabled={isLoading || uploadingImage}>
               {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {isEditMode ? "Update Product" : "Create Product"}
             </Button>
