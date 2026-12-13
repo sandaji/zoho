@@ -19,35 +19,46 @@ import { useToast } from "@/lib/toast-context";
 import type { CartItem } from "@/app/dashboard/pos/page";
 
 interface Props {
+  /** A cart line priced below list or carrying a discount. */
   item: CartItem | null;
+  /** A discount on the whole order (KSh). Use instead of `item`. */
+  orderAmount?: number | null;
   onClose: () => void;
   /** Called after the request is filed so the page can refresh its list. */
   onRequested: () => void;
 }
 
-export function PriceOverrideDialog({ item, onClose, onRequested }: Props) {
+/** What the customer pays per unit after the line discount. */
+export function netUnitPrice(item: CartItem): number {
+  const value = Math.floor(item.quantity * item.unit_price) - Math.max(0, Math.floor(item.discount || 0));
+  return item.quantity > 0 ? value / item.quantity : 0;
+}
+
+export function PriceOverrideDialog({ item, orderAmount = null, onClose, onRequested }: Props) {
   const { toast } = useToast();
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const open = !!item || orderAmount != null;
 
   useEffect(() => {
-    if (item) setReason("");
-  }, [item]);
+    if (open) setReason("");
+  }, [open]);
 
   const submit = async () => {
-    if (!item) return;
     if (reason.trim().length < 3) {
-      toast("Give a reason for the lower price", "warning");
+      toast("Give a reason for the discount", "warning");
       return;
     }
     setSubmitting(true);
     try {
-      const wf = await workflowService.requestPriceOverride({
-        productId: item.productId,
-        requestedPrice: item.unit_price,
-        quantity: item.quantity,
-        reason: reason.trim(),
-      });
+      const wf = item
+        ? await workflowService.requestPriceOverride({
+            productId: item.productId,
+            requestedPrice: Math.round(netUnitPrice(item) * 10000) / 10000,
+            quantity: item.quantity,
+            reason: reason.trim(),
+          })
+        : await workflowService.requestOrderDiscount({ amount: orderAmount ?? 0, reason: reason.trim() });
       toast(`Request ${wf.instanceNumber} sent. Track it under Approvals.`, "success");
       onRequested();
       onClose();
@@ -59,15 +70,15 @@ export function PriceOverrideDialog({ item, onClose, onRequested }: Props) {
   };
 
   return (
-    <Dialog open={!!item} onOpenChange={(o) => !o && !submitting && onClose()}>
+    <Dialog open={open} onOpenChange={(o) => !o && !submitting && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Request price override</DialogTitle>
+          <DialogTitle>{item ? "Request price or discount approval" : "Request order discount approval"}</DialogTitle>
           <DialogDescription>
             {item
-              ? `${item.name}: ${item.quantity} at ${item.unit_price} (list price ${item.catalog_price ?? "n/a"}).`
-              : ""}{" "}
-            Once approved, save the document and the price is accepted. An approval covers up to this quantity and is used once.{" "}
+              ? `${item.name}: ${item.quantity} at a net ${netUnitPrice(item).toFixed(2)} each (list price ${item.catalog_price ?? "n/a"}).`
+              : `A discount of KSh ${(orderAmount ?? 0).toLocaleString("en-KE")} on the whole order.`}{" "}
+            Once approved, complete the sale or save the document. An approval covers up to this amount and quantity and is used once.{" "}
             <Link href="/dashboard/approvals" className="text-primary underline">
               Open Approvals
             </Link>

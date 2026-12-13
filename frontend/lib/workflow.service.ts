@@ -126,6 +126,9 @@ export const workflowService = {
   requestPriceOverride: (d: { productId: string; requestedPrice: number; quantity: number; reason: string }) =>
     call<WfInstance>("/v1/workflow/price-override", "POST", d),
 
+  requestOrderDiscount: (d: { amount: number; reason: string }) =>
+    call<WfInstance>("/v1/workflow/order-discount", "POST", d),
+
   definitions: () => call<WfDefinition[]>("/v1/workflow/definitions", "GET"),
   saveDefinition: (
     code: string,

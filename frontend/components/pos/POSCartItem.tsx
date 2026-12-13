@@ -101,8 +101,8 @@ export const POSCartItem: React.FC<POSCartItemProps> = ({
         </div>
       </TableCell>
       <TableCell className="text-right font-medium">
-        {editablePrice && onUpdatePrice ? (
-          <div className="flex flex-col items-end gap-1">
+        <div className="flex flex-col items-end gap-1">
+          {editablePrice && onUpdatePrice ? (
             <Input
               type="number"
               min="0"
@@ -115,26 +115,29 @@ export const POSCartItem: React.FC<POSCartItemProps> = ({
               }}
               className="h-8 w-24 text-right"
             />
-            {priceStatus !== "none" && item.catalog_price != null && (
-              <div className="text-[11px] font-normal leading-tight">
+          ) : (
+            <span>{item.unit_price}</span>
+          )}
+          {/* A lower price or any discount needs an approved request before the sale or document is saved. */}
+          {priceStatus !== "none" && (
+            <div className="text-[11px] font-normal leading-tight">
+              {item.catalog_price != null && (
                 <span className="text-muted-foreground">List {item.catalog_price}</span>
-                {priceStatus === "approved" && <span className="ml-1 text-success">· approved</span>}
-                {priceStatus === "pending" && <span className="ml-1 text-amber-600">· awaiting approval</span>}
-                {priceStatus === "needed" && (
-                  <button
-                    type="button"
-                    className="ml-1 text-primary underline"
-                    onClick={() => onRequestOverride?.(item)}
-                  >
-                    needs approval - request
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        ) : (
-          item.unit_price
-        )}
+              )}
+              {priceStatus === "approved" && <span className="ml-1 text-success">· approved</span>}
+              {priceStatus === "pending" && <span className="ml-1 text-amber-600">· awaiting approval</span>}
+              {priceStatus === "needed" && (
+                <button
+                  type="button"
+                  className="ml-1 text-primary underline"
+                  onClick={() => onRequestOverride?.(item)}
+                >
+                  needs approval - request
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </TableCell>
       <TableCell className="text-right">
         <Dialog open={isDiscountDialogOpen} onOpenChange={setIsDiscountDialogOpen}>

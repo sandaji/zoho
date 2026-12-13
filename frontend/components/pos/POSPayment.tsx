@@ -285,7 +285,7 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
                   {formatCurrency(changeAmount)}
                 </span>
               </div>
-              {changeAmount < 0 && (
+              {amountTendered < grandTotal && (
                 <p className="text-xs text-red-600 mt-1">Insufficient amount tendered</p>
               )}
             </div>

@@ -217,7 +217,7 @@ export function SessionStatusCard({
           </div>
         )}
 
-        {session.status === 'CLOSED' && (
+        {(session.status === 'CLOSED' || session.status === 'DISCREPANCY') && onReconcileClick && (
           <div className="flex gap-2 border-t pt-4">
             <Button
               variant="outline"
@@ -225,7 +225,7 @@ export function SessionStatusCard({
               onClick={onReconcileClick}
             >
               <CheckCircle className="mr-2 h-4 w-4" />
-              Reconcile
+              {session.status === 'DISCREPANCY' ? 'Resolve discrepancy' : 'Reconcile'}
             </Button>
           </div>
         )}

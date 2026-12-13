@@ -850,7 +850,7 @@ export class WorkflowService {
   async checkPriceOverrides(
     userId: string,
     perms: string[],
-    lines: { productId: string; unitPrice: number; quantity: number }[],
+    lines: { productId: string; unitPrice?: number; quantity: number; discount?: number }[],
     approvalIds: string[],
   ): Promise<string[]> {
     if (perms.includes("sales.price.override")) return [];
@@ -859,9 +859,14 @@ export class WorkflowService {
       select: { id: true, name: true, unit_price: true },
     });
     const byId = new Map(products.map((p) => [p.id, p]));
+    // What the customer pays for the line after any manual discount. A line with no price given is
+    // sold at the catalogue price (the till), so only its discount can bring it down.
+    const lineNet = (l: { unitPrice?: number; quantity: number; discount?: number }, catalog: number) =>
+      Math.floor(l.quantity * (l.unitPrice ?? catalog)) - Math.max(0, Math.floor(l.discount ?? 0));
+    // A discount is a lower price: both need the same approval.
     const below = lines.filter((l) => {
       const p = byId.get(l.productId);
-      return p && l.unitPrice < p.unit_price - 0.005;
+      return p && lineNet(l, p.unit_price) < Math.floor(l.quantity * p.unit_price);
     });
     if (!below.length) return [];
 
@@ -879,7 +884,7 @@ export class WorkflowService {
           !used.has(i.id) &&
           !pl.consumedAt &&
           pl.productId === line.productId &&
-          line.unitPrice >= Number(pl.requestedPrice) - 0.005 &&
+          lineNet(line, p.unit_price) >= Number(pl.requestedPrice) * line.quantity - 1 &&
           line.quantity <= Number(pl.quantity)
         );
       });
@@ -901,6 +906,45 @@ export class WorkflowService {
         await this.addEvent(tx, { instanceId: id, action: "USED", actorId: userId, comment: `Used on ${ref}` });
       });
     }
+  }
+
+  // ----------------------------------------------------------- order discount
+
+  /** Asks for a discount on the whole order (not tied to one product). Same approval chain as a price override. */
+  async requestOrderDiscount(ctx: WfContext, d: { amount: number; reason: string }) {
+    if (!d.reason?.trim()) throw bad("Give a reason for the discount.");
+    const amount = Math.floor(Number(d.amount));
+    if (!(amount > 0)) throw bad("Enter a discount above zero.");
+    return this.start({
+      code: "PRICE_OVERRIDE",
+      entityId: crypto.randomUUID(),
+      title: `Order discount: KSh ${amount.toLocaleString("en-KE")}`,
+      summary: d.reason.trim(),
+      amount,
+      branchId: ctx.branchId ?? null,
+      requestedById: ctx.userId,
+      payload: { kind: "ORDER_DISCOUNT", discount: amount },
+    });
+  }
+
+  /** Returns the approval to mark used once the sale/document is saved ([] when none is needed). */
+  async checkOrderDiscount(userId: string, perms: string[], orderDiscount: number, approvalIds: string[]): Promise<string[]> {
+    const wanted = Math.floor(orderDiscount || 0);
+    if (wanted <= 0 || perms.includes("sales.price.override")) return [];
+    const insts = approvalIds.length
+      ? await prisma.workflowInstance.findMany({
+          where: { id: { in: approvalIds }, entityType: "PRICE_OVERRIDE", status: "APPROVED", requestedById: userId },
+        })
+      : [];
+    const match = insts.find((i) => {
+      const pl = (i.payload ?? {}) as Record<string, any>;
+      return pl.kind === "ORDER_DISCOUNT" && !pl.consumedAt && Number(pl.discount) >= wanted;
+    });
+    if (!match)
+      throw forbid(
+        `An order discount of KSh ${wanted.toLocaleString("en-KE")} needs approval. Request it from the discount box on the till, then retry once it is approved.`,
+      );
+    return [match.id];
   }
 
   // --------------------------------------------------------------- delegation

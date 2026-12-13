@@ -24,6 +24,8 @@ import { validationError, AppError, ErrorCode } from "@core/errors/errors";
 import { logger } from "@core/utils/logger";
 import { createPosSaleSchema, previewPosSaleSchema } from "../pos-sale.validation";
 import { hasAdminRole } from "@core/utils/role.helper";
+import workflow from "../../workflow/workflow.service";
+import { PermissionService } from "../../auth/services/permission.service";
 
 export class POSController {
   private posService = new PosService();
@@ -141,6 +143,35 @@ export class POSController {
         );
       }
 
+      // Manual discounts (on a line or on the whole order) need an approved request unless the
+      // user may price freely. A retry of a sale that already went through skips this: the first
+      // attempt used up its approvals.
+      const alreadySold = idempotencyKey
+        ? await prisma.salesDocument.findFirst({
+            where: { idempotencyKey, branchId, createdById: userId },
+            select: { id: true },
+          })
+        : null;
+      let discountApprovals: string[] = [];
+      if (!alreadySold) {
+        const rawIds = (req.body as any)?.priceOverrideApprovalIds;
+        const approvalIds: string[] = Array.isArray(rawIds)
+          ? rawIds.filter((x: unknown): x is string => typeof x === "string")
+          : [];
+        const perms = await PermissionService.getUserPermissions(userId);
+        const pricesFreely = isAdmin ? [...perms, "sales.price.override"] : perms;
+        const lineApprovals = await workflow.checkPriceOverrides(
+          userId,
+          pricesFreely,
+          dto.items
+            .filter((i) => (i.discount ?? 0) > 0)
+            .map((i) => ({ productId: i.productId, quantity: i.quantity, discount: i.discount })),
+          approvalIds,
+        );
+        const orderApprovals = await workflow.checkOrderDiscount(userId, pricesFreely, dto.discount || 0, approvalIds);
+        discountApprovals = [...lineApprovals, ...orderApprovals];
+      }
+
       // Create using SalesDocument model with idempotency support
       const newSaleDocument = await SalesService.createPOSSale({
         branchId,
@@ -160,6 +191,12 @@ export class POSController {
         discount: dto.discount || 0,
         requireSession: !isAdmin,
       });
+
+      if (discountApprovals.length) {
+        await workflow
+          .consumePriceOverrides(discountApprovals, userId, String(newSaleDocument.documentId))
+          .catch((e) => logger.error({ err: e }, "Could not mark discount approval as used"));
+      }
 
       // Fetch branch details for receipt header
       const branch = await prisma.branch.findUnique({

@@ -335,6 +335,27 @@ export class SalesService {
         "Cannot convert credit note to invoice",
       );
 
+    // A converted quote stays on file; converting it again would invoice, deduct stock and charge
+    // the customer twice.
+    if (source.status === SalesDocumentStatus.CONVERTED)
+      throw new AppError(
+        ErrorCode.BAD_REQUEST,
+        400,
+        "This document has already been converted to an invoice",
+      );
+
+    // Same rule as a till sale: an invoice that is not paid in full needs a customer to owe it.
+    const invoiceCustomerId =
+      options.customerId === undefined ? source.customerId : options.customerId;
+    const paidNow = Math.min(Math.max(0, options.amountPaid || 0), source.total);
+    if (paidNow < source.total && !invoiceCustomerId) {
+      throw new AppError(
+        ErrorCode.VALIDATION_ERROR,
+        400,
+        "A customer is required when the invoice is not paid in full",
+      );
+    }
+
     const hasExternalPayment =
       (options.amountPaid ?? 0) > 0 &&
       !!options.paymentMethod &&
@@ -376,6 +397,20 @@ export class SalesService {
         if (transactionWarehouses.length === 0) {
           throw new AppError(ErrorCode.NOT_FOUND, 404, "No active warehouse found for this branch");
         }
+        // Claim the source first. Two simultaneous conversions of the same quote: only one
+        // gets past this line; the other fails and rolls back.
+        const claimed = await tx.salesDocument.updateMany({
+          where: { id: sourceId, status: { not: SalesDocumentStatus.CONVERTED } },
+          data: { status: SalesDocumentStatus.CONVERTED },
+        });
+        if (claimed.count !== 1) {
+          throw new AppError(
+            ErrorCode.BAD_REQUEST,
+            409,
+            "This document has already been converted to an invoice",
+          );
+        }
+
         const session = await tx.cashierSession.findFirst({
           where: { userId, branchId, status: "OPEN" },
           select: { id: true },
@@ -427,6 +462,15 @@ export class SalesService {
 
         const received = Math.min(Math.max(0, options.amountPaid || 0), invoice.total);
         const paymentMethod = options.paymentMethod || "cash";
+        // An M-Pesa code can pay for one invoice only (same guard as a till sale).
+        if (received > 0) {
+          await MpesaService.claimReceipt(tx, {
+            method: paymentMethod,
+            reference: options.paymentReference,
+            salesDocumentId: invoice.id,
+            amount: Math.floor(received),
+          });
+        }
         if (received > 0 || options.paymentMethod === "credit") {
           await tx.payment.create({
             data: {
@@ -907,8 +951,8 @@ export class SalesService {
         // reconciliation compares the counted cash with totalCashReceived.
         if (session) {
           const received = { increment: paidApplied };
-          await tx.cashierSession.update({
-            where: { id: session.id },
+          const sessionUpdate = await tx.cashierSession.updateMany({
+            where: { id: session.id, status: "OPEN" },
             data: {
               totalSalesCount: { increment: 1 },
               totalSalesAmount: { increment: totals.total },
@@ -921,6 +965,13 @@ export class SalesService {
                     : { totalOtherReceived: received }),
             },
           });
+          if (sessionUpdate.count !== 1) {
+            throw new AppError(
+              ErrorCode.INVALID_OPERATION,
+              409,
+              "The cashier session was closed during checkout. Retry the sale in an open session.",
+            );
+          }
         }
 
         // Update inventory using canonical FIFO — correct COGS, StockBatch

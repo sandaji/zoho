@@ -53,28 +53,29 @@ export class CashierSessionService {
     const sessionNo = `SESS-${dateStr}-${timestamp}`;
 
     // Create session with atomic transaction
-    const session = await prisma.cashierSession.create({
-      data: {
-        sessionNo,
-        userId: input.userId,
-        branchId: input.branchId,
-        status: 'OPEN' as CashierSessionStatus,
-        openingBalance: input.openingBalance,
-        notes: input.notes,
-        openedAt: new Date(),
-        // Initialize totals to 0
-        totalSalesCount: 0,
-        totalSalesAmount: 0,
-        totalCashReceived: 0,
-        totalCardReceived: 0,
-        totalMpesaReceived: 0,
-        totalOtherReceived: 0,
-      },
-      include: {
-        user: { select: { id: true, name: true, email: true } },
-        branch: { select: { id: true, name: true } },
-      },
-    });
+    let session: any;
+    try {
+      session = await prisma.cashierSession.create({
+        data: {
+          sessionNo,
+          userId: input.userId,
+          branchId: input.branchId,
+          status: 'OPEN' as CashierSessionStatus,
+          openingBalance: input.openingBalance,
+          notes: input.notes,
+          openedAt: new Date(),
+        },
+        include: {
+          user: { select: { id: true, name: true, email: true } },
+          branch: { select: { id: true, name: true } },
+        },
+      });
+    } catch (error: any) {
+      if (error?.code === 'P2002') {
+        throw new AppError(ErrorCode.BAD_REQUEST, 409, 'A cashier session is already open for this branch.');
+      }
+      throw error;
+    }
 
     return session;
   }
@@ -101,10 +102,11 @@ export class CashierSessionService {
     closedByBranchId?: string;
     notes?: string;
   }): Promise<any> {
-    // Fetch session and validate state
-    const session = await prisma.cashierSession.findUnique({
-      where: { id: input.sessionId },
-    });
+    return prisma.$transaction(async (tx) => {
+    // Serialize against checkout's in-transaction session-total update, then
+    // read fresh totals before calculating the drawer expectation.
+    await tx.$queryRaw`SELECT id FROM cashier_sessions WHERE id = ${input.sessionId} FOR UPDATE`;
+    const session = await tx.cashierSession.findUnique({ where: { id: input.sessionId } });
 
     if (!session) {
       throw new AppError(ErrorCode.NOT_FOUND, 404, 'Session not found');
@@ -143,9 +145,9 @@ export class CashierSessionService {
     // Calculate variance
     const cashVariance = input.actualCash - expectedCash;
 
-    // Update session to CLOSED
-    const closedSession = await prisma.cashierSession.update({
-      where: { id: input.sessionId },
+    // Update session to CLOSED only if it remains open.
+    const claim = await tx.cashierSession.updateMany({
+      where: { id: input.sessionId, status: 'OPEN' },
       data: {
         status: 'CLOSED' as CashierSessionStatus,
         closingBalance: input.actualCash,
@@ -155,13 +157,18 @@ export class CashierSessionService {
         closedAt: new Date(),
         notes: input.notes,
       },
+    });
+    if (claim.count !== 1) {
+      throw new AppError(ErrorCode.BAD_REQUEST, 409, 'This session changed while it was being closed. Refresh and try again.');
+    }
+    return tx.cashierSession.findUniqueOrThrow({
+      where: { id: input.sessionId },
       include: {
         user: { select: { id: true, name: true } },
         branch: { select: { id: true, name: true } },
       },
     });
-
-    return closedSession;
+    });
   }
 
   /**
@@ -324,13 +331,33 @@ export class CashierSessionService {
     reconciledById: string;
     notes?: string;
   }): Promise<any> {
-    // Fetch and validate session
-    const session = await prisma.cashierSession.findUnique({
+    // Serialize reconciliation so only one manager can resolve the variance.
+    return prisma.$transaction(async (tx) => {
+    const session = await tx.cashierSession.findUnique({
       where: { id: input.sessionId },
     });
 
     if (!session) {
       throw new AppError(ErrorCode.NOT_FOUND, 404, 'Session not found');
+    }
+
+    if (session.status === 'DISCREPANCY') {
+      const resolved = await tx.cashierSession.updateMany({
+        where: { id: input.sessionId, status: 'DISCREPANCY' },
+        data: {
+          status: 'RECONCILED' as CashierSessionStatus,
+          reconciledAt: new Date(),
+          notes: input.notes ? `${session.notes ? `${session.notes}\n` : ''}Resolution: ${input.notes}` : session.notes,
+        },
+      });
+      if (resolved.count !== 1) throw new AppError(ErrorCode.BAD_REQUEST, 409, 'This discrepancy was already handled. Refresh and review it again.');
+      return tx.cashierSession.findUniqueOrThrow({
+        where: { id: input.sessionId },
+        include: {
+          user: { select: { id: true, name: true } },
+          branch: { select: { id: true, name: true } },
+        },
+      });
     }
 
     if (session.status !== 'CLOSED') {
@@ -351,8 +378,8 @@ export class CashierSessionService {
 
     if (absoluteVariance > varianceThreshold) {
       // HIGH variance - requires escalation
-      const reconciled = await prisma.cashierSession.update({
-        where: { id: input.sessionId },
+      const reconciled = await tx.cashierSession.update({
+        where: { id: input.sessionId, status: 'CLOSED' },
         data: {
           status: 'DISCREPANCY' as CashierSessionStatus,
           reconciledAt: new Date(),
@@ -363,13 +390,12 @@ export class CashierSessionService {
         },
       });
 
-      // Note: DISCREPANCY requires manager escalation workflow (not implemented in this step)
       return reconciled;
     }
 
     // LOW variance - approve automatically
-    const reconciled = await prisma.cashierSession.update({
-      where: { id: input.sessionId },
+    const reconciled = await tx.cashierSession.update({
+      where: { id: input.sessionId, status: 'CLOSED' },
       data: {
         status: 'RECONCILED' as CashierSessionStatus,
         reconciledAt: new Date(),
@@ -381,6 +407,7 @@ export class CashierSessionService {
     });
 
     return reconciled;
+    });
   }
 
   /**

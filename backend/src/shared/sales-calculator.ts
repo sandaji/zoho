@@ -64,7 +64,9 @@ export function calculateItemTotals(item: LineItemInput): LineItemTotals {
   const subtotal = Math.floor(gross / (1 + taxRate) + 1e-9);
   // The VAT is the remainder, so subtotal + taxAmount always equals gross exactly.
   const taxAmount = gross - subtotal;
-  const discount = Math.floor(item.discount ?? 0);
+  // Never negative and never more than the line is worth (same clamp the till applies), so a bad
+  // client can't produce a negative line total.
+  const discount = Math.max(0, Math.min(Math.floor(item.discount ?? 0), gross));
   const total = Math.floor(gross - discount);
 
   return { subtotal, taxAmount, discount, total, taxRate };

@@ -17,6 +17,7 @@ import { RBACService } from "@core/middleware/rbac.service";
 import workflow from "../../workflow/workflow.service";
 import { logger } from "@core/utils/logger";
 import { PermissionService } from "../../auth/services/permission.service";
+import { hasAdminRole } from "@core/utils/role.helper";
 
 interface AuthenticatedRequest extends Request {
   user?: TokenPayload;
@@ -135,12 +136,23 @@ export class SalesController {
       const overrideIds: string[] = Array.isArray(rawIds)
         ? rawIds.filter((x: unknown): x is string => typeof x === "string")
         : [];
-      const overridesUsed = await workflow.checkPriceOverrides(
-        userId,
-        await PermissionService.getUserPermissions(userId),
-        serviceInput.items.map((i) => ({ productId: i.productId, unitPrice: Number(i.unitPrice), quantity: Number(i.quantity) })),
-        overrideIds,
-      );
+      // A manual discount (on a line or the whole order) is a lower price and needs the same approval.
+      const createPerms = await PermissionService.getUserPermissions(userId);
+      const createPricesFreely = hasAdminRole(authReq.user as any) ? [...createPerms, "sales.price.override"] : createPerms;
+      const overridesUsed = [
+        ...(await workflow.checkPriceOverrides(
+          userId,
+          createPricesFreely,
+          serviceInput.items.map((i) => ({
+            productId: i.productId,
+            unitPrice: Number(i.unitPrice),
+            quantity: Number(i.quantity),
+            discount: Number(i.discount || 0),
+          })),
+          overrideIds,
+        )),
+        ...(await workflow.checkOrderDiscount(userId, createPricesFreely, Number(input.discount || 0), overrideIds)),
+      ];
 
       const document = await SalesService.createDocument(
         serviceInput,
@@ -354,22 +366,44 @@ export class SalesController {
       const overrideIds: string[] = Array.isArray(rawOverrideIds)
         ? rawOverrideIds.filter((x: unknown): x is string => typeof x === "string")
         : [];
-      const saved = new Map<string, { price: number; qty: number }>();
+      // What the customer pays per unit after the line discount, saved vs submitted.
+      const netPerUnit = (price: number, qty: number, discount: number) =>
+        qty > 0 ? (Math.floor(qty * price) - Math.max(0, Math.floor(discount))) / qty : 0;
+      const saved = new Map<string, { net: number; qty: number }>();
+      let savedLineDiscounts = 0;
       for (const it of ((source as any).items ?? []) as any[]) {
-        saved.set(it.productId, { price: Number(it.unitPrice), qty: Number(it.quantity) });
+        savedLineDiscounts += Number(it.discount || 0);
+        saved.set(it.productId, {
+          net: netPerUnit(Number(it.unitPrice), Number(it.quantity), Number(it.discount || 0)),
+          qty: Number(it.quantity),
+        });
       }
       const changedLines = input.items
         .filter((i) => {
           const prev = saved.get(i.productId);
-          return !prev || Number(i.unitPrice) < prev.price - 0.005 || Number(i.quantity) > prev.qty;
+          return (
+            !prev ||
+            netPerUnit(Number(i.unitPrice), Number(i.quantity), Number(i.discount || 0)) < prev.net - 0.005 ||
+            Number(i.quantity) > prev.qty
+          );
         })
-        .map((i) => ({ productId: i.productId, unitPrice: Number(i.unitPrice), quantity: Number(i.quantity) }));
-      const overridesUsed = await workflow.checkPriceOverrides(
-        userId,
-        await PermissionService.getUserPermissions(userId),
-        changedLines,
-        overrideIds,
-      );
+        .map((i) => ({
+          productId: i.productId,
+          unitPrice: Number(i.unitPrice),
+          quantity: Number(i.quantity),
+          discount: Number(i.discount || 0),
+        }));
+      const updatePerms = await PermissionService.getUserPermissions(userId);
+      const updatePricesFreely = hasAdminRole(authReq.user as any) ? [...updatePerms, "sales.price.override"] : updatePerms;
+      // Order discount: only an increase over what is already saved needs approval.
+      const savedOrderDiscount = Math.max(0, Number((source as any).discount || 0) - savedLineDiscounts);
+      const newOrderDiscount = input.discount === undefined ? 0 : Number(input.discount || 0);
+      const overridesUsed = [
+        ...(await workflow.checkPriceOverrides(userId, updatePricesFreely, changedLines, overrideIds)),
+        ...(newOrderDiscount > savedOrderDiscount + 0.5
+          ? await workflow.checkOrderDiscount(userId, updatePricesFreely, newOrderDiscount, overrideIds)
+          : []),
+      ];
 
       const updated = await SalesService.updateDocumentItems(
         id,

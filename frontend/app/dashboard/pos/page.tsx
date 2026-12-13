@@ -196,7 +196,8 @@ export default function POSPage() {
 
   // One idempotency key per checkout attempt. It is reused when the same sale is
   // retried (e.g. after a timeout) so the server can de-duplicate it, and is
-  // cleared whenever the sale's contents change or the sale succeeds.
+  // cleared whenever sale contents change or the sale succeeds. Tender edits
+  // are intentionally excluded so an uncertain checkout can be retried safely.
   const idempotencyKeyRef = useRef<string | null>(null);
 
   // ------------------ Auth Guard ------------------
@@ -214,7 +215,7 @@ export default function POSPage() {
   // Any change to what is being sold invalidates the pending idempotency key.
   useEffect(() => {
     idempotencyKeyRef.current = null;
-  }, [cart, orderDiscount, paymentMethod, paymentReference, paymentConfirmed, amountTendered, selectedCustomer, notes]);
+  }, [cart, orderDiscount, paymentMethod, paymentReference, paymentConfirmed, selectedCustomer, notes]);
 
   useEffect(() => {
     setPaymentReference("");
@@ -267,7 +268,7 @@ export default function POSPage() {
   const { subtotal, tax, grandTotal } = totals;
   const totalDiscount = totals.itemDiscount;
   const clampedOrderDiscount = totals.orderDiscountApplied;
-  const changeAmount = Math.max(0, amountTendered - grandTotal);
+  const changeAmount = amountTendered - grandTotal;
 
   // ------------------ Cart Logic ------------------
   const addToCart = (product: any) => {
@@ -688,6 +689,11 @@ export default function POSPage() {
         discount: c.discount,
       }));
       const priceOverrideApprovalIds = approvedOverrideIds();
+      const received = paymentMethod === "credit" ? 0 : Math.max(0, amountTendered);
+      if (received < grandTotal && !selectedCustomer) {
+        toast("Select a customer: an invoice that is not paid in full is owed by someone", "warning");
+        return;
+      }
       const headers = getAuthHeadersWithToken(token || "");
       const saved = await authFetch(
         getApiUrl(API_ENDPOINTS.SALES_DOCUMENT_UPDATE_ITEMS(editingDocId)),
@@ -794,7 +800,7 @@ export default function POSPage() {
 
     window.addEventListener("keydown", handleKeyPress);
     return () => window.removeEventListener("keydown", handleKeyPress);
-  }, [cart, loading, grandTotal, activeTab, editingDocId, amountTendered, paymentMethod, selectedCustomer, notes]);
+  }, [cart, loading, grandTotal, activeTab, editingDocId, amountTendered, paymentMethod, selectedCustomer, notes, overrides, docMode, canOverridePrice]);
   // (Hooks above must stay above the early returns below.)
 
   // ------------------ UI ------------------
