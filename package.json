@@ -61,15 +61,15 @@
     "install:all": "npm install && cd frontend && npm install && cd ../backend && npm install"
   },
   "devDependencies": {
-    "@next/swc-win32-x64-msvc": "16.3.5",
-    "concurrently": "^10.0.5"
+    "@next/swc-win32-x64-msvc": "16.5.1",
+    "concurrently": "^10.1.0"
   },
   "engines": {
     "node": ">=18.0.0",
     "npm": ">=9.0.0"
   },
   "dependencies": {
-    "@prisma/adapter-pg": "^7.10.0"
+    "@prisma/adapter-pg": "^7.10.1"
   },
   "allowScripts": {}
 }
