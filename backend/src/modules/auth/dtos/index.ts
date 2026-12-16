@@ -6,7 +6,9 @@
 import { UserRole } from '../../../types';
 
 export interface LoginRequestDTO {
-  email: string;
+  departmentCode?: string;
+  accessId?: string;
+  email?: string;
   password: string;
 }
 

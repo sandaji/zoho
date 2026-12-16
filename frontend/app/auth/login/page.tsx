@@ -18,10 +18,12 @@ import {
 } from "@/components/ui/form";
 import { useAuth, type User } from "@/lib/auth-context";
 import { apiClient } from "@/lib/api-client";
-import { getRoleDashboardRoute } from "@/lib/role-routing";
+import { getRoleDashboardRoute, hasAdminRole } from "@/lib/role-routing";
 
 const loginSchema = z.object({
-  email: z.string().email("Invalid email address"),
+  departmentCode: z.string(),
+  accessId: z.string(),
+  email: z.string(),
   password: z.string().min(6, "Password must be at least 6 characters"),
 });
 
@@ -33,9 +35,13 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [useEmail, setUseEmail] = useState(false);
+
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema as any),
     defaultValues: {
+      departmentCode: "",
+      accessId: "",
       email: "",
       password: "",
     },
@@ -46,7 +52,20 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      const response = await apiClient.login(values.email, values.password);
+      const departmentCode = values.departmentCode.trim();
+      const accessId = values.accessId.trim();
+      const email = values.email.trim();
+
+      if (useEmail ? !email : !departmentCode || !accessId) {
+        setError(useEmail ? "Enter your email" : "Enter your Department ID and Access ID");
+        return;
+      }
+
+      const response = await apiClient.login(
+        useEmail
+          ? { email, password: values.password }
+          : { departmentCode, accessId, password: values.password },
+      );
 
       if (!response.success || !response.data) {
         setError(response.error?.message || "Login failed");
@@ -66,7 +85,11 @@ export default function LoginPage() {
       // Prefer roles array if available, fall back to single role
       const userRoles =
         user.roles && user.roles.length > 0 ? user.roles : user.role ? [user.role] : [];
-      const redirectPath = getRoleDashboardRoute(userRoles);
+      // Department users land on their module page; others keep the role dashboard
+      const redirectPath =
+        user.department?.modules?.length && !hasAdminRole(user)
+          ? "/dashboard"
+          : getRoleDashboardRoute(userRoles);
       router.push(redirectPath);
     } catch (err) {
       setError("An error occurred. Please try again.");
@@ -93,24 +116,53 @@ export default function LoginPage() {
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="you@example.com"
-                        type="email"
-                        disabled={isLoading}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {useEmail ? (
+                <FormField
+                  key="email"
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email</FormLabel>
+                      <FormControl>
+                        <Input placeholder="you@example.com" type="email" disabled={isLoading} {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              ) : (
+                <>
+                  <FormField
+                    key="departmentCode"
+                    control={form.control}
+                    name="departmentCode"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Department ID</FormLabel>
+                        <FormControl>
+                          <Input autoCapitalize="none" disabled={isLoading} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    key="accessId"
+                    control={form.control}
+                    name="accessId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Access ID</FormLabel>
+                        <FormControl>
+                          <Input autoCapitalize="none" autoComplete="username" disabled={isLoading} {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </>
+              )}
 
               <FormField
                 control={form.control}
@@ -134,6 +186,17 @@ export default function LoginPage() {
               <Button type="submit" className="w-full" disabled={isLoading} size="lg">
                 {isLoading ? "Signing in..." : "Sign In"}
               </Button>
+
+              <button
+                type="button"
+                className="w-full text-sm text-muted-foreground underline-offset-4 hover:underline"
+                onClick={() => {
+                  setUseEmail((v) => !v);
+                  setError(null);
+                }}
+              >
+                {useEmail ? "Sign in with Department ID" : "Sign in with email instead"}
+              </button>
             </form>
           </Form>
 

@@ -7,6 +7,7 @@ import { Router, Request, Response, NextFunction } from "express";
 import { AuthController } from "./controllers/auth.controller";
 import { authMiddleware } from "@core/middleware/auth";
 import { validateBody } from "../../middleware/validation.middleware";
+import { authLimiter } from "../../middleware/rate-limit.middleware";
 import {
   loginSchema,
   updateProfileSchema,
@@ -24,10 +25,11 @@ const authController = new AuthController();
 
 /**
  * POST /auth/login
- * Login user with email and password
+ * Login with Department ID + Access ID + password, or email + password
  */
 router.post(
   "/login",
+  authLimiter,
   validateBody(loginSchema),
   (req: Request, res: Response, next: NextFunction) =>
     authController.login(req, res, next),

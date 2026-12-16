@@ -14,10 +14,18 @@ import { z } from "zod";
  * enforce email format or password complexity, so existing accounts are never
  * locked out by a stricter rule than the one they were created under.
  */
-export const loginSchema = z.object({
-  email: z.string().trim().min(1, "Email is required").max(254),
-  password: z.string().min(1, "Password is required").max(1024),
-});
+export const loginSchema = z
+  .object({
+    departmentCode: z.string().trim().min(1, "Department ID is required").max(50).optional(),
+    accessId: z.string().trim().min(1, "Access ID is required").max(50).optional(),
+    // Still accepted for the POS app and for accounts not moved over yet
+    email: z.string().trim().min(1, "Email is required").max(254).optional(),
+    password: z.string().min(1, "Password is required").max(1024),
+  })
+  .refine((v) => Boolean(v.email) || Boolean(v.departmentCode && v.accessId), {
+    message: "Enter your Department ID and Access ID",
+    path: ["accessId"],
+  });
 
 /**
  * Self-service profile update. Only the display name is editable here; roles

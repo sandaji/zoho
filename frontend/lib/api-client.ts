@@ -261,8 +261,12 @@ class ApiClient {
   }
 
   // Auth endpoints
-  async login(email: string, password: string) {
-    return this.request("/v1/auth/login", "POST", { email, password });
+  async login(
+    credentials:
+      | { departmentCode: string; accessId: string; password: string }
+      | { email: string; password: string },
+  ) {
+    return this.request("/v1/auth/login", "POST", credentials);
   }
 
   async getMe() {

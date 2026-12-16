@@ -50,39 +50,51 @@ function assertAccountCanSignIn(user: {
 
 export class AuthService {
   /**
-   * Login user with email and password
+   * Login with Department ID + Access ID + password, or email + password
    */
   async login(request: LoginRequestDTO) {
-    const { email, password } = request;
+    const { email, password, departmentCode, accessId } = request;
+    const byAccessId = Boolean(accessId && departmentCode);
 
     // Validate input
-    if (!email || !password) {
+    if (!password || (!byAccessId && !email)) {
       throw new AppError(
         ErrorCode.VALIDATION_ERROR,
         400,
-        "Email and password are required",
+        "Department ID, Access ID and password are required",
       );
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
+    // Switch on once every web and POS user has an Access ID
+    if (!byAccessId && process.env.REQUIRE_ACCESS_ID_LOGIN === "true") {
+      throw new AppError(
+        ErrorCode.UNAUTHORIZED,
+        401,
+        "Sign in with your Department ID and Access ID",
+      );
+    }
+
+    // One message for every wrong value, so none can be probed separately
+    const invalid = byAccessId ? "Invalid credentials" : "Invalid email or password";
 
     // Find user by email. Case-insensitive on purpose: emails saved by other
     // code paths (e.g. createEmployee, before it normalised them) may contain
     // uppercase letters, and lowercasing only the input made those accounts
     // impossible to find ("Invalid email or password").
     const user = await prisma.user.findFirst({
-      where: { email: { equals: normalizedEmail, mode: "insensitive" } },
+      where: byAccessId
+        ? { accessId: { equals: accessId!.trim(), mode: "insensitive" } }
+        : { email: { equals: email!.trim().toLowerCase(), mode: "insensitive" } },
       include: {
         branch: true,
+        department: {
+          select: { code: true, name: true, modules: true, isActive: true },
+        },
       },
     });
 
     if (!user) {
-      throw new AppError(
-        ErrorCode.UNAUTHORIZED,
-        401,
-        "Invalid email or password",
-      );
+      throw new AppError(ErrorCode.UNAUTHORIZED, 401, invalid);
     }
 
     // Check if user has a password hash
@@ -97,11 +109,16 @@ export class AuthService {
     // Verify password
     const isPasswordValid = await verifyPassword(password, user.passwordHash);
     if (!isPasswordValid) {
-      throw new AppError(
-        ErrorCode.UNAUTHORIZED,
-        401,
-        "Invalid email or password",
-      );
+      throw new AppError(ErrorCode.UNAUTHORIZED, 401, invalid);
+    }
+
+    // The Department ID must be the one on this person's record
+    if (
+      byAccessId &&
+      (!user.department?.isActive ||
+        user.department.code?.toLowerCase() !== departmentCode!.trim().toLowerCase())
+    ) {
+      throw new AppError(ErrorCode.UNAUTHORIZED, 401, invalid);
     }
 
     // Checked after the password so the message cannot be used to discover
@@ -140,6 +157,7 @@ export class AuthService {
         roles,
         branchId: user.branchId,
         branch: user.branch,
+        department: user.department,
         permissions,
       },
     };

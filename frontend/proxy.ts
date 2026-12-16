@@ -11,7 +11,7 @@ import { getRoleDashboardRoute } from "./lib/role-routing";
 const PROTECTED_ROUTES: { path: string; allowedRoles: string[] }[] = [
   { path: "/dashboard/admin",      allowedRoles: ["admin"] },
   { path: "/dashboard/employees",  allowedRoles: ["admin", "hr", "hr_manager", "hr_officer", "branch_manager"] },
-  { path: "/dashboard/finance",    allowedRoles: ["admin", "accountant", "manager", "branch_manager", "finance_manager", "branch_finance_manager", "senior_accountant", "junior_accountant", "director"] },
+  { path: "/dashboard/finance",    allowedRoles: ["admin", "accountant", "manager", "branch_manager", "finance_manager", "branch_finance_manager", "senior_accountant", "junior_accountant", "director", "petty_cash_custodian"] },
   { path: "/dashboard/payroll",    allowedRoles: ["admin", "hr", "hr_manager", "accountant", "finance_manager", "branch_finance_manager"] },
   { path: "/dashboard/fleet",      allowedRoles: ["admin", "driver", "manager", "branch_manager"] },
   { path: "/dashboard/pos",        allowedRoles: ["admin", "cashier", "manager", "branch_manager"] },

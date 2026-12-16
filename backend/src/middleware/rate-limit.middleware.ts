@@ -4,7 +4,7 @@
  */
 
 import { Request, Response, NextFunction } from "express";
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { logger, logSecurityEvent } from '@core/utils/logger'; // Now this works!
 
 // ============================================================================
@@ -48,6 +48,9 @@ export const authLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   skipSuccessfulRequests: true, // Only count failures
+  // Per person and address, so one mistyped password does not lock out an office
+  keyGenerator: (req: Request) =>
+    `${ipKeyGenerator(req.ip ?? "")}:${String(req.body?.accessId ?? req.body?.email ?? "").trim().toLowerCase()}`,
   handler: (req: Request, res: Response) => {
     logger.warn(
       { ip: req.ip, email: req.body?.email },

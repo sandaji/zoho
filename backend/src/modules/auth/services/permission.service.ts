@@ -6,6 +6,7 @@
 import { prisma } from "@core/database/db";
 import { logger } from "@core/utils/logger";
 import { AccessScope } from "../../../generated";
+import { departmentAllows } from "../../../config/department-modules";
 
 export interface ResolvedPermission {
   code: string;
@@ -36,6 +37,16 @@ function permissionCodesFor(code: string): string[] {
     .map(([canonicalCode]) => canonicalCode);
 
   return [...new Set([code, ...aliases, ...canonical])];
+}
+
+// Reached through RoleAssignment so branch isolation on User cannot hide the row.
+// Someone with no role assignment has no permissions to filter anyway.
+async function getDepartmentModules(userId: string): Promise<string[]> {
+  const row = await prisma.roleAssignment.findFirst({
+    where: { userId },
+    select: { user: { select: { department: { select: { modules: true } } } } },
+  });
+  return row?.user?.department?.modules ?? [];
 }
 
 export class PermissionService {
@@ -75,7 +86,8 @@ export class PermissionService {
         }
       }
 
-      return [...permissionSet];
+      const modules = await getDepartmentModules(userId);
+      return [...permissionSet].filter((code) => departmentAllows(modules, code));
     } catch (error) {
       logger.error(
         { userId, error: error as Error },
@@ -154,10 +166,10 @@ export class PermissionService {
         }
       }
 
-      return Array.from(scopeMap.entries()).map(([code, scope]) => ({
-        code,
-        scope,
-      }));
+      const modules = await getDepartmentModules(userId);
+      return Array.from(scopeMap.entries())
+        .filter(([code]) => departmentAllows(modules, code))
+        .map(([code, scope]) => ({ code, scope }));
     } catch (error) {
       logger.error(
         { userId, error: error as Error },
@@ -176,6 +188,9 @@ export class PermissionService {
     permissionCode: string,
   ): Promise<AccessScope | null> {
     try {
+      const modules = await getDepartmentModules(userId);
+      if (!departmentAllows(modules, permissionCode)) return null;
+
       const rows = await prisma.roleAssignment.findMany({
         where: {
           userId,
@@ -241,6 +256,9 @@ export class PermissionService {
     permissionCode: string,
   ): Promise<boolean> {
     try {
+      const modules = await getDepartmentModules(userId);
+      if (!departmentAllows(modules, permissionCode)) return false;
+
       const count = await prisma.roleAssignment.count({
         where: {
           userId,

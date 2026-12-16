@@ -24,6 +24,11 @@ export interface User {
     name: string;
   };
   permissions: string[];
+  department?: {
+    code: string | null;
+    name: string;
+    modules: string[];
+  } | null;
 }
 
 interface AuthContextType {
