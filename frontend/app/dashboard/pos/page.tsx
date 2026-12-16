@@ -110,6 +110,7 @@ export default function POSPage() {
   // The user's price-override requests (drafts and quotes only)
   const [overrides, setOverrides] = useState<WfInstance[]>([]);
   const [overrideItem, setOverrideItem] = useState<CartItem | null>(null);
+  const [orderRequestAmount, setOrderRequestAmount] = useState<number | null>(null);
 
   const loadOverrides = async () => {
     try {
@@ -120,9 +121,17 @@ export default function POSPage() {
     }
   };
 
+  // Every manual discount needs approval, in sales as well as drafts and quotes. Refresh now and
+  // every 20s so an approval shows up without reloading the screen.
   useEffect(() => {
-    if (docMode !== "SALE" && !canOverridePrice) void loadOverrides();
+    if (canOverridePrice) return;
+    void loadOverrides();
+    const t = setInterval(() => void loadOverrides(), 20000);
+    return () => clearInterval(t);
   }, [docMode, canOverridePrice]);
+
+  /** What the customer pays for the line after its manual discount (promotions are the system's, not counted). */
+  const lineNetValue = (c: CartItem) => Math.floor(c.quantity * c.unit_price) - Math.max(0, Math.floor(c.discount || 0));
 
   /** Open (unused) overrides that cover this line, split by state. */
   const matchingOverride = (c: CartItem, status: "APPROVED" | "PENDING") =>
@@ -132,28 +141,45 @@ export default function POSPage() {
         w.status === status &&
         !p.consumedAt &&
         p.productId === c.productId &&
-        c.unit_price >= Number(p.requestedPrice) - 0.005 &&
+        lineNetValue(c) >= Number(p.requestedPrice) * c.quantity - 1 &&
         c.quantity <= Number(p.quantity)
       );
     });
 
-  /** A line needs approval when it is below list price (or bigger/new on a saved doc is checked by the server). */
+  /** A lower price or any manual discount on a line needs approval (the server enforces this too). */
   const priceStatusFor = (c: CartItem): "none" | "needed" | "pending" | "approved" => {
-    if (canOverridePrice || docMode === "SALE") return "none";
-    if (c.catalog_price == null || c.unit_price >= c.catalog_price - 0.005) return "none";
+    if (canOverridePrice) return "none";
+    if (c.catalog_price == null || lineNetValue(c) >= Math.floor(c.quantity * c.catalog_price)) return "none";
     if (matchingOverride(c, "APPROVED")) return "approved";
     if (matchingOverride(c, "PENDING")) return "pending";
     return "needed";
   };
 
+  /** The whole-order discount: same states, matched against an ORDER_DISCOUNT request. */
+  const orderDiscountWanted = Math.floor(orderDiscount || 0);
+  const orderApproval = (status: "APPROVED" | "PENDING") =>
+    overrides.find((w) => {
+      const p = (w.payload || {}) as Record<string, any>;
+      return w.status === status && p.kind === "ORDER_DISCOUNT" && !p.consumedAt && Number(p.discount) >= orderDiscountWanted;
+    });
+  const orderDiscountStatus: "none" | "needed" | "pending" | "approved" =
+    canOverridePrice || orderDiscountWanted <= 0
+      ? "none"
+      : orderApproval("APPROVED")
+        ? "approved"
+        : orderApproval("PENDING")
+          ? "pending"
+          : "needed";
+
   const approvedOverrideIds = (): string[] =>
     Array.from(
-      new Set(
-        cart
+      new Set([
+        ...cart
           .filter((c) => priceStatusFor(c) === "approved")
           .map((c) => matchingOverride(c, "APPROVED")?.id)
-          .filter((id): id is string => !!id)
-      )
+          .filter((id): id is string => !!id),
+        ...(orderDiscountStatus === "approved" ? [orderApproval("APPROVED")?.id].filter((id): id is string => !!id) : []),
+      ])
     );
 
   const priceBlocker = (): string | null => {
@@ -161,8 +187,12 @@ export default function POSPage() {
       const s = priceStatusFor(c);
       return s === "needed" || s === "pending";
     });
-    if (!blocked.length) return null;
-    return `${blocked.map((c) => c.name).join(", ")}: price is below list and needs an approved override.`;
+    const orderBlocked = orderDiscountStatus === "needed" || orderDiscountStatus === "pending";
+    if (!blocked.length && !orderBlocked) return null;
+    const parts: string[] = [];
+    if (blocked.length) parts.push(`${blocked.map((c) => c.name).join(", ")}: price or discount needs an approved request`);
+    if (orderBlocked) parts.push("the order discount needs an approved request");
+    return parts.join("; ") + ".";
   };
 
   const updatePrice = (productId: string, price: number) => {
@@ -380,6 +410,12 @@ export default function POSPage() {
       return;
     }
 
+    const blocker = priceBlocker();
+    if (blocker) {
+      toast(blocker, "warning");
+      return;
+    }
+
     // Non-admin users must have an open cashier session (the server enforces
     // this too); stop early with a clear message and the way forward.
     const isAdminUser = hasAdminRole(user);
@@ -428,6 +464,8 @@ export default function POSPage() {
           })),
           discount: clampedOrderDiscount,
           payment_method: paymentMethod,
+          priceOverrideApprovalIds: approvedOverrideIds(),
+          expected_total: grandTotal,
           amount_paid: paymentMethod === "cash" ? amountTendered : grandTotal,
           payment_reference: paymentMethod === "cash" ? undefined : paymentReference.trim(),
           payment_confirmed: paymentMethod === "cash" ? undefined : paymentConfirmed,
@@ -486,6 +524,7 @@ export default function POSPage() {
       });
       idempotencyKeyRef.current = null;
       setShowSuccessModal(true);
+      void loadOverrides();
       void refetchSession();
     } catch (error) {
       toast("Checkout failed. Please try again.", "error");
@@ -894,7 +933,11 @@ export default function POSPage() {
               />
               <PriceOverrideDialog
                 item={overrideItem}
-                onClose={() => setOverrideItem(null)}
+                orderAmount={orderRequestAmount}
+                onClose={() => {
+                  setOverrideItem(null);
+                  setOrderRequestAmount(null);
+                }}
                 onRequested={() => void loadOverrides()}
               />
             </div>
@@ -944,6 +987,8 @@ export default function POSPage() {
                 onSaveDocument={handleSaveDocument}
                 onConvertDocument={handleConvertDocument}
                 canConvertDocument={!!editingDocId && docMode !== "SALE"}
+                orderDiscountStatus={orderDiscountStatus}
+                onRequestOrderDiscount={() => setOrderRequestAmount(orderDiscountWanted)}
               />
             </div>
             {!sessionLoading && !session && (

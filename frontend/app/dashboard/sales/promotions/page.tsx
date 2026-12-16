@@ -172,6 +172,16 @@ export default function PromotionsPage() {
 
 const blank = { name: "", code: "", description: "", type: "PERCENT_OFF", value: "", buyQty: "2", getQty: "1", scope: "ALL", minQuantity: "1", startsAt: "", endsAt: "", allowBelowCost: false };
 const dateOnly = (d: string) => d.slice(0, 10);
+// Local calendar date as YYYY-MM-DD (toISOString would shift the day for users ahead of UTC).
+const localDate = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const RUN_LENGTHS: { label: string; days: number }[] = [
+  { label: "1 day", days: 1 },
+  { label: "3 days", days: 3 },
+  { label: "7 days", days: 7 },
+  { label: "14 days", days: 14 },
+  { label: "30 days", days: 30 },
+];
 
 function PromotionDialog({ target, onClose, onSaved }: { target: Promotion | "new" | null; onClose: () => void; onSaved: () => void }) {
   const [f, setF] = useState(blank);
@@ -308,6 +318,25 @@ function PromotionDialog({ target, onClose, onSaved }: { target: Promotion | "ne
           <div>
             <Label>Ends</Label>
             <Input type="date" value={f.endsAt} onChange={(e) => set("endsAt", e.target.value)} />
+          </div>
+          <div className="col-span-2 flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-foreground">Run for (counting the start day):</span>
+            {RUN_LENGTHS.map((r) => (
+              <Button
+                key={r.days}
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const start = f.startsAt || localDate(new Date());
+                  const end = new Date(`${start}T00:00:00`);
+                  end.setDate(end.getDate() + r.days - 1);
+                  setF((x) => ({ ...x, startsAt: start, endsAt: localDate(end) }));
+                }}
+              >
+                {r.label}
+              </Button>
+            ))}
           </div>
           <div>
             <Label>Minimum quantity on the line</Label>

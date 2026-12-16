@@ -190,6 +190,7 @@ export class POSController {
         idempotencyKey,
         discount: dto.discount || 0,
         requireSession: !isAdmin,
+        expectedTotal: dto.expected_total,
       });
 
       if (discountApprovals.length) {

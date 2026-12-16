@@ -734,6 +734,8 @@ export class SalesService {
      * always linked to the sale (and its totals updated) when one exists.
      */
     requireSession?: boolean;
+    /** The total the till showed the customer; the sale is refused if the server's figure differs. */
+    expectedTotal?: number;
   }) {
     const {
       branchId,
@@ -748,6 +750,7 @@ export class SalesService {
       idempotencyKey,
       discount: orderDiscount = 0,
       requireSession = false,
+      expectedTotal,
     } = input;
 
     if (
@@ -824,6 +827,16 @@ export class SalesService {
       pricedItems,
       orderDiscount,
     );
+
+    // The screen's total and the server's can differ (a promotion started or ended, a price changed).
+    // Refuse rather than silently turning the difference into a credit balance or a short payment.
+    if (expectedTotal !== undefined && Math.floor(expectedTotal) !== totals.total) {
+      throw new AppError(
+        ErrorCode.INVALID_OPERATION,
+        409,
+        `The total changed from KSh ${Math.floor(expectedTotal).toLocaleString("en-KE")} to KSh ${totals.total.toLocaleString("en-KE")} (a price or promotion changed). Check the cart and try again.`,
+      );
+    }
 
     // Only what is owed is applied to the invoice. Cash handed over beyond the
     // total is change - it must not be booked as a payment or as cash received.

@@ -26,6 +26,8 @@ export const createPosSaleSchema = z.object({
   payment_reference: z.string().trim().max(120).optional().nullable(),
   payment_confirmed: z.boolean().optional(),
   discount: z.number().finite().min(0).optional(),
+  /** The total the till showed. The sale is refused if the server's figure differs (e.g. a promotion changed). */
+  expected_total: z.number().finite().min(0).optional(),
   customerId: z.string().min(1).optional().nullable(),
   notes: z.string().max(2000).optional().nullable(),
 }).superRefine((data, ctx) => {

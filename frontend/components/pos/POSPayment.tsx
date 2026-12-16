@@ -56,6 +56,9 @@ interface POSPaymentProps {
   onSaveDocument?: () => void;
   onConvertDocument?: () => void;
   canConvertDocument?: boolean;
+  /** Where an order discount stands: it needs an approved request before the sale can be completed. */
+  orderDiscountStatus?: "none" | "needed" | "pending" | "approved";
+  onRequestOrderDiscount?: () => void;
 }
 
 export const POSPayment: React.FC<POSPaymentProps> = ({
@@ -83,6 +86,8 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
   onSaveDocument,
   onConvertDocument,
   canConvertDocument = false,
+  orderDiscountStatus = "none",
+  onRequestOrderDiscount,
 }) => {
   const paymentMethods = [
     { value: "cash", label: "Cash", icon: Banknote, color: "bg-green-100 text-green-700" },
@@ -166,6 +171,18 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
           min="0"
           step="1"
         />
+        {orderDiscountStatus === "needed" && (
+          <p className="text-xs text-amber-700">
+            Discounts need approval.{" "}
+            <button type="button" className="text-primary underline" onClick={onRequestOrderDiscount}>
+              Request approval
+            </button>
+          </p>
+        )}
+        {orderDiscountStatus === "pending" && (
+          <p className="text-xs text-amber-700">Awaiting approval. It will unlock here once approved.</p>
+        )}
+        {orderDiscountStatus === "approved" && <p className="text-xs text-success">Discount approved.</p>}
       </div>}
 
       {/* Payment Method */}
@@ -323,6 +340,7 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
           disabled={
             loading || cartCount === 0 || (paymentMethod === "cash" && amountTendered < grandTotal)
             || (needsExternalConfirmation && !externalPaymentReady)
+            || orderDiscountStatus === "needed" || orderDiscountStatus === "pending"
           }
           className="h-14 w-full text-lg font-bold"
           size="lg"
