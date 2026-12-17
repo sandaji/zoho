@@ -76,6 +76,31 @@ export const DEFAULT_DEFINITIONS: DefaultDefinition[] = [
     ],
   },
   {
+    code: "DISCOUNT_APPROVAL",
+    name: "Discount approval",
+    description:
+      "Any manual discount on a till sale, draft or quote (a line discount or a discount on the whole order). The sales manager approves, and the branch manager also signs off when the discount reaches KSh 5,000. Approval is a one-time permit for that product, discount and quantity. Change the approvers or the limit in the designer.",
+    entityType: "DISCOUNT_APPROVAL",
+    stages: [
+      {
+        order: 1,
+        name: "Sales manager approval",
+        approverPermission: "workflow.price_override.sales_approve",
+        branchScoped: true,
+        escalateAfterHours: 2,
+        escalateToPermission: "workflow.price_override.branch_approve",
+      },
+      {
+        order: 2,
+        name: "Branch manager approval",
+        approverPermission: "workflow.price_override.branch_approve",
+        branchScoped: true,
+        minAmount: 5000,
+        escalateAfterHours: 4,
+      },
+    ],
+  },
+  {
     code: "EXPENSE_REPORT",
     name: "Expense report",
     description:

@@ -115,7 +115,7 @@ export default function POSPage() {
   const loadOverrides = async () => {
     try {
       const mine = await workflowService.mine();
-      setOverrides(mine.filter((w) => w.entityType === "PRICE_OVERRIDE"));
+      setOverrides(mine.filter((w) => w.entityType === "PRICE_OVERRIDE" || w.entityType === "DISCOUNT_APPROVAL"));
     } catch {
       setOverrides([]);
     }

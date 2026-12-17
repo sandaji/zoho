@@ -811,7 +811,7 @@ export class WorkflowService {
   /** Asks for permission to sell one product below its catalogue price. */
   async requestPriceOverride(
     ctx: WfContext,
-    d: { productId: string; requestedPrice: number; quantity: number; reason: string },
+    d: { productId: string; requestedPrice: number; quantity: number; reason: string; kind?: string },
   ) {
     if (!d.reason?.trim()) throw bad("Give a reason for the discount.");
     if (!(d.quantity > 0)) throw bad("Quantity must be above zero.");
@@ -824,9 +824,10 @@ export class WorkflowService {
     if (d.requestedPrice >= product.unit_price) throw bad("That price is not below the catalogue price, so no approval is needed.");
     const discountValue = Math.round((product.unit_price - d.requestedPrice) * d.quantity * 100) / 100;
     return this.start({
-      code: "PRICE_OVERRIDE",
+      // A discount goes to its own workflow (its own approvers and limit); a changed price stays a price override.
+      code: d.kind === "DISCOUNT" ? "DISCOUNT_APPROVAL" : "PRICE_OVERRIDE",
       entityId: crypto.randomUUID(),
-      title: `Price override: ${d.quantity} × ${product.name} at KSh ${d.requestedPrice} (list ${product.unit_price})`,
+      title: `${d.kind === "DISCOUNT" ? "Discount" : "Price override"}: ${d.quantity} × ${product.name} at a net KSh ${d.requestedPrice} each (list ${product.unit_price})`,
       summary: `${d.reason.trim()}${d.requestedPrice < product.cost_price ? " — BELOW COST" : ""}`,
       amount: discountValue,
       branchId: ctx.branchId ?? null,
@@ -872,7 +873,7 @@ export class WorkflowService {
 
     const insts = approvalIds.length
       ? await prisma.workflowInstance.findMany({
-          where: { id: { in: approvalIds }, entityType: "PRICE_OVERRIDE", status: "APPROVED", requestedById: userId },
+          where: { id: { in: approvalIds }, entityType: { in: ["PRICE_OVERRIDE", "DISCOUNT_APPROVAL"] }, status: "APPROVED", requestedById: userId },
         })
       : [];
     const used = new Set<string>();
@@ -916,7 +917,7 @@ export class WorkflowService {
     const amount = Math.floor(Number(d.amount));
     if (!(amount > 0)) throw bad("Enter a discount above zero.");
     return this.start({
-      code: "PRICE_OVERRIDE",
+      code: "DISCOUNT_APPROVAL",
       entityId: crypto.randomUUID(),
       title: `Order discount: KSh ${amount.toLocaleString("en-KE")}`,
       summary: d.reason.trim(),
@@ -933,7 +934,7 @@ export class WorkflowService {
     if (wanted <= 0 || perms.includes("sales.price.override")) return [];
     const insts = approvalIds.length
       ? await prisma.workflowInstance.findMany({
-          where: { id: { in: approvalIds }, entityType: "PRICE_OVERRIDE", status: "APPROVED", requestedById: userId },
+          where: { id: { in: approvalIds }, entityType: { in: ["PRICE_OVERRIDE", "DISCOUNT_APPROVAL"] }, status: "APPROVED", requestedById: userId },
         })
       : [];
     const match = insts.find((i) => {

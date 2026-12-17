@@ -5,9 +5,10 @@
  * shown to the cashier is the total the server will charge. Unit prices
  * ALREADY INCLUDE VAT:
  *   - line gross    = floor(qty * unitPrice)           (what the customer pays before discount)
- *   - line subtotal = floor(gross / (1 + taxRate))     (ex-VAT amount)
- *   - line tax      = gross - subtotal                 (the VAT inside the price)
- *   - line total    = floor(gross - discount)
+ *   - line total    = floor(gross - discount)          (what the customer pays)
+ *   - line tax      = total - floor(total / (1 + taxRate))   (VAT is due on what is paid, AFTER discount)
+ *   - line subtotal = gross - tax                      (so subtotal - discount = net ex-VAT revenue,
+ *                                                       and subtotal + tax - discount = total)
  *   - document totals are the sums of the lines
  *   - the whole-order discount is clamped to what is left to pay
  * If the backend rules change, change them here too. The server is the source of
@@ -58,22 +59,26 @@ export function computeCartTotals(
 
   for (const line of lines) {
     const gross = Math.floor(line.quantity * line.unit_price);
-    const split = splitVat(gross, line.tax_rate);
     const discount = lineDiscount(line);
-    subtotal += split.net;
+    const payable = Math.floor(gross - discount);
+    // VAT is due on what the customer pays, after the discount.
+    const split = splitVat(payable, line.tax_rate);
+    subtotal += gross - split.tax;
     tax += split.tax;
     itemDiscount += discount;
-    linesTotal += Math.floor(gross - discount);
+    linesTotal += payable;
   }
 
   const orderDiscountApplied = Math.max(
     0,
     Math.min(Math.floor(orderDiscount || 0), linesTotal),
   );
+  // The order discount is VAT-inclusive too: it removes its share of the VAT (same rule as the server).
+  const taxShare = linesTotal > 0 ? Math.round((orderDiscountApplied * tax) / linesTotal) : 0;
 
   return {
-    subtotal,
-    tax,
+    subtotal: subtotal + taxShare,
+    tax: tax - taxShare,
     itemDiscount,
     orderDiscountApplied,
     grandTotal: linesTotal - orderDiscountApplied,

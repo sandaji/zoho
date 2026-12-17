@@ -150,6 +150,8 @@ registerWorkflowHandler("STOCK_COUNT", {
 // Price override: approval is itself the permit (checked when the document is saved),
 // so there is nothing to apply.
 registerWorkflowHandler("PRICE_OVERRIDE", { onApproved: async () => {} });
+// Discount approval: same idea, the approval is the permit.
+registerWorkflowHandler("DISCOUNT_APPROVAL", { onApproved: async () => {} });
 
 // Vendor change: approval applies the new vendor. Rejection / withdrawal leaves the product as it is.
 registerWorkflowHandler("PRODUCT_VENDOR_CHANGE", {

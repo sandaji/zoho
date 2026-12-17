@@ -123,7 +123,7 @@ export const workflowService = {
     call<WfInstance>(`/v1/workflow/instances/${id}/cancel`, "POST", { reason }),
   retryOutcome: (id: string) => call<WfInstance>(`/v1/workflow/instances/${id}/retry-outcome`, "POST"),
 
-  requestPriceOverride: (d: { productId: string; requestedPrice: number; quantity: number; reason: string }) =>
+  requestPriceOverride: (d: { productId: string; requestedPrice: number; quantity: number; reason: string; kind?: "DISCOUNT" }) =>
     call<WfInstance>("/v1/workflow/price-override", "POST", d),
 
   requestOrderDiscount: (d: { amount: number; reason: string }) =>

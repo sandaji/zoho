@@ -31,9 +31,9 @@ export interface LineItemInput {
 }
 
 export interface LineItemTotals {
-  subtotal: number;    // the VAT-exclusive amount (before discount): quantity × unitPrice less its VAT
-  taxAmount: number;   // the VAT contained in quantity × unitPrice (on the pre-discount base)
-  discount: number;    // line-level discount amount (from input)
+  subtotal: number;    // quantity × unitPrice less the VAT actually due (so subtotal − discount = the net, ex-VAT revenue)
+  taxAmount: number;   // the VAT inside what the customer pays AFTER the discount
+  discount: number;    // line-level discount amount (VAT-inclusive, from input)
   total: number;       // subtotal + taxAmount − discount = what the customer pays (incl. VAT)
   taxRate: number;     // echoed back for convenience
 }
@@ -48,9 +48,11 @@ export interface DocumentTotals {
 /**
  * Compute all monetary fields for a single line item.
  *
- * Tax is applied to the pre-discount subtotal — the same convention used
- * throughout the original helpers.  If your jurisdiction requires tax on
- * the after-discount base, adjust taxAmount to `(subtotal - discount) * taxRate`.
+ * VAT is worked out on what the customer actually pays, i.e. AFTER the discount
+ * (a discounted sale owes less VAT). To keep `subtotal + tax − discount = total`
+ * true on every receipt and report, `subtotal` is the full price less the VAT due,
+ * so `subtotal − discount` is exactly the net (ex-VAT) revenue and the taxable
+ * amount to report.
  * 
  * All amounts are truncated (floored) to the nearest whole shilling — we
  * never round up a customer-facing charge.
@@ -59,15 +61,15 @@ export function calculateItemTotals(item: LineItemInput): LineItemTotals {
   const taxRate = item.taxRate ?? 0;
   // Unit prices include VAT, so this is what the customer pays before any discount.
   const gross = Math.floor(item.quantity * item.unitPrice);
-  // Take the VAT out to get the ex-VAT subtotal. The tiny epsilon stops float
-  // error (e.g. 116 / 1.16 = 99.99999...) from losing a whole shilling.
-  const subtotal = Math.floor(gross / (1 + taxRate) + 1e-9);
-  // The VAT is the remainder, so subtotal + taxAmount always equals gross exactly.
-  const taxAmount = gross - subtotal;
   // Never negative and never more than the line is worth (same clamp the till applies), so a bad
   // client can't produce a negative line total.
   const discount = Math.max(0, Math.min(Math.floor(item.discount ?? 0), gross));
   const total = Math.floor(gross - discount);
+  // Take the VAT out of what is actually paid. The tiny epsilon stops float error
+  // (e.g. 116 / 1.16 = 99.99999...) from losing a whole shilling.
+  const net = Math.floor(total / (1 + taxRate) + 1e-9);
+  const taxAmount = total - net;
+  const subtotal = gross - taxAmount;
 
   return { subtotal, taxAmount, discount, total, taxRate };
 }
@@ -113,9 +115,12 @@ export function applyOrderDiscount(
   const requested = Math.floor(Math.max(0, orderDiscount || 0));
   // Never discount past zero — clamp to what's actually left on the total.
   const applied = Math.min(requested, totals.total);
+  // The discount is VAT-inclusive, so it also removes its share of the VAT (spread in proportion to
+  // the VAT in the total). `subtotal` rises by the same amount so subtotal + tax − discount = total.
+  const taxShare = totals.total > 0 ? Math.round((applied * totals.tax) / totals.total) : 0;
   return {
-    subtotal: totals.subtotal,
-    tax: totals.tax,
+    subtotal: totals.subtotal + taxShare,
+    tax: totals.tax - taxShare,
     discount: totals.discount + applied,
     total: totals.total - applied,
   };

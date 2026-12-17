@@ -57,6 +57,7 @@ export function PriceOverrideDialog({ item, orderAmount = null, onClose, onReque
             requestedPrice: Math.round(netUnitPrice(item) * 10000) / 10000,
             quantity: item.quantity,
             reason: reason.trim(),
+            kind: item.discount > 0 ? "DISCOUNT" : undefined,
           })
         : await workflowService.requestOrderDiscount({ amount: orderAmount ?? 0, reason: reason.trim() });
       toast(`Request ${wf.instanceNumber} sent. Track it under Approvals.`, "success");

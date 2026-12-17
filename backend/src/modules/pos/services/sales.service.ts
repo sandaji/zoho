@@ -279,15 +279,31 @@ export class SalesService {
 
         // Deduct stock using canonical FIFO — updates StockBatch, Inventory
         // ledger, writes StockMovement audit row, and re-syncs BranchInventory.
+        let directCogs = 0;
         for (const item of preparedItems) {
-          await this.depleteStockAcrossWarehouses(tx, transactionWarehouses, {
+          const cost = await this.depleteStockAcrossWarehouses(tx, transactionWarehouses, {
             productId: item.productId,
             quantity: item.quantity,
             userId,
             salesId: invoice.id,
             reference: `Direct Invoice ${invoice.documentId}`,
           });
+          directCogs += Math.floor(cost);
         }
+
+        // Nothing is collected yet, so the whole invoice goes to receivables; revenue, VAT and cost of goods sold are booked now.
+        await AccountingService.recordSaleTransaction(tx, {
+          saleId: invoice.id,
+          date: new Date(),
+          amountPaid: 0,
+          paymentMethod: "credit",
+          subtotal: invoice.subtotal,
+          tax: invoice.tax,
+          total: invoice.total,
+          userId,
+          branchId,
+          cogs: directCogs,
+        });
 
         // Update customer's outstanding balance if a customer is attached
         if (invoice.customerId) {
@@ -508,15 +524,32 @@ export class SalesService {
 
         // REQUIREMENT 5: Deduct stock when invoice is created
         // Deduct stock using canonical FIFO
+        let convertCogs = 0;
         for (const item of source.items) {
-          await this.depleteStockAcrossWarehouses(tx, transactionWarehouses, {
+          const cost = await this.depleteStockAcrossWarehouses(tx, transactionWarehouses, {
             productId: item.productId,
             quantity: item.quantity,
             userId,
             salesId: invoice.id,
             reference: `Invoice ${invoice.documentId} (converted from ${source.type})`,
           });
+          convertCogs += Math.floor(cost);
         }
+
+        // Book the sale in the ledger, as a till sale does: cash/bank for what was received, receivable
+        // for the rest, revenue and VAT, and cost of goods sold against inventory.
+        await AccountingService.recordSaleTransaction(tx, {
+          saleId: invoice.id,
+          date: new Date(),
+          amountPaid: Math.floor(received),
+          paymentMethod,
+          subtotal: invoice.subtotal,
+          tax: invoice.tax,
+          total: invoice.total,
+          userId,
+          branchId,
+          cogs: convertCogs,
+        });
 
         // REQUIREMENT 2: Handle source document based on type
         if (source.type === SalesDocumentType.DRAFT) {
