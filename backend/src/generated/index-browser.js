@@ -135,7 +135,8 @@ exports.Prisma.UserScalarFieldEnum = {
   hasSystemAccess: 'hasSystemAccess',
   role: 'role',
   employeeCode: 'employeeCode',
-  departmentId: 'departmentId'
+  departmentId: 'departmentId',
+  accessId: 'accessId'
 };
 
 exports.Prisma.BranchScalarFieldEnum = {
@@ -1349,6 +1350,8 @@ exports.Prisma.DepartmentScalarFieldEnum = {
   name: 'name',
   prefix: 'prefix',
   nextNumber: 'nextNumber',
+  code: 'code',
+  modules: 'modules',
   isActive: 'isActive',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

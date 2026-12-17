@@ -14829,6 +14829,7 @@ export namespace Prisma {
     role: string | null
     employeeCode: string | null
     departmentId: string | null
+    accessId: string | null
   }
 
   export type UserMaxAggregateOutputType = {
@@ -14847,6 +14848,7 @@ export namespace Prisma {
     role: string | null
     employeeCode: string | null
     departmentId: string | null
+    accessId: string | null
   }
 
   export type UserCountAggregateOutputType = {
@@ -14865,6 +14867,7 @@ export namespace Prisma {
     role: number
     employeeCode: number
     departmentId: number
+    accessId: number
     _all: number
   }
 
@@ -14893,6 +14896,7 @@ export namespace Prisma {
     role?: true
     employeeCode?: true
     departmentId?: true
+    accessId?: true
   }
 
   export type UserMaxAggregateInputType = {
@@ -14911,6 +14915,7 @@ export namespace Prisma {
     role?: true
     employeeCode?: true
     departmentId?: true
+    accessId?: true
   }
 
   export type UserCountAggregateInputType = {
@@ -14929,6 +14934,7 @@ export namespace Prisma {
     role?: true
     employeeCode?: true
     departmentId?: true
+    accessId?: true
     _all?: true
   }
 
@@ -15034,6 +15040,7 @@ export namespace Prisma {
     role: string
     employeeCode: string | null
     departmentId: string | null
+    accessId: string | null
     _count: UserCountAggregateOutputType | null
     _avg: UserAvgAggregateOutputType | null
     _sum: UserSumAggregateOutputType | null
@@ -15071,6 +15078,7 @@ export namespace Prisma {
     role?: boolean
     employeeCode?: boolean
     departmentId?: boolean
+    accessId?: boolean
     approvedApprovals?: boolean | User$approvedApprovalsArgs<ExtArgs>
     requestedApprovals?: boolean | User$requestedApprovalsArgs<ExtArgs>
     auditLogs?: boolean | User$auditLogsArgs<ExtArgs>
@@ -15134,6 +15142,7 @@ export namespace Prisma {
     role?: boolean
     employeeCode?: boolean
     departmentId?: boolean
+    accessId?: boolean
     branch?: boolean | User$branchArgs<ExtArgs>
     department?: boolean | User$departmentArgs<ExtArgs>
   }, ExtArgs["result"]["user"]>
@@ -15154,6 +15163,7 @@ export namespace Prisma {
     role?: boolean
     employeeCode?: boolean
     departmentId?: boolean
+    accessId?: boolean
     branch?: boolean | User$branchArgs<ExtArgs>
     department?: boolean | User$departmentArgs<ExtArgs>
   }, ExtArgs["result"]["user"]>
@@ -15174,9 +15184,10 @@ export namespace Prisma {
     role?: boolean
     employeeCode?: boolean
     departmentId?: boolean
+    accessId?: boolean
   }
 
-  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "passwordHash" | "name" | "phone" | "branchId" | "isActive" | "createdAt" | "updatedAt" | "salesPrefix" | "lastSequence" | "hasSystemAccess" | "role" | "employeeCode" | "departmentId", ExtArgs["result"]["user"]>
+  export type UserOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "email" | "passwordHash" | "name" | "phone" | "branchId" | "isActive" | "createdAt" | "updatedAt" | "salesPrefix" | "lastSequence" | "hasSystemAccess" | "role" | "employeeCode" | "departmentId" | "accessId", ExtArgs["result"]["user"]>
   export type UserInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     approvedApprovals?: boolean | User$approvedApprovalsArgs<ExtArgs>
     requestedApprovals?: boolean | User$requestedApprovalsArgs<ExtArgs>
@@ -15297,6 +15308,10 @@ export namespace Prisma {
       role: string
       employeeCode: string | null
       departmentId: string | null
+      /**
+       * Personal sign-in ID, used with the department's code and the password
+       */
+      accessId: string | null
     }, ExtArgs["result"]["user"]>
     composites: {}
   }
@@ -15779,6 +15794,7 @@ export namespace Prisma {
     readonly role: FieldRef<"User", 'String'>
     readonly employeeCode: FieldRef<"User", 'String'>
     readonly departmentId: FieldRef<"User", 'String'>
+    readonly accessId: FieldRef<"User", 'String'>
   }
     
 
@@ -118405,6 +118421,7 @@ export namespace Prisma {
     name: string | null
     prefix: string | null
     nextNumber: number | null
+    code: string | null
     isActive: boolean | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -118415,6 +118432,7 @@ export namespace Prisma {
     name: string | null
     prefix: string | null
     nextNumber: number | null
+    code: string | null
     isActive: boolean | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -118425,6 +118443,8 @@ export namespace Prisma {
     name: number
     prefix: number
     nextNumber: number
+    code: number
+    modules: number
     isActive: number
     createdAt: number
     updatedAt: number
@@ -118445,6 +118465,7 @@ export namespace Prisma {
     name?: true
     prefix?: true
     nextNumber?: true
+    code?: true
     isActive?: true
     createdAt?: true
     updatedAt?: true
@@ -118455,6 +118476,7 @@ export namespace Prisma {
     name?: true
     prefix?: true
     nextNumber?: true
+    code?: true
     isActive?: true
     createdAt?: true
     updatedAt?: true
@@ -118465,6 +118487,8 @@ export namespace Prisma {
     name?: true
     prefix?: true
     nextNumber?: true
+    code?: true
+    modules?: true
     isActive?: true
     createdAt?: true
     updatedAt?: true
@@ -118562,6 +118586,8 @@ export namespace Prisma {
     name: string
     prefix: string
     nextNumber: number
+    code: string | null
+    modules: string[]
     isActive: boolean
     createdAt: Date
     updatedAt: Date
@@ -118591,6 +118617,8 @@ export namespace Prisma {
     name?: boolean
     prefix?: boolean
     nextNumber?: boolean
+    code?: boolean
+    modules?: boolean
     isActive?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -118606,6 +118634,8 @@ export namespace Prisma {
     name?: boolean
     prefix?: boolean
     nextNumber?: boolean
+    code?: boolean
+    modules?: boolean
     isActive?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -118616,6 +118646,8 @@ export namespace Prisma {
     name?: boolean
     prefix?: boolean
     nextNumber?: boolean
+    code?: boolean
+    modules?: boolean
     isActive?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -118626,12 +118658,14 @@ export namespace Prisma {
     name?: boolean
     prefix?: boolean
     nextNumber?: boolean
+    code?: boolean
+    modules?: boolean
     isActive?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type DepartmentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "prefix" | "nextNumber" | "isActive" | "createdAt" | "updatedAt", ExtArgs["result"]["department"]>
+  export type DepartmentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "name" | "prefix" | "nextNumber" | "code" | "modules" | "isActive" | "createdAt" | "updatedAt", ExtArgs["result"]["department"]>
   export type DepartmentInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     users?: boolean | Department$usersArgs<ExtArgs>
     purchaseOrders?: boolean | Department$purchaseOrdersArgs<ExtArgs>
@@ -118655,6 +118689,14 @@ export namespace Prisma {
       name: string
       prefix: string
       nextNumber: number
+      /**
+       * Department ID typed at sign-in, e.g. accounts16
+       */
+      code: string | null
+      /**
+       * Module keys from src/config/department-modules.ts. Empty = not restricted yet.
+       */
+      modules: string[]
       isActive: boolean
       createdAt: Date
       updatedAt: Date
@@ -119089,6 +119131,8 @@ export namespace Prisma {
     readonly name: FieldRef<"Department", 'String'>
     readonly prefix: FieldRef<"Department", 'String'>
     readonly nextNumber: FieldRef<"Department", 'Int'>
+    readonly code: FieldRef<"Department", 'String'>
+    readonly modules: FieldRef<"Department", 'String[]'>
     readonly isActive: FieldRef<"Department", 'Boolean'>
     readonly createdAt: FieldRef<"Department", 'DateTime'>
     readonly updatedAt: FieldRef<"Department", 'DateTime'>
@@ -161128,7 +161172,8 @@ export namespace Prisma {
     hasSystemAccess: 'hasSystemAccess',
     role: 'role',
     employeeCode: 'employeeCode',
-    departmentId: 'departmentId'
+    departmentId: 'departmentId',
+    accessId: 'accessId'
   };
 
   export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
@@ -162594,6 +162639,8 @@ export namespace Prisma {
     name: 'name',
     prefix: 'prefix',
     nextNumber: 'nextNumber',
+    code: 'code',
+    modules: 'modules',
     isActive: 'isActive',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
@@ -164148,6 +164195,7 @@ export namespace Prisma {
     role?: StringFilter<"User"> | string
     employeeCode?: StringNullableFilter<"User"> | string | null
     departmentId?: StringNullableFilter<"User"> | string | null
+    accessId?: StringNullableFilter<"User"> | string | null
     approvedApprovals?: ApprovalRequestListRelationFilter
     requestedApprovals?: ApprovalRequestListRelationFilter
     auditLogs?: AuditLogListRelationFilter
@@ -164210,6 +164258,7 @@ export namespace Prisma {
     role?: SortOrder
     employeeCode?: SortOrderInput | SortOrder
     departmentId?: SortOrderInput | SortOrder
+    accessId?: SortOrderInput | SortOrder
     approvedApprovals?: ApprovalRequestOrderByRelationAggregateInput
     requestedApprovals?: ApprovalRequestOrderByRelationAggregateInput
     auditLogs?: AuditLogOrderByRelationAggregateInput
@@ -164261,6 +164310,7 @@ export namespace Prisma {
     email?: string
     salesPrefix?: string
     employeeCode?: string
+    accessId?: string
     AND?: UserWhereInput | UserWhereInput[]
     OR?: UserWhereInput[]
     NOT?: UserWhereInput | UserWhereInput[]
@@ -164319,7 +164369,7 @@ export namespace Prisma {
     roles?: RoleAssignmentListRelationFilter
     branch?: XOR<BranchNullableScalarRelationFilter, BranchWhereInput> | null
     department?: XOR<DepartmentNullableScalarRelationFilter, DepartmentWhereInput> | null
-  }, "id" | "email" | "salesPrefix" | "employeeCode">
+  }, "id" | "email" | "salesPrefix" | "employeeCode" | "accessId">
 
   export type UserOrderByWithAggregationInput = {
     id?: SortOrder
@@ -164337,6 +164387,7 @@ export namespace Prisma {
     role?: SortOrder
     employeeCode?: SortOrderInput | SortOrder
     departmentId?: SortOrderInput | SortOrder
+    accessId?: SortOrderInput | SortOrder
     _count?: UserCountOrderByAggregateInput
     _avg?: UserAvgOrderByAggregateInput
     _max?: UserMaxOrderByAggregateInput
@@ -164363,6 +164414,7 @@ export namespace Prisma {
     role?: StringWithAggregatesFilter<"User"> | string
     employeeCode?: StringNullableWithAggregatesFilter<"User"> | string | null
     departmentId?: StringNullableWithAggregatesFilter<"User"> | string | null
+    accessId?: StringNullableWithAggregatesFilter<"User"> | string | null
   }
 
   export type BranchWhereInput = {
@@ -172229,6 +172281,8 @@ export namespace Prisma {
     name?: StringFilter<"Department"> | string
     prefix?: StringFilter<"Department"> | string
     nextNumber?: IntFilter<"Department"> | number
+    code?: StringNullableFilter<"Department"> | string | null
+    modules?: StringNullableListFilter<"Department">
     isActive?: BoolFilter<"Department"> | boolean
     createdAt?: DateTimeFilter<"Department"> | Date | string
     updatedAt?: DateTimeFilter<"Department"> | Date | string
@@ -172243,6 +172297,8 @@ export namespace Prisma {
     name?: SortOrder
     prefix?: SortOrder
     nextNumber?: SortOrder
+    code?: SortOrderInput | SortOrder
+    modules?: SortOrder
     isActive?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -172256,10 +172312,12 @@ export namespace Prisma {
     id?: string
     name?: string
     prefix?: string
+    code?: string
     AND?: DepartmentWhereInput | DepartmentWhereInput[]
     OR?: DepartmentWhereInput[]
     NOT?: DepartmentWhereInput | DepartmentWhereInput[]
     nextNumber?: IntFilter<"Department"> | number
+    modules?: StringNullableListFilter<"Department">
     isActive?: BoolFilter<"Department"> | boolean
     createdAt?: DateTimeFilter<"Department"> | Date | string
     updatedAt?: DateTimeFilter<"Department"> | Date | string
@@ -172267,13 +172325,15 @@ export namespace Prisma {
     purchaseOrders?: PurchaseOrderListRelationFilter
     purchaseRequisitions?: PurchaseRequisitionListRelationFilter
     expenseReports?: ExpenseReportListRelationFilter
-  }, "id" | "name" | "prefix">
+  }, "id" | "name" | "prefix" | "code">
 
   export type DepartmentOrderByWithAggregationInput = {
     id?: SortOrder
     name?: SortOrder
     prefix?: SortOrder
     nextNumber?: SortOrder
+    code?: SortOrderInput | SortOrder
+    modules?: SortOrder
     isActive?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -172292,6 +172352,8 @@ export namespace Prisma {
     name?: StringWithAggregatesFilter<"Department"> | string
     prefix?: StringWithAggregatesFilter<"Department"> | string
     nextNumber?: IntWithAggregatesFilter<"Department"> | number
+    code?: StringNullableWithAggregatesFilter<"Department"> | string | null
+    modules?: StringNullableListFilter<"Department">
     isActive?: BoolWithAggregatesFilter<"Department"> | boolean
     createdAt?: DateTimeWithAggregatesFilter<"Department"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"Department"> | Date | string
@@ -175656,6 +175718,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -175718,6 +175781,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -175776,6 +175840,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -175838,6 +175903,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -175898,6 +175964,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
   }
 
   export type UserUpdateManyMutationInput = {
@@ -175914,6 +175981,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type UserUncheckedUpdateManyInput = {
@@ -175932,6 +176000,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type BranchCreateInput = {
@@ -184627,6 +184696,8 @@ export namespace Prisma {
     name: string
     prefix: string
     nextNumber?: number
+    code?: string | null
+    modules?: DepartmentCreatemodulesInput | string[]
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -184641,6 +184712,8 @@ export namespace Prisma {
     name: string
     prefix: string
     nextNumber?: number
+    code?: string | null
+    modules?: DepartmentCreatemodulesInput | string[]
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -184655,6 +184728,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     prefix?: StringFieldUpdateOperationsInput | string
     nextNumber?: IntFieldUpdateOperationsInput | number
+    code?: NullableStringFieldUpdateOperationsInput | string | null
+    modules?: DepartmentUpdatemodulesInput | string[]
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -184669,6 +184744,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     prefix?: StringFieldUpdateOperationsInput | string
     nextNumber?: IntFieldUpdateOperationsInput | number
+    code?: NullableStringFieldUpdateOperationsInput | string | null
+    modules?: DepartmentUpdatemodulesInput | string[]
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -184683,6 +184760,8 @@ export namespace Prisma {
     name: string
     prefix: string
     nextNumber?: number
+    code?: string | null
+    modules?: DepartmentCreatemodulesInput | string[]
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -184693,6 +184772,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     prefix?: StringFieldUpdateOperationsInput | string
     nextNumber?: IntFieldUpdateOperationsInput | number
+    code?: NullableStringFieldUpdateOperationsInput | string | null
+    modules?: DepartmentUpdatemodulesInput | string[]
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -184703,6 +184784,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     prefix?: StringFieldUpdateOperationsInput | string
     nextNumber?: IntFieldUpdateOperationsInput | number
+    code?: NullableStringFieldUpdateOperationsInput | string | null
+    modules?: DepartmentUpdatemodulesInput | string[]
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -189048,6 +189131,7 @@ export namespace Prisma {
     role?: SortOrder
     employeeCode?: SortOrder
     departmentId?: SortOrder
+    accessId?: SortOrder
   }
 
   export type UserAvgOrderByAggregateInput = {
@@ -189070,6 +189154,7 @@ export namespace Prisma {
     role?: SortOrder
     employeeCode?: SortOrder
     departmentId?: SortOrder
+    accessId?: SortOrder
   }
 
   export type UserMinOrderByAggregateInput = {
@@ -189088,6 +189173,7 @@ export namespace Prisma {
     role?: SortOrder
     employeeCode?: SortOrder
     departmentId?: SortOrder
+    accessId?: SortOrder
   }
 
   export type UserSumOrderByAggregateInput = {
@@ -195202,11 +195288,21 @@ export namespace Prisma {
     _max?: NestedEnumVATTypeFilter<$PrismaModel>
   }
 
+  export type StringNullableListFilter<$PrismaModel = never> = {
+    equals?: string[] | ListStringFieldRefInput<$PrismaModel> | null
+    has?: string | StringFieldRefInput<$PrismaModel> | null
+    hasEvery?: string[] | ListStringFieldRefInput<$PrismaModel>
+    hasSome?: string[] | ListStringFieldRefInput<$PrismaModel>
+    isEmpty?: boolean
+  }
+
   export type DepartmentCountOrderByAggregateInput = {
     id?: SortOrder
     name?: SortOrder
     prefix?: SortOrder
     nextNumber?: SortOrder
+    code?: SortOrder
+    modules?: SortOrder
     isActive?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -195221,6 +195317,7 @@ export namespace Prisma {
     name?: SortOrder
     prefix?: SortOrder
     nextNumber?: SortOrder
+    code?: SortOrder
     isActive?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -195231,6 +195328,7 @@ export namespace Prisma {
     name?: SortOrder
     prefix?: SortOrder
     nextNumber?: SortOrder
+    code?: SortOrder
     isActive?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -196742,14 +196840,6 @@ export namespace Prisma {
     price?: SortOrder
     service?: SortOrder
     overall?: SortOrder
-  }
-
-  export type StringNullableListFilter<$PrismaModel = never> = {
-    equals?: string[] | ListStringFieldRefInput<$PrismaModel> | null
-    has?: string | StringFieldRefInput<$PrismaModel> | null
-    hasEvery?: string[] | ListStringFieldRefInput<$PrismaModel>
-    hasSome?: string[] | ListStringFieldRefInput<$PrismaModel>
-    isEmpty?: boolean
   }
 
   export type PromotionCountOrderByAggregateInput = {
@@ -205354,6 +205444,10 @@ export namespace Prisma {
     update?: XOR<XOR<BranchUpdateToOneWithWhereWithoutVat_transactionsInput, BranchUpdateWithoutVat_transactionsInput>, BranchUncheckedUpdateWithoutVat_transactionsInput>
   }
 
+  export type DepartmentCreatemodulesInput = {
+    set: string[]
+  }
+
   export type UserCreateNestedManyWithoutDepartmentInput = {
     create?: XOR<UserCreateWithoutDepartmentInput, UserUncheckedCreateWithoutDepartmentInput> | UserCreateWithoutDepartmentInput[] | UserUncheckedCreateWithoutDepartmentInput[]
     connectOrCreate?: UserCreateOrConnectWithoutDepartmentInput | UserCreateOrConnectWithoutDepartmentInput[]
@@ -205408,6 +205502,11 @@ export namespace Prisma {
     connectOrCreate?: ExpenseReportCreateOrConnectWithoutDepartmentInput | ExpenseReportCreateOrConnectWithoutDepartmentInput[]
     createMany?: ExpenseReportCreateManyDepartmentInputEnvelope
     connect?: ExpenseReportWhereUniqueInput | ExpenseReportWhereUniqueInput[]
+  }
+
+  export type DepartmentUpdatemodulesInput = {
+    set?: string[]
+    push?: string | string[]
   }
 
   export type UserUpdateManyWithoutDepartmentNestedInput = {
@@ -208842,6 +208941,8 @@ export namespace Prisma {
     name: string
     prefix: string
     nextNumber?: number
+    code?: string | null
+    modules?: DepartmentCreatemodulesInput | string[]
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -208855,6 +208956,8 @@ export namespace Prisma {
     name: string
     prefix: string
     nextNumber?: number
+    code?: string | null
+    modules?: DepartmentCreatemodulesInput | string[]
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -210126,6 +210229,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     prefix?: StringFieldUpdateOperationsInput | string
     nextNumber?: IntFieldUpdateOperationsInput | number
+    code?: NullableStringFieldUpdateOperationsInput | string | null
+    modules?: DepartmentUpdatemodulesInput | string[]
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -210139,6 +210244,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     prefix?: StringFieldUpdateOperationsInput | string
     nextNumber?: IntFieldUpdateOperationsInput | number
+    code?: NullableStringFieldUpdateOperationsInput | string | null
+    modules?: DepartmentUpdatemodulesInput | string[]
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -210987,6 +211094,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -211047,6 +211155,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -211694,6 +211803,7 @@ export namespace Prisma {
     role?: StringFilter<"User"> | string
     employeeCode?: StringNullableFilter<"User"> | string | null
     departmentId?: StringNullableFilter<"User"> | string | null
+    accessId?: StringNullableFilter<"User"> | string | null
   }
 
   export type VATTransactionUpsertWithWhereUniqueWithoutBranchInput = {
@@ -211918,6 +212028,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -211979,6 +212090,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -212198,6 +212310,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -212259,6 +212372,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -215267,6 +215381,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -215328,6 +215443,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -215390,6 +215506,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -215451,6 +215568,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -215552,6 +215670,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -215613,6 +215732,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -215675,6 +215795,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -215736,6 +215857,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -215798,6 +215920,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -215859,6 +215982,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -215921,6 +216045,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -215982,6 +216107,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -216193,6 +216319,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -216254,6 +216381,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -216322,6 +216450,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -216383,6 +216512,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -216496,6 +216626,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -216557,6 +216688,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -216625,6 +216757,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -216686,6 +216819,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -216754,6 +216888,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -216815,6 +216950,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -216883,6 +217019,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -216944,6 +217081,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -217099,6 +217237,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -217160,6 +217299,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -217222,6 +217362,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -217283,6 +217424,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -217417,6 +217559,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -217478,6 +217621,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -217546,6 +217690,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -217607,6 +217752,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -218035,6 +218181,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -218096,6 +218243,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -218169,6 +218317,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -218230,6 +218379,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -218571,6 +218721,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -218632,6 +218783,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -218694,6 +218846,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -218755,6 +218908,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -218817,6 +218971,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -218878,6 +219033,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -219007,6 +219163,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -219068,6 +219225,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -219464,6 +219622,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -219525,6 +219684,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -219593,6 +219753,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -219654,6 +219815,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -219722,6 +219884,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -219783,6 +219946,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -219924,6 +220088,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -219985,6 +220150,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -220603,6 +220769,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -220664,6 +220831,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -220857,6 +221025,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -220918,6 +221087,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -221346,6 +221516,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -221407,6 +221578,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -221644,6 +221816,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -221705,6 +221878,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -222179,6 +222353,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -222240,6 +222415,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -222391,6 +222567,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -222452,6 +222629,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -222915,6 +223093,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -222976,6 +223155,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -223204,6 +223384,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -223265,6 +223446,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -223701,6 +223883,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -223762,6 +223945,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -223824,6 +224008,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -223885,6 +224070,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -224053,6 +224239,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -224114,6 +224301,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -224210,6 +224398,8 @@ export namespace Prisma {
     name: string
     prefix: string
     nextNumber?: number
+    code?: string | null
+    modules?: DepartmentCreatemodulesInput | string[]
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -224223,6 +224413,8 @@ export namespace Prisma {
     name: string
     prefix: string
     nextNumber?: number
+    code?: string | null
+    modules?: DepartmentCreatemodulesInput | string[]
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -224336,6 +224528,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -224397,6 +224590,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -224465,6 +224659,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -224526,6 +224721,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -224712,6 +224908,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -224773,6 +224970,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -224881,6 +225079,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     prefix?: StringFieldUpdateOperationsInput | string
     nextNumber?: IntFieldUpdateOperationsInput | number
+    code?: NullableStringFieldUpdateOperationsInput | string | null
+    modules?: DepartmentUpdatemodulesInput | string[]
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -224894,6 +225094,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     prefix?: StringFieldUpdateOperationsInput | string
     nextNumber?: IntFieldUpdateOperationsInput | number
+    code?: NullableStringFieldUpdateOperationsInput | string | null
+    modules?: DepartmentUpdatemodulesInput | string[]
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -224997,6 +225199,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -225058,6 +225261,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -225120,6 +225324,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -225181,6 +225386,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -225301,6 +225507,8 @@ export namespace Prisma {
     name: string
     prefix: string
     nextNumber?: number
+    code?: string | null
+    modules?: DepartmentCreatemodulesInput | string[]
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -225314,6 +225522,8 @@ export namespace Prisma {
     name: string
     prefix: string
     nextNumber?: number
+    code?: string | null
+    modules?: DepartmentCreatemodulesInput | string[]
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -225427,6 +225637,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -225488,6 +225699,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -225556,6 +225768,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -225617,6 +225830,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -225749,6 +225963,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     prefix?: StringFieldUpdateOperationsInput | string
     nextNumber?: IntFieldUpdateOperationsInput | number
+    code?: NullableStringFieldUpdateOperationsInput | string | null
+    modules?: DepartmentUpdatemodulesInput | string[]
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -225762,6 +225978,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     prefix?: StringFieldUpdateOperationsInput | string
     nextNumber?: IntFieldUpdateOperationsInput | number
+    code?: NullableStringFieldUpdateOperationsInput | string | null
+    modules?: DepartmentUpdatemodulesInput | string[]
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -226117,6 +226335,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
     benefitEnrollments?: BenefitEnrollmentCreateNestedManyWithoutUserInput
@@ -226178,6 +226397,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
     benefitEnrollments?: BenefitEnrollmentUncheckedCreateNestedManyWithoutUserInput
@@ -226240,6 +226460,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
     benefitEnrollments?: BenefitEnrollmentCreateNestedManyWithoutUserInput
@@ -226301,6 +226522,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
     benefitEnrollments?: BenefitEnrollmentUncheckedCreateNestedManyWithoutUserInput
@@ -226374,6 +226596,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
     benefitEnrollments?: BenefitEnrollmentUpdateManyWithoutUserNestedInput
@@ -226435,6 +226658,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
     benefitEnrollments?: BenefitEnrollmentUncheckedUpdateManyWithoutUserNestedInput
@@ -226503,6 +226727,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
     benefitEnrollments?: BenefitEnrollmentUpdateManyWithoutUserNestedInput
@@ -226564,6 +226789,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
     benefitEnrollments?: BenefitEnrollmentUncheckedUpdateManyWithoutUserNestedInput
@@ -227026,6 +227252,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -227087,6 +227314,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -227304,6 +227532,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -227365,6 +227594,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -228009,6 +228239,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -228070,6 +228301,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -228194,6 +228426,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -228255,6 +228488,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -228941,6 +229175,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -229002,6 +229237,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -229064,6 +229300,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -229125,6 +229362,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -229245,6 +229483,8 @@ export namespace Prisma {
     name: string
     prefix: string
     nextNumber?: number
+    code?: string | null
+    modules?: DepartmentCreatemodulesInput | string[]
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -229258,6 +229498,8 @@ export namespace Prisma {
     name: string
     prefix: string
     nextNumber?: number
+    code?: string | null
+    modules?: DepartmentCreatemodulesInput | string[]
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -229328,6 +229570,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -229389,6 +229632,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -229457,6 +229701,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -229518,6 +229763,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -229650,6 +229896,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     prefix?: StringFieldUpdateOperationsInput | string
     nextNumber?: IntFieldUpdateOperationsInput | number
+    code?: NullableStringFieldUpdateOperationsInput | string | null
+    modules?: DepartmentUpdatemodulesInput | string[]
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -229663,6 +229911,8 @@ export namespace Prisma {
     name?: StringFieldUpdateOperationsInput | string
     prefix?: StringFieldUpdateOperationsInput | string
     nextNumber?: IntFieldUpdateOperationsInput | number
+    code?: NullableStringFieldUpdateOperationsInput | string | null
+    modules?: DepartmentUpdatemodulesInput | string[]
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -229819,6 +230069,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -229880,6 +230131,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -229969,6 +230221,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -230030,6 +230283,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -230770,6 +231024,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -230831,6 +231086,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -231033,6 +231289,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -231094,6 +231351,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -233420,6 +233678,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -233481,6 +233740,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -233587,6 +233847,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -233648,6 +233909,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -233732,6 +233994,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -233793,6 +234056,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -233899,6 +234163,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -233960,6 +234225,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -234228,6 +234494,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -234289,6 +234556,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -234399,6 +234667,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -234460,6 +234729,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -234517,6 +234787,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -234578,6 +234849,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -234651,6 +234923,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -234712,6 +234985,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -234769,6 +235043,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -234830,6 +235105,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -234892,6 +235168,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -234953,6 +235230,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -235026,6 +235304,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -235087,6 +235366,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -235155,6 +235435,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -235216,6 +235497,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -235273,6 +235555,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -235334,6 +235617,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -235407,6 +235691,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -235468,6 +235753,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -235594,6 +235880,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -235655,6 +235942,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -235759,6 +236047,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -235820,6 +236109,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -236235,6 +236525,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -236296,6 +236587,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -236402,6 +236694,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -236463,6 +236756,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -236520,6 +236814,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     benefitEnrollments?: BenefitEnrollmentCreateNestedManyWithoutUserInput
@@ -236581,6 +236876,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     benefitEnrollments?: BenefitEnrollmentUncheckedCreateNestedManyWithoutUserInput
@@ -236654,6 +236950,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     benefitEnrollments?: BenefitEnrollmentUpdateManyWithoutUserNestedInput
@@ -236715,6 +237012,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     benefitEnrollments?: BenefitEnrollmentUncheckedUpdateManyWithoutUserNestedInput
@@ -237408,6 +237706,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -237468,6 +237767,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -237760,6 +238060,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogCreateNestedManyWithoutUserInput
@@ -237821,6 +238122,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
     approvedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutApprovedByInput
     requestedApprovals?: ApprovalRequestUncheckedCreateNestedManyWithoutRequestedByInput
     auditLogs?: AuditLogUncheckedCreateNestedManyWithoutUserInput
@@ -237894,6 +238196,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -237955,6 +238258,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -241363,6 +241667,7 @@ export namespace Prisma {
     role?: string
     employeeCode?: string | null
     departmentId?: string | null
+    accessId?: string | null
   }
 
   export type VATTransactionCreateManyBranchInput = {
@@ -242381,6 +242686,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -242441,6 +242747,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -242500,6 +242807,7 @@ export namespace Prisma {
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
     departmentId?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type VATTransactionUpdateWithoutBranchInput = {
@@ -246951,6 +247259,7 @@ export namespace Prisma {
     hasSystemAccess?: boolean
     role?: string
     employeeCode?: string | null
+    accessId?: string | null
   }
 
   export type PurchaseOrderCreateManyDepartmentInput = {
@@ -247027,6 +247336,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUpdateManyWithoutUserNestedInput
@@ -247087,6 +247397,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
     approvedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutApprovedByNestedInput
     requestedApprovals?: ApprovalRequestUncheckedUpdateManyWithoutRequestedByNestedInput
     auditLogs?: AuditLogUncheckedUpdateManyWithoutUserNestedInput
@@ -247146,6 +247457,7 @@ export namespace Prisma {
     hasSystemAccess?: BoolFieldUpdateOperationsInput | boolean
     role?: StringFieldUpdateOperationsInput | string
     employeeCode?: NullableStringFieldUpdateOperationsInput | string | null
+    accessId?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type PurchaseOrderUpdateWithoutDepartmentInput = {

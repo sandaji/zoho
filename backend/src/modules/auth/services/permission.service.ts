@@ -22,7 +22,7 @@ const SCOPE_PRIORITY: Record<AccessScope, number> = {
 // Keep older permission codes mapped to their current feature checks so
 // existing role assignments continue to work with scoped route middleware.
 const PERMISSION_ALIASES: Record<string, string[]> = {
-  "finance.reports.view": ["finance.report.aging", "admin.user.manage"],
+  "finance.reports.view": ["finance.report.aging"],
   "purchasing.vendor.view": ["procurement.vendor.view"],
   "purchasing.vendor.manage": ["procurement.vendor.manage"],
   "purchasing.order.create": ["procurement.order.create"],

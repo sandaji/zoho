@@ -24,6 +24,8 @@ model User {
   role                          String                  @default("warehouse_staff")
   employeeCode                  String?                 @unique @map("employee_code")
   departmentId                  String?                 @map("department_id")
+  /// Personal sign-in ID, used with the department's code and the password
+  accessId                      String?                 @unique @map("access_id")
   approvedApprovals             ApprovalRequest[]       @relation("ApprovedApprovals")
   requestedApprovals            ApprovalRequest[]       @relation("RequestedApprovals")
   auditLogs                     AuditLog[]
@@ -2006,6 +2008,10 @@ model Department {
   name                 String                @unique
   prefix               String                @unique @db.VarChar(2)
   nextNumber           Int                   @default(1) @map("next_number")
+  /// Department ID typed at sign-in, e.g. accounts16
+  code                 String?               @unique
+  /// Module keys from src/config/department-modules.ts. Empty = not restricted yet.
+  modules              String[]              @default([])
   isActive             Boolean               @default(true)
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt

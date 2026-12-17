@@ -29,8 +29,8 @@ const authController = new AuthController();
  */
 router.post(
   "/login",
-  authLimiter,
   validateBody(loginSchema),
+  authLimiter,
   (req: Request, res: Response, next: NextFunction) =>
     authController.login(req, res, next),
 );
