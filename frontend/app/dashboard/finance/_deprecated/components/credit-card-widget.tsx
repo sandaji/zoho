@@ -31,7 +31,7 @@ export function CreditCardWidget({
   return (
     <Card
       className={cn(
-        "relative overflow-hidden border-0 bg-gradient-to-br from-[#104f38] via-[#156e4f] to-[#1a8a63] p-6 text-white shadow-xl",
+        "relative overflow-hidden border-0 bg-gradient-to-br from-primary via-primary/90 to-info p-6 text-primary-foreground shadow-xl",
         className
       )}
     >
@@ -78,7 +78,7 @@ export function CreditCardWidget({
       </div>
 
       {/* Accent Strip */}
-      <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-[#cff07d] via-[#a8d65e] to-[#cff07d]" />
+      <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-success via-success/70 to-success" />
     </Card>
   );
 }

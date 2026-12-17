@@ -34,16 +34,16 @@ const NEUTRAL_ACCENT: Omit<ModuleAccentStyle, "chartColor"> = {
 };
 
 export const MODULE_ACCENTS: Record<string, ModuleAccentStyle> = {
-  home: { ...NEUTRAL_ACCENT, chartColor: "#607080" },
-  sales: { ...PRIMARY_ACCENT, chartColor: "#1060D0" },
-  inventory: { ...PRIMARY_ACCENT, chartColor: "#1050A0" },
-  finance: { ...PRIMARY_ACCENT, chartColor: "#D09020" },
-  procurement: { ...PRIMARY_ACCENT, chartColor: "#168050" },
-  hr: { ...PRIMARY_ACCENT, chartColor: "#D04040" },
-  logistics: { ...PRIMARY_ACCENT, chartColor: "#4A87E0" },
-  admin: { ...PRIMARY_ACCENT, chartColor: "#0B4088" },
+  home: { ...NEUTRAL_ACCENT, chartColor: "var(--chart-5)" },
+  sales: { ...PRIMARY_ACCENT, chartColor: "var(--chart-1)" },
+  inventory: { ...PRIMARY_ACCENT, chartColor: "var(--chart-2)" },
+  finance: { ...PRIMARY_ACCENT, chartColor: "var(--chart-4)" },
+  procurement: { ...PRIMARY_ACCENT, chartColor: "var(--chart-3)" },
+  hr: { ...PRIMARY_ACCENT, chartColor: "var(--destructive)" },
+  logistics: { ...PRIMARY_ACCENT, chartColor: "var(--chart-7)" },
+  admin: { ...PRIMARY_ACCENT, chartColor: "var(--info)" },
   // Semantic variants accepted by <StatCard variant="...">
-  default: { ...NEUTRAL_ACCENT, chartColor: "#607080" },
+  default: { ...NEUTRAL_ACCENT, chartColor: "var(--chart-5)" },
   success: {
     text: "text-foreground",
     icon: "text-success",
@@ -52,7 +52,7 @@ export const MODULE_ACCENTS: Record<string, ModuleAccentStyle> = {
     bg: "bg-card",
     border: "border-border",
     badge: "bg-success-muted text-success",
-    chartColor: "#168050",
+    chartColor: "var(--success)",
   },
   emerald: {
     text: "text-foreground",
@@ -62,7 +62,7 @@ export const MODULE_ACCENTS: Record<string, ModuleAccentStyle> = {
     bg: "bg-card",
     border: "border-border",
     badge: "bg-success-muted text-success",
-    chartColor: "#168050",
+    chartColor: "var(--success)",
   },
   warning: {
     text: "text-foreground",
@@ -72,7 +72,7 @@ export const MODULE_ACCENTS: Record<string, ModuleAccentStyle> = {
     bg: "bg-card",
     border: "border-border",
     badge: "bg-warning-muted text-warning",
-    chartColor: "#D09020",
+    chartColor: "var(--warning)",
   },
   amber: {
     text: "text-foreground",
@@ -82,7 +82,7 @@ export const MODULE_ACCENTS: Record<string, ModuleAccentStyle> = {
     bg: "bg-card",
     border: "border-border",
     badge: "bg-warning-muted text-warning",
-    chartColor: "#D09020",
+    chartColor: "var(--warning)",
   },
   danger: {
     text: "text-foreground",
@@ -92,7 +92,7 @@ export const MODULE_ACCENTS: Record<string, ModuleAccentStyle> = {
     bg: "bg-card",
     border: "border-border",
     badge: "bg-destructive/10 text-destructive",
-    chartColor: "#D04040",
+    chartColor: "var(--destructive)",
   },
   rose: {
     text: "text-foreground",
@@ -102,10 +102,10 @@ export const MODULE_ACCENTS: Record<string, ModuleAccentStyle> = {
     bg: "bg-card",
     border: "border-border",
     badge: "bg-destructive/10 text-destructive",
-    chartColor: "#D04040",
+    chartColor: "var(--destructive)",
   },
-  info: { ...PRIMARY_ACCENT, chartColor: "#1050A0" },
-  sky: { ...PRIMARY_ACCENT, chartColor: "#1050A0" },
+  info: { ...PRIMARY_ACCENT, chartColor: "var(--info)" },
+  sky: { ...PRIMARY_ACCENT, chartColor: "var(--info)" },
 };
 
 export function getModuleAccent(moduleId: string): ModuleAccentStyle {

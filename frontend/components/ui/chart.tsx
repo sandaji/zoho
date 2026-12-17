@@ -44,7 +44,7 @@ export function LineChart({
   data,
   title,
   height = 300,
-  color = "#3b82f6",
+  color = "var(--chart-1)",
   className = "",
 }: LineChartProps) {
   const maxValue = Math.max(...data.map((d) => d.value));
@@ -70,7 +70,7 @@ export function LineChart({
             y1={padding + (1 - ratio) * chartHeight}
             x2="100%"
             y2={padding + (1 - ratio) * chartHeight}
-            stroke="#f0f0f0"
+            stroke="var(--border)"
             strokeWidth="1"
           />
         ))}
@@ -82,7 +82,7 @@ export function LineChart({
             x="5"
             y={padding + (1 - ratio) * chartHeight + 5}
             fontSize="12"
-            fill="#999"
+            fill="var(--muted-foreground)"
           >
             KES {Math.round(maxValue * ratio).toLocaleString()}
           </text>
@@ -106,7 +106,7 @@ export function LineChart({
             cy={p?.y}
             r="4"
             fill={color}
-            stroke="white"
+            stroke="var(--card)"
             strokeWidth="2"
           />
         ))}
@@ -119,7 +119,7 @@ export function LineChart({
             y={height - 10}
             textAnchor="middle"
             fontSize="12"
-            fill="#999"
+            fill="var(--muted-foreground)"
           >
             {d.label.substring(0, 3)}
           </text>
@@ -136,7 +136,7 @@ export function BarChart({
   data,
   title,
   height = 300,
-  colors = ["#3b82f6"],
+  colors = ["var(--chart-1)"],
   className = "",
 }: BarChartProps) {
   const maxValue = Math.max(...data.map((d) => d.value));
@@ -157,7 +157,7 @@ export function BarChart({
             y1={padding + (1 - ratio) * chartHeight}
             x2="100%"
             y2={padding + (1 - ratio) * chartHeight}
-            stroke="#f0f0f0"
+            stroke="var(--border)"
             strokeWidth="1"
           />
         ))}
@@ -169,7 +169,7 @@ export function BarChart({
             x="5"
             y={padding + (1 - ratio) * chartHeight + 5}
             fontSize="12"
-            fill="#999"
+            fill="var(--muted-foreground)"
           >
             KES {Math.round(maxValue * ratio).toLocaleString()}
           </text>
@@ -198,7 +198,7 @@ export function BarChart({
                 y={y - 5}
                 textAnchor="middle"
                 fontSize="11"
-                fill="#666"
+                fill="var(--muted-foreground)"
                 fontWeight="500"
               >
                 {(d.value / 1000).toFixed(1)}k
@@ -217,7 +217,7 @@ export function BarChart({
               y={height - 10}
               textAnchor="middle"
               fontSize="12"
-              fill="#999"
+              fill="var(--muted-foreground)"
             >
               {d.label}
             </text>
@@ -232,7 +232,14 @@ export function BarChart({
  * Pie Chart Component - Shows proportion breakdown
  */
 export function PieChart({ data, title, size = 200, className = "" }: PieChartProps) {
-  const colors = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899"];
+  const colors = [
+    "var(--chart-1)",
+    "var(--chart-2)",
+    "var(--chart-3)",
+    "var(--chart-4)",
+    "var(--chart-5)",
+    "var(--chart-6)",
+  ];
   const total = data.reduce((sum, d) => sum + d.value, 0);
   const cx = size / 2;
   const cy = size / 2;
@@ -277,7 +284,7 @@ export function PieChart({ data, title, size = 200, className = "" }: PieChartPr
             key={`slice-${i}`}
             d={slice?.path}
             fill={slice?.color}
-            stroke="white"
+            stroke="var(--card)"
             strokeWidth="2"
           />
         ))}

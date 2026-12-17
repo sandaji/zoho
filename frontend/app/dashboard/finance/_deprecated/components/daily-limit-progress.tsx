@@ -52,7 +52,7 @@ export function DailyLimitProgress({ spent, limit, className }: DailyLimitProgre
                 ? "[&>div]:bg-red-500"
                 : isNearLimit
                 ? "[&>div]:bg-yellow-500"
-                : "[&>div]:bg-[#104f38]"
+                : "[&>div]:bg-primary"
             )}
           />
           <div className="flex items-center justify-between text-sm">

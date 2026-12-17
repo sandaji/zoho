@@ -66,7 +66,7 @@ export function RecentTransactions({ transactions, onViewAll }: RecentTransactio
           {onViewAll && (
             <button
               onClick={onViewAll}
-              className="text-sm font-medium text-[#104f38] hover:underline"
+              className="text-sm font-medium text-primary hover:underline"
             >
               View All
             </button>

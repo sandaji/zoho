@@ -15,10 +15,10 @@ import { SalesData } from "@/lib/dashboard.service";
 
 // Payment-type proxy data (static until payment-type API is available)
 const paymentData = [
-  { name: "Cash", value: 38, color: "#059669" /* emerald-600 */ },
-  { name: "M-Pesa", value: 32, color: "#d97706" /* yellow-600  */ },
-  { name: "Card", value: 20, color: "#0d9488" /* teal-600    */ },
-  { name: "Credit", value: 10, color: "#6ee7b7" /* emerald-300 */ },
+  { name: "Cash", value: 38, color: "var(--chart-3)" },
+  { name: "M-Pesa", value: 32, color: "var(--chart-4)" },
+  { name: "Card", value: 20, color: "var(--chart-7)" },
+  { name: "Credit", value: 10, color: "var(--chart-2)" },
 ];
 
 interface SalesAnalyticsProps {
@@ -66,8 +66,8 @@ export function SalesAnalytics({ salesData, timeRange, loading }: SalesAnalytics
               <AreaChart data={salesData} margin={{ top: 4, right: 16, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="salesGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.25} />
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                    <stop offset="5%" stopColor="var(--success)" stopOpacity={0.25} />
+                    <stop offset="95%" stopColor="var(--success)" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
@@ -83,7 +83,7 @@ export function SalesAnalytics({ salesData, timeRange, loading }: SalesAnalytics
                 <Area
                   type="monotone"
                   dataKey="amount"
-                  stroke="#10b981"
+                  stroke="var(--success)"
                   strokeWidth={2.5}
                   fill="url(#salesGradient)"
                 />

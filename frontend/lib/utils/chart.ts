@@ -20,7 +20,14 @@ export interface StandardChartData {
 export class ChartBuilder {
   private labels: string[] = [];
   private datasets: ChartDataset[] = [];
-  private colors: string[] = ["#10b981", "#3b82f6", "#f59e0b", "#ef4444", "#8b5cf6", "#06b6d4"];
+  private colors: string[] = [
+    "var(--chart-1)",
+    "var(--chart-2)",
+    "var(--chart-3)",
+    "var(--chart-4)",
+    "var(--chart-5)",
+    "var(--chart-6)",
+  ];
   private legend: boolean | { position: string; display: boolean } = true;
 
   static create(): ChartBuilder {

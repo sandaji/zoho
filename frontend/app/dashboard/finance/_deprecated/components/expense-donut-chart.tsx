@@ -9,7 +9,13 @@ interface ExpenseDonutChartProps {
   data: ExpenseCategory[];
 }
 
-const DEFAULT_COLORS = ["#104f38", "#1a6e50", "#2d8a66", "#4da57d", "#cff07d"];
+const DEFAULT_COLORS = [
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+];
 
 export function ExpenseDonutChart({ data }: ExpenseDonutChartProps) {
   if (data.length === 0) {

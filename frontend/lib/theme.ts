@@ -5,58 +5,58 @@
 
 export const THEME_COLORS = {
   primary: {
-    50: "#ecfdf5",
-    100: "#d1fae5",
-    500: "#10b981",
-    600: "#059669",
-    700: "#047857",
+    50: "var(--info-muted)",
+    100: "var(--secondary)",
+    500: "var(--primary)",
+    600: "var(--primary)",
+    700: "var(--info-strong)",
   },
   emerald: {
-    50: "#ecfdf5",
-    100: "#d1fae5",
-    500: "#10b981",
-    600: "#059669",
-    700: "#047857",
+    50: "var(--success-muted)",
+    100: "var(--success-border)",
+    500: "var(--success)",
+    600: "var(--success)",
+    700: "var(--success-strong)",
   },
   sky: {
-    50: "#f0f9ff",
-    100: "#e0f2fe",
-    500: "#0ea5e9",
-    600: "#0284c7",
-    700: "#0369a1",
+    50: "var(--info-muted)",
+    100: "var(--info-border)",
+    500: "var(--info)",
+    600: "var(--primary)",
+    700: "var(--info-strong)",
   },
   amber: {
-    50: "#fffbeb",
-    100: "#fef3c7",
-    500: "#f59e0b",
-    600: "#d97706",
-    700: "#b45309",
+    50: "var(--warning-muted)",
+    100: "var(--warning-border)",
+    500: "var(--warning)",
+    600: "var(--warning)",
+    700: "var(--warning-strong)",
   },
   rose: {
-    50: "#fff1f2",
-    100: "#ffe4e6",
-    500: "#f43f5e",
-    600: "#e11d48",
-    700: "#be123c",
+    50: "var(--destructive-muted)",
+    100: "var(--destructive-border)",
+    500: "var(--destructive)",
+    600: "var(--destructive)",
+    700: "var(--destructive-strong)",
   },
   slate: {
-    50: "#f8fafc",
-    100: "#f1f5f9",
-    200: "#e2e8f0",
-    700: "#334155",
-    800: "#1e293b",
-    900: "#0f172a",
+    50: "var(--muted)",
+    100: "var(--secondary)",
+    200: "var(--border)",
+    700: "var(--muted-foreground)",
+    800: "var(--card-foreground)",
+    900: "var(--foreground)",
   },
 } as const;
 
 export const CHART_PALETTE = [
-  "#047857", // Emerald - Revenue/Positive
-  "#3b82f6", // Blue - Primary/Sales
-  "#f59e0b", // Amber - Pending/Warning
-  "#ef4444", // Red - Expense/Negative
-  "#8b5cf6", // Purple - Accent/Procurement
-  "#06b6d4", // Cyan - Info/Stock
-  "#ec4899", // Pink - Secondary
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--chart-6)",
+  "var(--chart-7)",
 ];
 
 export const GRADIENTS = {

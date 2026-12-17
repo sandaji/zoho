@@ -65,20 +65,20 @@ export function CashflowChart({ data }: CashflowChartProps) {
       <CardContent>
         <ResponsiveContainer width="100%" height={320}>
           <BarChart data={data} barGap={8}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
             <XAxis
               dataKey="name"
               axisLine={false}
               tickLine={false}
-              tick={{ fill: "#6b7280", fontSize: 12 }}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
             />
             <YAxis
               axisLine={false}
               tickLine={false}
-              tick={{ fill: "#6b7280", fontSize: 12 }}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
               tickFormatter={formatCurrency}
             />
-            <Tooltip content={<CustomTooltip />} cursor={{ fill: "#f9fafb" }} />
+            <Tooltip content={<CustomTooltip />} cursor={{ fill: "var(--muted)" }} />
             <Legend
               wrapperStyle={{ paddingTop: "20px" }}
               iconType="circle"
@@ -86,14 +86,14 @@ export function CashflowChart({ data }: CashflowChartProps) {
             />
             <Bar
               dataKey="revenue"
-              fill="#104f38"
+              fill="var(--chart-1)"
               radius={[10, 10, 0, 0]}
               name="Income"
               maxBarSize={50}
             />
             <Bar
               dataKey="expenses"
-              fill="#cff07d"
+              fill="var(--chart-3)"
               radius={[10, 10, 0, 0]}
               name="Expense"
               maxBarSize={50}

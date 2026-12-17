@@ -27,7 +27,7 @@ export function SavingPlans({ plans, onAddGoal, className }: SavingPlansProps) {
           {onAddGoal && (
             <button
               onClick={onAddGoal}
-              className="flex items-center gap-1 text-sm font-medium text-[#104f38] hover:underline"
+              className="flex items-center gap-1 text-sm font-medium text-primary hover:underline"
             >
               <Plus className="h-4 w-4" />
               Add Goal
@@ -48,7 +48,7 @@ export function SavingPlans({ plans, onAddGoal, className }: SavingPlansProps) {
                     <div
                       className={cn(
                         "flex h-8 w-8 items-center justify-center rounded-full",
-                        plan.color || "bg-[#104f38] text-white"
+                        plan.color || "bg-primary text-primary-foreground"
                       )}
                     >
                       <Target className="h-4 w-4" />
@@ -65,7 +65,7 @@ export function SavingPlans({ plans, onAddGoal, className }: SavingPlansProps) {
                   </span>
                 </div>
 
-                <Progress value={plan.percentage} className="h-2 [&>div]:bg-[#104f38]" />
+                <Progress value={plan.percentage} className="h-2 [&>div]:bg-primary" />
 
                 <div className="mt-2 flex items-center justify-between text-xs text-gray-600">
                   <span>{formatCurrencyCompact(plan.currentAmount)}</span>
@@ -95,7 +95,7 @@ export function SavingPlans({ plans, onAddGoal, className }: SavingPlansProps) {
             {onAddGoal && (
               <button
                 onClick={onAddGoal}
-                className="mt-3 rounded-lg bg-[#104f38] px-4 py-2 text-sm font-medium text-white hover:bg-[#0d3f2d]"
+                className="mt-3 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
               >
                 Create Your First Goal
               </button>
