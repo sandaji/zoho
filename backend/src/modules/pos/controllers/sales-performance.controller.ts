@@ -87,9 +87,21 @@ export class SalesPerformanceController {
       );
 
       // ── Scope filter ──
+      // By default only fully paid invoices count. ?includeUnpaid=true adds credit and
+      // part-paid sales, which is how salesmen should be compared.
+      const includeUnpaid = req.query.includeUnpaid === "true";
       const baseWhere: any = {
         type: SalesDocumentType.INVOICE,
-        status: SalesDocumentStatus.PAID,
+        status: includeUnpaid
+          ? {
+              in: [
+                SalesDocumentStatus.PAID,
+                SalesDocumentStatus.PARTIALLY_PAID,
+                SalesDocumentStatus.SENT,
+                SalesDocumentStatus.CLOSED,
+              ],
+            }
+          : SalesDocumentStatus.PAID,
         issueDate: { gte: startDate, lte: endDate },
         ...(branchId ? { branchId } : {}),
       };
@@ -103,6 +115,28 @@ export class SalesPerformanceController {
       const isAdmin = hasAdminRole(req.user);
       if (!isAdmin && req.user.branchId) {
         baseWhere.branchId = req.user.branchId;
+      }
+
+      // A salesman only ever sees their own figures. Everyone in management, finance and
+      // audit (and the overview account, sales_manager) sees every salesman.
+      const callerRoles: string[] = ((req.user as any).roles as string[] | undefined) ?? [];
+      const seesEveryone =
+        isAdmin ||
+        callerRoles.some((r) =>
+          [
+            "sales_manager",
+            "manager",
+            "branch_manager",
+            "finance_manager",
+            "branch_finance_manager",
+            "accountant",
+            "ceo",
+            "director",
+            "auditor",
+          ].includes(r),
+        );
+      if (!seesEveryone) {
+        baseWhere.createdById = req.user.userId;
       }
 
       // ── Parallel queries ──

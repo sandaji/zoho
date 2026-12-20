@@ -10,6 +10,8 @@ export interface LoginRequestDTO {
   accessId?: string;
   email?: string;
   password: string;
+  /** POS sign-in: Access ID + password only, for salesmen. */
+  pos?: boolean;
 }
 
 export interface LoginResponseDTO {

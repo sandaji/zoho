@@ -35,7 +35,7 @@ export const ROLE_DASHBOARD_ROUTES: Record<string, string> = {
   ceo: "/dashboard/executive",
   auditor: "/dashboard/audit/findings",
   sales_manager: "/dashboard/executive?view=sales",
-  sales_rep: "/dashboard/pos",
+  sales_rep: "/dashboard/pos/transactions",
   warehouse_manager: "/dashboard/executive?view=inventory",
   inventory_manager: "/dashboard/executive?view=inventory",
   store_clerk: "/dashboard/inventory",

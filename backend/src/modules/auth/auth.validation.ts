@@ -21,11 +21,19 @@ export const loginSchema = z
     // Still accepted for the POS app and for accounts not moved over yet
     email: z.string().trim().min(1, "Email is required").max(254).optional(),
     password: z.string().min(1, "Password is required").max(1024),
+    // POS sign-in: Access ID (username) + password, no Department ID
+    pos: z.boolean().optional(),
   })
-  .refine((v) => Boolean(v.email) || Boolean(v.departmentCode && v.accessId), {
-    message: "Enter your Department ID and Access ID",
-    path: ["accessId"],
-  });
+  .refine(
+    (v) =>
+      Boolean(v.email) ||
+      Boolean(v.departmentCode && v.accessId) ||
+      Boolean(v.pos && v.accessId),
+    {
+      message: "Enter your Department ID and Access ID",
+      path: ["accessId"],
+    },
+  );
 
 /**
  * Self-service profile update. Only the display name is editable here; roles

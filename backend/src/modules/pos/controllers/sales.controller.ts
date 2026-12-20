@@ -25,6 +25,28 @@ interface AuthenticatedRequest extends Request {
 }
 
 /**
+ * A salesman never creates an invoice directly: he saves a quotation or a draft, and the
+ * invoice is made by converting it (after any payment confirmation or credit approval).
+ * Cashiers, managers, finance and admins are not limited by this.
+ */
+function assertNotSalesmanOnly(user: unknown): void {
+  const roles: string[] = ((user as any)?.roles as string[] | undefined) ?? [];
+  const salesmanOnly =
+    roles.includes("sales_rep") &&
+    !hasAdminRole(user as any) &&
+    !roles.some((r) =>
+      ["cashier", "manager", "branch_manager", "sales_manager", "finance_manager", "branch_finance_manager", "accountant"].includes(r),
+    );
+  if (salesmanOnly) {
+    throw new AppError(
+      ErrorCode.FORBIDDEN,
+      403,
+      "Invoices are not created directly. Save a quotation or draft, then convert it to an invoice.",
+    );
+  }
+}
+
+/**
  * The SalesController handles the request/response cycle for sales document endpoints.
  * It validates incoming data and orchestrates calls to the SalesService.
  */
@@ -89,6 +111,8 @@ export class SalesController {
           .json({ success: false, error: "User context required" });
         return;
       }
+
+      if ((input.type as string) === "INVOICE") assertNotSalesmanOnly(authReq.user);
 
       // Record-level isolation: Ensure user can only create for authorized branches
       if (req.authorizedBranchIds && req.authorizedBranchIds.length > 0) {
@@ -298,6 +322,75 @@ export class SalesController {
         }
       }
 
+      // Who has to sign off before this becomes an invoice?
+      //  - A salesman cannot confirm a bank transfer, cheque, M-Pesa or card payment himself:
+      //    accounts confirm it has reflected in the bank.
+      //  - A credit sale over the customer's limit, or to a customer with overdue invoices,
+      //    needs a manager.
+      const callerRoles: string[] = ((authReq.user as any)?.roles as string[] | undefined) ?? [];
+      const isAdmin = hasAdminRole(authReq.user as any);
+      const hasRole = (list: string[]) => callerRoles.some((r) => list.includes(r));
+      const canConfirmPayment = isAdmin || hasRole(["finance_manager", "branch_finance_manager", "accountant"]);
+      const canApproveCredit = isAdmin || hasRole(["sales_manager", "manager", "branch_manager"]);
+      const assessment = await SalesService.assessInvoicing(id, conversion);
+      const needsPaymentConfirmation =
+        assessment.externalPayment && hasRole(["sales_rep"]) && !canConfirmPayment && !canApproveCredit;
+      const needsCreditApproval = assessment.needsCreditApproval && !canApproveCredit;
+
+      if (needsPaymentConfirmation || needsCreditApproval) {
+        if (needsPaymentConfirmation && !conversion.paymentReference?.trim()) {
+          throw new AppError(
+            ErrorCode.VALIDATION_ERROR,
+            400,
+            "Enter the payment reference so accounts can find the payment",
+          );
+        }
+        const ref = String((source as any).documentId ?? id);
+        const kes = (n: number) => `KSh ${Math.floor(n).toLocaleString("en-KE")}`;
+        const approval = needsPaymentConfirmation
+          ? await workflow.start({
+              code: "PAYMENT_CONFIRMATION",
+              entityId: id,
+              title: `Confirm ${conversion.paymentMethod} payment of ${kes(assessment.paid)} for ${ref}`,
+              summary: `Reference ${conversion.paymentReference?.trim()}. The invoice is created once accounts confirm the payment has reflected.`,
+              amount: assessment.paid,
+              branchId: (source as any).branchId ?? branchId,
+              requestedById: userId,
+              payload: {
+                options: conversion,
+                needsCreditApproval,
+                creditReasons: assessment.creditReasons,
+                balance: assessment.balance,
+              },
+            })
+          : await workflow.start({
+              code: "CREDIT_SALE_APPROVAL",
+              entityId: id,
+              title: `Credit sale ${ref}: ${kes(assessment.balance)} on account`,
+              summary: assessment.creditReasons.join(". "),
+              amount: assessment.balance,
+              branchId: (source as any).branchId ?? branchId,
+              requestedById: userId,
+              payload: { options: conversion, balance: assessment.balance },
+            });
+
+        res.status(202).json({
+          success: true,
+          data: null,
+          pendingApproval: {
+            kind: needsPaymentConfirmation ? "PAYMENT_CONFIRMATION" : "CREDIT_SALE_APPROVAL",
+            reasons: needsPaymentConfirmation
+              ? ["Accounts must confirm the payment has reflected in the bank"]
+              : assessment.creditReasons,
+            approval,
+          },
+          message: needsPaymentConfirmation
+            ? "Sent to accounts to confirm the payment. The invoice is created once they confirm."
+            : "Sent to a manager for approval. The invoice is created once they approve.",
+        });
+        return;
+      }
+
       const convertedDocument = await SalesService.convertToInvoice(
         id,
         branchId as string,
@@ -471,6 +564,8 @@ export class SalesController {
         }
       }
 
+      assertNotSalesmanOnly(authReq.user);
+
       // Transform input to match service expectations
       const sale = await SalesService.createPOSSale({
         branchId,
@@ -628,6 +723,29 @@ export class SalesController {
       const authReq = req as AuthenticatedRequest;
       const items = req.body.items;
       const reason = req.body.reason;
+      if (!Array.isArray(items) || items.length === 0) {
+        throw new AppError(ErrorCode.VALIDATION_ERROR, 400, "Select at least one item to credit");
+      }
+      const settlementRaw = req.body.settlement;
+      const settlement =
+        settlementRaw === "ACCOUNT" || settlementRaw === "CASH" || settlementRaw === "GOODS"
+          ? (settlementRaw as "ACCOUNT" | "CASH" | "GOODS")
+          : undefined;
+      if (settlementRaw !== undefined && !settlement) {
+        throw new AppError(
+          ErrorCode.VALIDATION_ERROR,
+          400,
+          "Settlement must be ACCOUNT, CASH or GOODS",
+        );
+      }
+      // A salesman can only credit invoices they made; managers, finance and admins are not limited.
+      const callerRoles: string[] = ((authReq.user as any)?.roles as string[] | undefined) ?? [];
+      const restrictToOwn =
+        callerRoles.includes("sales_rep") &&
+        !hasAdminRole(authReq.user as any) &&
+        !callerRoles.some((r) =>
+          ["manager", "branch_manager", "sales_manager", "finance_manager", "branch_finance_manager", "accountant"].includes(r),
+        );
       // branchId may be null for admins viewing "All Branches" — resolved from invoice in service
       const branchId = authReq.user?.branchId ?? null;
       const userId = authReq.user?.userId;
@@ -650,6 +768,8 @@ export class SalesController {
           discount: item.discount,
         })),
         reason,
+        settlement,
+        restrictToOwn,
         branchId,
         userId,
       });
@@ -668,7 +788,7 @@ export class SalesController {
           amount: Math.abs(cn.total ?? 0),
           branchId: cn.branchId ?? branchId,
           requestedById: userId,
-          payload: { invoiceId, reason },
+          payload: { invoiceId, reason, settlement: (creditNote as any).settlement },
         });
       } catch (e) {
         workflowError = e instanceof Error ? e.message : "Could not start the approval";

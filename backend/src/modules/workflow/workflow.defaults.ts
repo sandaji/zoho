@@ -101,6 +101,39 @@ export const DEFAULT_DEFINITIONS: DefaultDefinition[] = [
     ],
   },
   {
+    code: "PAYMENT_CONFIRMATION",
+    name: "Sale payment confirmation",
+    description:
+      "A salesman cannot invoice a bank transfer, cheque, M-Pesa or card payment on his own word. Accounts confirm the payment has reflected in the bank, and only then is the quotation or draft converted to an invoice. Cash taken at the counter does not need this.",
+    entityType: "SALES_PAYMENT",
+    stages: [
+      {
+        order: 1,
+        name: "Accounts payment confirmation",
+        approverPermission: "workflow.refund.finance_approve",
+        branchScoped: true,
+        escalateAfterHours: 4,
+      },
+    ],
+  },
+  {
+    code: "CREDIT_SALE_APPROVAL",
+    name: "Credit sale approval",
+    description:
+      "A sale on credit goes ahead on its own while it stays inside the customer's credit limit and the customer has no overdue invoices. Above the limit, or with overdue invoices, a manager must approve before the quotation or draft is converted to an invoice.",
+    entityType: "CREDIT_SALE",
+    stages: [
+      {
+        order: 1,
+        name: "Manager approval",
+        approverPermission: "workflow.price_override.sales_approve",
+        branchScoped: true,
+        escalateAfterHours: 4,
+        escalateToPermission: "workflow.price_override.branch_approve",
+      },
+    ],
+  },
+  {
     code: "EXPENSE_REPORT",
     name: "Expense report",
     description:

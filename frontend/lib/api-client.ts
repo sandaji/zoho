@@ -64,7 +64,11 @@ function clearAuthStorage(): void {
 function endSession(): void {
   clearAuthStorage();
   if (isBrowser() && !window.location.pathname.startsWith("/auth/")) {
-    window.location.href = "/auth/login?expired=true";
+    // POS users go back to the POS sign-in, everyone else to the main one.
+    const loginPath = window.location.pathname.startsWith("/dashboard/pos")
+      ? "/auth/pos-login"
+      : "/auth/login";
+    window.location.href = `${loginPath}?expired=true`;
   }
 }
 
@@ -264,6 +268,7 @@ class ApiClient {
   async login(
     credentials:
       | { departmentCode: string; accessId: string; password: string }
+      | { accessId: string; password: string; pos: true }
       | { email: string; password: string },
   ) {
     return this.request("/v1/auth/login", "POST", credentials);

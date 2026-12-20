@@ -3,6 +3,7 @@
  * Imported once by workflow.routes.ts so every handler is live at startup.
  */
 import { prisma } from "@core/database/db";
+import workflow from "../workflow.service";
 import { registerWorkflowHandler, WorkflowInstanceView } from "../workflow.registry";
 import { SalesService } from "../../pos/services/sales.service";
 import { SalesDocumentStatus } from "../../../generated/enums";
@@ -166,9 +167,62 @@ registerWorkflowHandler("PRODUCT_VENDOR_CHANGE", {
   },
 });
 
+// ---------------------------------------------------------------------------
+// Selling to a customer: the quotation or draft is converted to an invoice only after
+// accounts have confirmed the payment, and a manager has approved any credit over the
+// customer's limit. The invoice is made in the salesman's name and branch, and stock,
+// the ledger and the customer's balance move at that point, exactly as for any conversion.
+// ---------------------------------------------------------------------------
+async function convertApprovedSale(inst: WorkflowInstanceView, paymentConfirmed: boolean) {
+  const payload = (inst.payload ?? {}) as any;
+  const options = (payload.options ?? {}) as Record<string, any>;
+  const source = await prisma.salesDocument.findUnique({
+    where: { id: inst.entityId },
+    select: { branchId: true, status: true },
+  });
+  if (!source) throw new Error("The quotation or draft no longer exists");
+  if (source.status === SalesDocumentStatus.CONVERTED) return; // already invoiced
+  await SalesService.convertToInvoice(inst.entityId, inst.branchId ?? source.branchId, inst.requestedById, {
+    ...options,
+    paymentConfirmed: paymentConfirmed || options.paymentConfirmed === true,
+  });
+}
+
+registerWorkflowHandler("SALES_PAYMENT", {
+  onApproved: async (inst) => {
+    const payload = (inst.payload ?? {}) as any;
+    // Payment confirmed, but the credit part still needs a manager: ask for that next.
+    if (payload.needsCreditApproval) {
+      await workflow.start({
+        code: "CREDIT_SALE_APPROVAL",
+        entityId: inst.entityId,
+        title: `Credit sale: KSh ${Math.floor(Number(payload.balance) || 0).toLocaleString("en-KE")} on account`,
+        summary: Array.isArray(payload.creditReasons) ? payload.creditReasons.join(". ") : undefined,
+        amount: Number(payload.balance) || 0,
+        branchId: inst.branchId,
+        requestedById: inst.requestedById,
+        payload: { options: { ...(payload.options ?? {}), paymentConfirmed: true }, balance: payload.balance },
+      });
+      return;
+    }
+    await convertApprovedSale(inst, true);
+  },
+});
+
+registerWorkflowHandler("CREDIT_SALE", {
+  onApproved: async (inst) => {
+    await convertApprovedSale(inst, false);
+  },
+});
+
 registerWorkflowHandler("CREDIT_NOTE", {
   onApproved: async (inst, actorId) => {
-    await SalesService.approveCreditNote(inst.entityId, actorId);
+    const settlement = (inst.payload as any)?.settlement;
+    await SalesService.approveCreditNote(
+      inst.entityId,
+      actorId,
+      settlement === "ACCOUNT" || settlement === "CASH" || settlement === "GOODS" ? settlement : undefined,
+    );
   },
   onRejected: async (inst, _actorId, reason) => {
     await voidDraftCreditNote(inst, `rejected${reason ? `: ${reason}` : ""}`);

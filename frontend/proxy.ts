@@ -14,7 +14,7 @@ const PROTECTED_ROUTES: { path: string; allowedRoles: string[] }[] = [
   { path: "/dashboard/finance",    allowedRoles: ["admin", "accountant", "manager", "branch_manager", "finance_manager", "branch_finance_manager", "senior_accountant", "junior_accountant", "director", "petty_cash_custodian"] },
   { path: "/dashboard/payroll",    allowedRoles: ["admin", "hr", "hr_manager", "accountant", "finance_manager", "branch_finance_manager"] },
   { path: "/dashboard/fleet",      allowedRoles: ["admin", "driver", "manager", "branch_manager"] },
-  { path: "/dashboard/pos",        allowedRoles: ["admin", "cashier", "manager", "branch_manager"] },
+  { path: "/dashboard/pos",        allowedRoles: ["admin", "cashier", "manager", "branch_manager", "sales_rep", "sales_manager"] },
   { path: "/dashboard/inventory",  allowedRoles: ["admin", "warehouse_staff", "manager", "branch_manager"] },
   { path: "/dashboard/purchasing", allowedRoles: ["admin", "procurement", "procurement_officer", "manager", "branch_manager"] },
   { path: "/dashboard/branches",   allowedRoles: ["admin"] },
@@ -57,7 +57,11 @@ export function proxy(request: NextRequest) {
 
   // 1. All /dashboard routes require authentication
   if (pathname.startsWith("/dashboard") && !isAuthenticated) {
-    const loginUrl = new URL("/auth/login", request.url);
+    // POS pages send people to the POS sign-in (username + password)
+    const loginPath = pathname.startsWith("/dashboard/pos")
+      ? "/auth/pos-login"
+      : "/auth/login";
+    const loginUrl = new URL(loginPath, request.url);
     loginUrl.searchParams.set("redirect", pathname);
     return NextResponse.redirect(loginUrl);
   }

@@ -20,6 +20,10 @@ import { hasAdminRole } from "@core/utils/role.helper";
 // Public self-registration always receives this least-privileged role.
 const DEFAULT_REGISTRATION_ROLE = "cashier";
 
+// Roles that may use the POS sign-in (username + password only):
+// salesmen, and the overview account that can see every salesman.
+const POS_LOGIN_ROLES = ["sales_rep", "sales_manager"];
+
 /**
  * Deactivated accounts can never sign in or refresh a session.
  *
@@ -50,18 +54,23 @@ function assertAccountCanSignIn(user: {
 
 export class AuthService {
   /**
-   * Login with Department ID + Access ID + password, or email + password
+   * Login with Department ID + Access ID + password, or email + password.
+   * The POS sign-in is Access ID (the salesman's username) + password only.
    */
   async login(request: LoginRequestDTO) {
-    const { email, password, departmentCode, accessId } = request;
-    const byAccessId = Boolean(accessId && departmentCode);
+    const { email, password, departmentCode, accessId, pos } = request;
+    const byDepartment = Boolean(accessId && departmentCode);
+    const byPos = Boolean(pos && accessId && !departmentCode);
+    const byAccessId = byDepartment || byPos;
 
     // Validate input
     if (!password || (!byAccessId && !email)) {
       throw new AppError(
         ErrorCode.VALIDATION_ERROR,
         400,
-        "Department ID, Access ID and password are required",
+        byPos || pos
+          ? "Username and password are required"
+          : "Department ID, Access ID and password are required",
       );
     }
 
@@ -114,7 +123,7 @@ export class AuthService {
 
     // The Department ID must be the one on this person's record
     if (
-      byAccessId &&
+      byDepartment &&
       (!user.department?.isActive ||
         user.department.code?.toLowerCase() !== departmentCode!.trim().toLowerCase())
     ) {
@@ -134,6 +143,16 @@ export class AuthService {
       roles.push(user.role);
     }
 
+    // The POS sign-in is only for salesmen and the overview account. The
+    // password was already verified, so a specific message is safe here.
+    if (byPos && !roles.some((r) => POS_LOGIN_ROLES.includes(r))) {
+      throw new AppError(
+        ErrorCode.FORBIDDEN,
+        403,
+        "This account cannot sign in to the POS.",
+      );
+    }
+
     const token = generateToken({
       userId: user.id,
       email: user.email,
@@ -144,7 +163,10 @@ export class AuthService {
 
     const refreshToken = generateRefreshToken(user.id);
 
-    logger.info({ userId: user.id, email: user.email }, "User logged in");
+    logger.info(
+      { userId: user.id, email: user.email, pos: byPos },
+      "User logged in",
+    );
 
     return {
       token,

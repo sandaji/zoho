@@ -320,6 +320,71 @@ export class SalesService {
   }
 
   // =============================
+  // Before a quote / draft becomes an invoice: what does it need?
+  // =============================
+  /**
+   * Works out whether converting needs anyone's sign-off. Nothing is saved.
+   *  - An external payment (bank transfer, cheque, M-Pesa, card) must be confirmed by accounts.
+   *  - A credit balance over the customer's credit limit, or for a customer with overdue
+   *    invoices, must be approved by a manager.
+   */
+  static async assessInvoicing(
+    sourceId: string,
+    options: { customerId?: string | null; amountPaid?: number; paymentMethod?: string },
+  ) {
+    const source = await prisma.salesDocument.findUnique({
+      where: { id: sourceId },
+      select: { total: true, customerId: true },
+    });
+    if (!source) throw new AppError(ErrorCode.NOT_FOUND, 404, "Source document not found");
+
+    const customerId = options.customerId === undefined ? source.customerId : options.customerId;
+    const paid = Math.min(Math.max(0, options.amountPaid || 0), source.total);
+    const balance = Math.max(0, source.total - paid);
+    const method = options.paymentMethod;
+    const externalPayment = paid > 0 && !!method && method !== "cash" && method !== "credit";
+
+    const creditReasons: string[] = [];
+    if (balance > 0 && customerId) {
+      const customer = await prisma.customer.findUnique({
+        where: { id: customerId },
+        select: { name: true, creditLimit: true, currentBalance: true },
+      });
+      if (customer) {
+        const limit = Math.floor(customer.creditLimit || 0);
+        const owed = Math.floor(customer.currentBalance || 0);
+        if (owed + Math.floor(balance) > limit) {
+          creditReasons.push(
+            `${customer.name} owes KSh ${owed.toLocaleString("en-KE")} and this sale adds KSh ${Math.floor(balance).toLocaleString("en-KE")}, over the credit limit of KSh ${limit.toLocaleString("en-KE")}`,
+          );
+        }
+        const overdue = await prisma.salesDocument.count({
+          where: {
+            customerId,
+            type: SalesDocumentType.INVOICE,
+            status: { in: [SalesDocumentStatus.SENT, SalesDocumentStatus.PARTIALLY_PAID] },
+            balance: { gt: 0 },
+            dueDate: { lt: new Date() },
+          },
+        });
+        if (overdue > 0) {
+          creditReasons.push(`${customer.name} has ${overdue} overdue invoice${overdue === 1 ? "" : "s"}`);
+        }
+      }
+    }
+
+    return {
+      externalPayment,
+      needsCreditApproval: creditReasons.length > 0,
+      creditReasons,
+      paid,
+      balance,
+      total: source.total,
+      customerId,
+    };
+  }
+
+  // =============================
   // Convert Quote / Draft → Invoice
   // =============================
   static async convertToInvoice(
@@ -442,7 +507,9 @@ export class SalesService {
             branchId,
             customerId: options.customerId === undefined ? source.customerId : options.customerId,
             issueDate: new Date(),
-            dueDate: source.dueDate,
+            // A quote's "due date" is how long the quotation stays valid, not a payment term, so it must
+            // not carry over: it would make every credit invoice look overdue after 3 days.
+            dueDate: source.type === SalesDocumentType.QUOTE ? null : source.dueDate,
             subtotal: source.subtotal,
             tax: source.tax,
             discount: source.discount,
@@ -1093,6 +1160,10 @@ export class SalesService {
       discount?: number;
     }[];
     reason?: string;
+    /** How the customer is paid back once the credit note is approved. */
+    settlement?: "ACCOUNT" | "CASH" | "GOODS";
+    /** A salesman can only credit invoices they made themselves. */
+    restrictToOwn?: boolean;
     branchId: string | null;
     userId: string;
   }) {
@@ -1111,6 +1182,144 @@ export class SalesService {
         "Invalid invoice - credit notes must reference an existing invoice",
       );
 
+    if (!items?.length) {
+      throw new AppError(ErrorCode.BAD_REQUEST, 400, "Select at least one item to credit");
+    }
+
+    const notCreditable: SalesDocumentStatus[] = [
+      SalesDocumentStatus.VOID,
+      SalesDocumentStatus.DRAFT,
+      SalesDocumentStatus.PARKED,
+      SalesDocumentStatus.HELD,
+    ];
+    if (notCreditable.includes(invoice.status)) {
+      throw new AppError(
+        ErrorCode.OPERATION_NOT_ALLOWED,
+        422,
+        `This invoice is ${invoice.status.toLowerCase()} and cannot be credited`,
+      );
+    }
+
+    // A salesman can only credit their own invoices.
+    if (input.restrictToOwn && invoice.createdById !== userId) {
+      throw new AppError(
+        ErrorCode.FORBIDDEN,
+        403,
+        "You can only raise a credit note against your own invoices",
+      );
+    }
+
+    // Time limit: 6 months when the customer is in the system, otherwise 3 days.
+    const creditDeadline = new Date(invoice.issueDate);
+    if (invoice.customerId) creditDeadline.setMonth(creditDeadline.getMonth() + 6);
+    else creditDeadline.setDate(creditDeadline.getDate() + 3);
+    if (new Date() > creditDeadline) {
+      throw new AppError(
+        ErrorCode.OPERATION_NOT_ALLOWED,
+        422,
+        invoice.customerId
+          ? "This invoice is older than 6 months, so a credit note can no longer be raised"
+          : "A counter sale can only be credited within 3 days of the purchase",
+      );
+    }
+
+    const settlement: "ACCOUNT" | "CASH" | "GOODS" =
+      input.settlement ?? (invoice.customerId ? "ACCOUNT" : "CASH");
+    if (settlement === "ACCOUNT" && !invoice.customerId) {
+      throw new AppError(
+        ErrorCode.BAD_REQUEST,
+        400,
+        "Account credit needs a customer on the invoice. Choose a cash refund or goods instead",
+      );
+    }
+
+    // Quantities: only items on this invoice, and never more than was sold less what is
+    // already credited. Prices come from the invoice, never from the request.
+    const earlierCreditNotes = await prisma.salesDocument.findMany({
+      where: {
+        type: SalesDocumentType.CREDIT_NOTE,
+        sourceDocumentId: invoice.id,
+        status: { not: SalesDocumentStatus.VOID },
+      },
+      include: { items: true },
+    });
+    const alreadyCredited = new Map<string, number>();
+    for (const cn of earlierCreditNotes) {
+      for (const it of cn.items) {
+        alreadyCredited.set(it.productId, (alreadyCredited.get(it.productId) || 0) + Math.abs(it.quantity));
+      }
+    }
+    const requested = new Map<string, number>();
+    for (const item of items) {
+      const qty = Number(item.quantity);
+      if (!Number.isFinite(qty) || qty <= 0) {
+        throw new AppError(ErrorCode.BAD_REQUEST, 400, "Each credited quantity must be more than zero");
+      }
+      requested.set(item.productId, (requested.get(item.productId) || 0) + qty);
+    }
+
+    const preparedItems: {
+      productId: string;
+      description: string;
+      quantity: number;
+      unitPrice: number;
+      taxRate: number;
+      subtotal: number;
+      taxAmount: number;
+      discount: number;
+      total: number;
+    }[] = [];
+    for (const [productId, qty] of requested) {
+      const line = invoice.items.find((i) => i.productId === productId);
+      if (!line) {
+        throw new AppError(ErrorCode.BAD_REQUEST, 400, "An item you selected is not on this invoice");
+      }
+      const left = line.quantity - (alreadyCredited.get(productId) || 0);
+      if (qty > left + 1e-9) {
+        throw new AppError(
+          ErrorCode.OPERATION_NOT_ALLOWED,
+          422,
+          `Only ${left} of "${line.description}" can still be credited`,
+        );
+      }
+      // The line's own discount is returned in proportion to the quantity.
+      const discount =
+        line.quantity > 0 ? Math.floor((Number(line.discount || 0) * qty) / line.quantity) : 0;
+      const lineTotals = calculateItemTotals({
+        productId,
+        description: line.description,
+        quantity: qty,
+        unitPrice: line.unitPrice,
+        taxRate: line.taxRate,
+        discount,
+      });
+      preparedItems.push({
+        productId,
+        description: line.description || "Credit item",
+        quantity: -qty,
+        unitPrice: line.unitPrice,
+        taxRate: line.taxRate || 0,
+        subtotal: -lineTotals.subtotal,
+        taxAmount: -lineTotals.taxAmount,
+        discount: lineTotals.discount,
+        total: -lineTotals.total,
+      });
+    }
+
+    const totals = calculateDocumentTotals(preparedItems);
+
+    // A cash refund can never be more than the customer actually paid.
+    if (settlement === "CASH") {
+      const refundedBefore = earlierCreditNotes.reduce((sum, cn) => sum + Math.abs(cn.total), 0);
+      if (refundedBefore + Math.abs(totals.total) > (invoice.paidAmount || 0) + 0.5) {
+        throw new AppError(
+          ErrorCode.OPERATION_NOT_ALLOWED,
+          422,
+          "A cash refund cannot be more than the customer paid. Choose account credit for the rest",
+        );
+      }
+    }
+
     // Admin users in "All Branches" mode have no branchId in their token;
     // fall back to the invoice's own branch so the sequence number is correct.
     const branchId = input.branchId ?? invoice.branchId;
@@ -1120,24 +1329,14 @@ export class SalesService {
       branchId,
     );
 
-    const preparedItems = items.map((item) => {
-      const totals = calculateItemTotals(item);
-      return {
-        productId: item.productId,
-        description: item.description || "Credit item",
-        quantity: -item.quantity,
-        unitPrice: item.unitPrice,
-        taxRate: item.taxRate || 0,
-        subtotal: -totals.subtotal,
-        taxAmount: -totals.taxAmount,
-        discount: totals.discount,
-        total: -totals.total,
-      };
-    });
+    const settlementLabel =
+      settlement === "ACCOUNT"
+        ? "Credit to customer account"
+        : settlement === "CASH"
+          ? "Cash refund"
+          : "Goods of the same value";
 
-    const totals = calculateDocumentTotals(preparedItems);
-
-    return prisma.salesDocument.create({
+    const created = await prisma.salesDocument.create({
       data: {
         documentId,
         type: SalesDocumentType.CREDIT_NOTE,
@@ -1150,13 +1349,15 @@ export class SalesService {
         discount: totals.discount,
         total: totals.total,
         balance: totals.total,
-        notes: reason || null,
+        notes: [reason, `Settlement: ${settlementLabel}`].filter(Boolean).join(" | "),
         sourceDocumentId: invoice.id,
         createdById: userId,
         items: { create: preparedItems },
       },
       include: { items: true },
     });
+
+    return Object.assign(created, { settlement });
   }
 
   // =============================
@@ -1303,6 +1504,7 @@ export class SalesService {
           items: { include: { product: true } },
           customer: true,
           payments: true,
+          createdBy: { select: { id: true, name: true } },
         },
         orderBy: { createdAt: "desc" },
         take: limit,
@@ -1311,7 +1513,38 @@ export class SalesService {
       prisma.salesDocument.count({ where }),
     ]);
 
-    return { data: documents, total, limit, offset };
+    // Mark documents that are waiting for someone's approval, so the screens can say so.
+    const awaiting = documents.length
+      ? await prisma.workflowInstance.findMany({
+          where: {
+            entityId: { in: documents.map((d) => d.id) },
+            entityType: { in: ["SALES_PAYMENT", "CREDIT_SALE", "CREDIT_NOTE"] },
+            status: "PENDING",
+          },
+          select: { entityId: true, entityType: true, instanceNumber: true },
+        })
+      : [];
+    const awaitingLabel: Record<string, string> = {
+      SALES_PAYMENT: "Awaiting payment confirmation",
+      CREDIT_SALE: "Awaiting credit approval",
+      CREDIT_NOTE: "Awaiting refund approval",
+    };
+    const awaitingById = new Map(awaiting.map((a) => [a.entityId, a]));
+
+    return {
+      data: documents.map((d) => {
+        const a = awaitingById.get(d.id);
+        return {
+          ...d,
+          pendingApproval: a
+            ? { label: awaitingLabel[a.entityType] ?? "Awaiting approval", instanceNumber: a.instanceNumber }
+            : null,
+        };
+      }),
+      total,
+      limit,
+      offset,
+    };
   }
 
   // =============================
@@ -1556,6 +1789,22 @@ export class SalesService {
         ErrorCode.BAD_REQUEST,
         400,
         "This document has been voided and can no longer be edited.",
+      );
+    }
+    // While accounts or a manager are deciding, the figures they are approving must not change.
+    const awaiting = await prisma.workflowInstance.findFirst({
+      where: {
+        entityId: id,
+        entityType: { in: ["SALES_PAYMENT", "CREDIT_SALE"] },
+        status: "PENDING",
+      },
+      select: { instanceNumber: true },
+    });
+    if (awaiting) {
+      throw new AppError(
+        ErrorCode.BAD_REQUEST,
+        400,
+        `This document is waiting for approval (${awaiting.instanceNumber}) and cannot be edited until it is decided.`,
       );
     }
 
@@ -2049,7 +2298,11 @@ export class SalesService {
   // =============================
   // Approve/Close Credit Note — restores stock
   // =============================
-  static async approveCreditNote(id: string, userId: string) {
+  static async approveCreditNote(
+    id: string,
+    userId: string,
+    settlement?: "ACCOUNT" | "CASH" | "GOODS",
+  ) {
     const document = await prisma.salesDocument.findUnique({
       where: { id },
       include: { items: true },
@@ -2072,6 +2325,9 @@ export class SalesService {
 
     return prisma.$transaction(
       async (tx) => {
+        // Cost of the stock that comes back, at the same value it is restored to inventory with.
+        let cogsReversal = 0;
+
         // Restore stock for each returned item
         // Credit note items have negative quantities (stored as -qty), so we negate them to get the return qty
         const warehouse = await tx.warehouse.findFirst({
@@ -2097,6 +2353,7 @@ export class SalesService {
               userId,
               reference: `Credit Note ${document.documentId} approved`,
             });
+            cogsReversal += Math.round(returnQty * (product?.cost_price ?? 0));
           }
         }
 
@@ -2107,6 +2364,83 @@ export class SalesService {
             document.sourceDocumentId,
             document.items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
           );
+        }
+
+        const sourceInvoice = document.sourceDocumentId
+          ? await tx.salesDocument.findUnique({
+              where: { id: document.sourceDocumentId },
+              select: { id: true, customerId: true, balance: true, status: true },
+            })
+          : null;
+        const chosen = settlement ?? (sourceInvoice?.customerId ? "ACCOUNT" : "CASH");
+        // A cash refund is paid out. Anything else stays with the customer as credit: on their
+        // account if they have one, otherwise held until the goods are picked.
+        const mode: "CASH" | "ACCOUNT" | "HELD" =
+          chosen === "CASH" ? "CASH" : sourceInvoice?.customerId ? "ACCOUNT" : "HELD";
+
+        // Credit to the customer's account: what they owe goes down (and below zero it
+        // becomes credit they can spend), and the invoice's own balance falls with it.
+        if (mode === "ACCOUNT" && sourceInvoice) {
+          const credit = Math.floor(Math.abs(document.total));
+          if (sourceInvoice.customerId && credit > 0) {
+            await tx.customer.update({
+              where: { id: sourceInvoice.customerId },
+              data: { currentBalance: { decrement: credit } },
+            });
+            const reduceBy = Math.min(Math.max(0, sourceInvoice.balance), credit);
+            if (reduceBy > 0) {
+              const newBalance = sourceInvoice.balance - reduceBy;
+              await tx.salesDocument.update({
+                where: { id: sourceInvoice.id },
+                data: {
+                  balance: newBalance,
+                  ...(newBalance <= 0 &&
+                  (sourceInvoice.status === SalesDocumentStatus.SENT ||
+                    sourceInvoice.status === SalesDocumentStatus.PARTIALLY_PAID)
+                    ? { status: SalesDocumentStatus.PAID, paymentStatus: PaymentStatus.PAID }
+                    : {}),
+                },
+              });
+            }
+          }
+        }
+
+        // The ledger: the sale is reversed (revenue, VAT, and the cost of the returned stock), and
+        // the other side is the cash paid out, the customer's account, or credit held for them.
+        await AccountingService.recordCreditNoteTransaction(tx, {
+          creditNoteId: document.id,
+          creditNoteNo: document.documentId,
+          date: new Date(),
+          tax: document.tax,
+          total: document.total,
+          settlement: mode,
+          userId,
+          branchId: document.branchId,
+          cogsReversal,
+        });
+
+        // A cash refund leaves the drawer. It is taken off the branch's open cashier session so the
+        // count at close still balances (only when exactly one session is open, so it is clear whose).
+        if (mode === "CASH") {
+          const refund = Math.round(Math.abs(document.total));
+          const openSessions = await tx.cashierSession.findMany({
+            where: { branchId: document.branchId, status: "OPEN" },
+            select: { id: true },
+          });
+          if (openSessions.length === 1 && refund > 0) {
+            await tx.cashierSession.update({
+              where: { id: openSessions[0].id },
+              data: {
+                totalCashReceived: { decrement: refund },
+                totalReturns: { increment: refund },
+              },
+            });
+          } else if (refund > 0) {
+            logger.warn(
+              { creditNoteId: document.id, openSessions: openSessions.length },
+              "Cash refund approved but no single open cashier session to charge it to; adjust the drawer at close",
+            );
+          }
         }
 
         return tx.salesDocument.update({

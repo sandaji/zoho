@@ -92,6 +92,8 @@ interface SalesDocument {
   issueDate: string;
   total: number;
   balance: number;
+  /** Set while accounts or a manager still have to approve this document. */
+  pendingApproval?: { label: string; instanceNumber?: string } | null;
   customer?: { id: string; name: string } | null;
   items: SalesDocumentItem[];
 }
@@ -188,6 +190,21 @@ const NEW_DOC_CHOICES: Array<{
   },
 ];
 
+// A credit note is allowed for 6 months when the customer is in the system, otherwise only
+// for 3 days (the server enforces the same rule).
+function creditWindow(doc: SalesDocument): { ok: boolean; message?: string } {
+  const deadline = new Date(doc.issueDate);
+  if (doc.customer) deadline.setMonth(deadline.getMonth() + 6);
+  else deadline.setDate(deadline.getDate() + 3);
+  if (new Date() <= deadline) return { ok: true };
+  return {
+    ok: false,
+    message: doc.customer
+      ? "This invoice is older than 6 months, so a credit note can no longer be raised"
+      : "A counter sale can only be credited within 3 days of the purchase",
+  };
+}
+
 const STATUS_VARIANT: Record<
   string,
   "default" | "secondary" | "outline" | "destructive" | "warning"
@@ -264,6 +281,12 @@ export function POSMenuBar({
   const [creditNoteReason, setCreditNoteReason] = useState("");
   const [creditNoteLoading, setCreditNoteLoading] = useState(false);
   const [creditNoteSubmitting, setCreditNoteSubmitting] = useState(false);
+  const [creditNoteSettlement, setCreditNoteSettlement] = useState<"ACCOUNT" | "CASH" | "GOODS">("CASH");
+
+  // ── Credit note: find the invoice by its number first ──
+  const [creditLookupOpen, setCreditLookupOpen] = useState(false);
+  const [creditLookupNumber, setCreditLookupNumber] = useState("");
+  const [creditLookupLoading, setCreditLookupLoading] = useState(false);
 
   // ── Record payment dialog (supports split payments — multiple methods
   // against one invoice, e.g. part cash + part M-Pesa — and partial
@@ -277,8 +300,14 @@ export function POSMenuBar({
 
   // ── Deep link: /dashboard/pos?view=document opens the type chooser ──
   useEffect(() => {
-    if (searchParams?.get("view") === "document") {
-      setDocChooserOpen(true);
+    const view = searchParams?.get("view");
+    if (searchParams && (view === "document" || view === "credit_note")) {
+      if (view === "document") {
+        setDocChooserOpen(true);
+      } else {
+        // Credit notes start from the original invoice number
+        setCreditLookupOpen(true);
+      }
       const params = new URLSearchParams(searchParams.toString());
       params.delete("view");
       const qs = params.toString();
@@ -387,6 +416,7 @@ export function POSMenuBar({
     setCreditNoteReturnQty({});
     setCreditNoteReason("");
     setCreditNoteAlreadyCredited({});
+    setCreditNoteSettlement(doc.customer ? "ACCOUNT" : "CASH");
     setCreditNoteOpen(true);
     setCreditNoteLoading(true);
     try {
@@ -414,6 +444,53 @@ export function POSMenuBar({
   }
 
   // ── Submit the credit note ────────────────────────────────────────────
+  // ── Find the original invoice by its number, then open the credit note form ──
+  async function findInvoiceForCredit() {
+    const number = creditLookupNumber.trim();
+    if (number.length < 2) {
+      toast("Enter the original invoice number", "warning");
+      return;
+    }
+    setCreditLookupLoading(true);
+    try {
+      const params = new URLSearchParams({ type: "INVOICE", search: number, limit: "20" });
+      if (branchId) params.set("branchId", branchId);
+      // A salesman can only credit their own invoices, so the search is limited to them
+      params.set("salespersonOnly", "true");
+      const res = await authFetch(`${getApiUrl(API_ENDPOINTS.SALES_DOCUMENTS)}?${params}`, {
+        headers: getAuthHeadersWithToken(token),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast(json.error?.message || json.message || "Could not look up the invoice", "error");
+        return;
+      }
+      const raw = json.data;
+      const list: SalesDocument[] = Array.isArray(raw) ? raw : (raw.data ?? []);
+      const invoice = list.find((d) => d.documentId.toLowerCase() === number.toLowerCase());
+      if (!invoice) {
+        toast("No invoice with that number was found among your transactions", "warning");
+        return;
+      }
+      if (["VOID", "DRAFT", "PARKED", "HELD"].includes(invoice.status)) {
+        toast(`This invoice is ${invoice.status.toLowerCase()} and cannot be credited`, "warning");
+        return;
+      }
+      const eligibility = creditWindow(invoice);
+      if (!eligibility.ok) {
+        toast(eligibility.message || "This invoice can no longer be credited", "warning");
+        return;
+      }
+      setCreditLookupOpen(false);
+      setCreditLookupNumber("");
+      await openCreditNoteFor(invoice);
+    } catch {
+      toast("Could not look up the invoice", "error");
+    } finally {
+      setCreditLookupLoading(false);
+    }
+  }
+
   async function submitCreditNote() {
     if (!creditNoteInvoice) return;
     const items = creditNoteInvoice.items
@@ -443,7 +520,11 @@ export function POSMenuBar({
         {
           method: "POST",
           headers: getAuthHeadersWithToken(token),
-          body: JSON.stringify({ items, reason: creditNoteReason.trim() }),
+          body: JSON.stringify({
+            items,
+            reason: creditNoteReason.trim(),
+            settlement: creditNoteSettlement,
+          }),
         }
       );
       const json = await res.json();
@@ -451,7 +532,10 @@ export function POSMenuBar({
         toast(json.error?.message || json.message || "Failed to create credit note", "error");
         return;
       }
-      toast(`Credit note created: ${json.data?.documentId || ""}`, "success");
+      toast(
+        `Credit note ${json.data?.documentId || ""} sent for manager approval. Nothing is paid back until it is approved.`,
+        "success",
+      );
       setCreditNoteOpen(false);
       setCreditNoteInvoice(null);
       setCreditNoteReturnQty({});
@@ -566,9 +650,7 @@ export function POSMenuBar({
       // open the transactions panel pre-filtered to invoices so the user can
       // pick the source invoice. Full item-level credit-note entry (partial
       // vs. full return) happens from that invoice's detail view.
-      setActiveDocType("INVOICE");
-      setTxPanelOpen(true);
-      toast("Select a closed/paid invoice to raise a credit note against", "info");
+      setCreditLookupOpen(true);
       return;
     }
     if (type === "DRAFT") {
@@ -607,6 +689,11 @@ export function POSMenuBar({
       {/* ── MENU BAR ── */}
       <div className="flex flex-wrap items-center rounded-xl border border-border/50 bg-card px-4 py-2 shadow-sm">
         <div className="flex flex-3 gap-2 items  ">
+          {/* 0 — Back to the transactions list */}
+          <Button variant="outline" size="sm" onClick={() => router.push("/dashboard/pos/transactions")}>
+            Transactions list
+          </Button>
+
           {/* 1 — Master */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -837,12 +924,22 @@ export function POSMenuBar({
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          <Badge
-                            variant={STATUS_VARIANT[doc.status] ?? "secondary"}
-                            className="text-[10px]"
-                          >
-                            {doc.status}
-                          </Badge>
+                          {doc.pendingApproval ? (
+                            <Badge
+                              variant="warning"
+                              className="text-[10px]"
+                              title={doc.pendingApproval.instanceNumber}
+                            >
+                              {doc.pendingApproval.label}
+                            </Badge>
+                          ) : (
+                            <Badge
+                              variant={STATUS_VARIANT[doc.status] ?? "secondary"}
+                              className="text-[10px]"
+                            >
+                              {doc.status}
+                            </Badge>
+                          )}
                         </TableCell>
                         <TableCell className="text-right font-medium">
                           {formatCurrency(doc.total)}
@@ -869,7 +966,8 @@ export function POSMenuBar({
                                   )}
                                 </Button>
                               )}
-                            {doc.type === "INVOICE" && doc.status === "PAID" && (
+                            {doc.type === "INVOICE" &&
+                              ["PAID", "PARTIALLY_PAID", "SENT"].includes(doc.status) && (
                               <Button
                                 variant="ghost"
                                 size="icon-sm"
@@ -1000,6 +1098,62 @@ export function POSMenuBar({
         }}
       />
 
+      {/* ── CREDIT NOTE: find the original invoice by its number ── */}
+      <Dialog
+        open={creditLookupOpen}
+        onOpenChange={(open) => {
+          setCreditLookupOpen(open);
+          if (!open) setCreditLookupNumber("");
+        }}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Credit Note</DialogTitle>
+          </DialogHeader>
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void findInvoiceForCredit();
+            }}
+          >
+            <div className="space-y-1.5">
+              <Label className="text-xs font-semibold">Original invoice number</Label>
+              <Input
+                autoFocus
+                value={creditLookupNumber}
+                onChange={(e) => setCreditLookupNumber(e.target.value)}
+                placeholder="e.g. INV-0042"
+                disabled={creditLookupLoading}
+              />
+              <p className="text-[11px] text-slate-500">
+                A credit note is allowed for 6 months if the customer is in the system, and for only 3
+                days for a counter sale.
+              </p>
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setCreditLookupOpen(false)}
+                disabled={creditLookupLoading}
+              >
+                Cancel
+              </Button>
+              <Button type="submit" disabled={creditLookupLoading}>
+                {creditLookupLoading ? (
+                  <>
+                    <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> Finding…
+                  </>
+                ) : (
+                  "Find invoice"
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
       {/* ── CREDIT NOTE DIALOG (against a closed/paid invoice) ── */}
       <Dialog
         open={creditNoteOpen}
@@ -1108,6 +1262,28 @@ export function POSMenuBar({
                       })}
                     </tbody>
                   </table>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold">How is the customer paid back?</Label>
+                  <Select
+                    value={creditNoteSettlement}
+                    onValueChange={(v) => setCreditNoteSettlement(v as "ACCOUNT" | "CASH" | "GOODS")}
+                  >
+                    <SelectTrigger className="h-9">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {creditNoteInvoice.customer && (
+                        <SelectItem value="ACCOUNT">Credit to customer account</SelectItem>
+                      )}
+                      <SelectItem value="CASH">Cash refund</SelectItem>
+                      <SelectItem value="GOODS">Goods of the same value</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-[11px] text-slate-500">
+                    A manager must approve the credit note before anything is paid back, and the items
+                    return to this branch's stock only then.
+                  </p>
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs font-semibold">Reason (required)</Label>

@@ -60,6 +60,13 @@ export const DEFAULT_ACCOUNTS = {
     type: AccountType.asset,
     category: "Current Assets",
   },
+  // Money owed back to a walk-in customer who has no account (goods still to be picked)
+  CUSTOMER_CREDITS: {
+    code: "2150",
+    name: "Customer Credits (Refunds Due)",
+    type: AccountType.liability,
+    category: "Current Liabilities",
+  },
 };
 
 export class AccountingService {
@@ -258,6 +265,133 @@ export class AccountingService {
         logger.warn(
           { saleId: data.saleId, err: err.message },
           "POS journal entry skipped — no open fiscal period. Sale completed successfully. Reconcile manually.",
+        );
+        return null;
+      }
+      throw err;
+    }
+  }
+
+  /**
+   * Record an approved credit note: the sale is reversed.
+   * - Debit: Sales Revenue (net) and Sales Tax Payable (VAT)
+   * - Credit, depending on how the customer is paid back:
+   *     CASH    -> Cash on Hand (and a treasury expense for the cash paid out)
+   *     ACCOUNT -> Accounts Receivable (what the customer owes goes down)
+   *     HELD    -> Customer Credits (a walk-in customer's credit, goods still to be picked)
+   * - Optional: Debit Inventory / Credit Cost of Goods Sold for the stock that came back
+   */
+  static async recordCreditNoteTransaction(
+    tx: Prisma.TransactionClient,
+    data: {
+      creditNoteId: string;
+      creditNoteNo: string;
+      date: Date;
+      /** Positive amounts, as the customer sees them. */
+      tax: number;
+      total: number;
+      settlement: "CASH" | "ACCOUNT" | "HELD";
+      userId: string;
+      branchId: string;
+      cogsReversal?: number;
+    },
+  ) {
+    const total = Math.round(Math.abs(data.total));
+    const tax = Math.min(Math.round(Math.abs(data.tax)), total);
+    const netRevenue = total - tax;
+    if (total <= 0) return null;
+
+    const revenueAccount = await this.getEnsureAccount(DEFAULT_ACCOUNTS.SALES_REVENUE, tx);
+    const lines: JournalLineInput[] = [];
+
+    lines.push({
+      accountId: revenueAccount.id,
+      debit: new Prisma.Decimal(netRevenue),
+      credit: new Prisma.Decimal(0),
+      description: `Credit Note ${data.creditNoteNo} - revenue reversed`,
+    });
+    if (tax > 0) {
+      const taxAccount = await this.getEnsureAccount(DEFAULT_ACCOUNTS.SALES_TAX_PAYABLE, tx);
+      lines.push({
+        accountId: taxAccount.id,
+        debit: new Prisma.Decimal(tax),
+        credit: new Prisma.Decimal(0),
+        description: `Credit Note ${data.creditNoteNo} - VAT reversed`,
+      });
+    }
+
+    const creditAccountDef =
+      data.settlement === "CASH"
+        ? DEFAULT_ACCOUNTS.CASH_ON_HAND
+        : data.settlement === "ACCOUNT"
+          ? DEFAULT_ACCOUNTS.ACCOUNTS_RECEIVABLE
+          : DEFAULT_ACCOUNTS.CUSTOMER_CREDITS;
+    const creditAccount = await this.getEnsureAccount(creditAccountDef, tx);
+    lines.push({
+      accountId: creditAccount.id,
+      debit: new Prisma.Decimal(0),
+      credit: new Prisma.Decimal(total),
+      description:
+        data.settlement === "CASH"
+          ? `Cash refund for ${data.creditNoteNo}`
+          : data.settlement === "ACCOUNT"
+            ? `Credited to customer account (${data.creditNoteNo})`
+            : `Customer credit held (${data.creditNoteNo})`,
+    });
+
+    const cogs = Math.round(data.cogsReversal ?? 0);
+    if (cogs > 0) {
+      const cogsAccount = await this.getEnsureAccount(DEFAULT_ACCOUNTS.COST_OF_GOODS, tx);
+      const inventoryAccount = await this.getEnsureAccount(DEFAULT_ACCOUNTS.INVENTORY_ASSET, tx);
+      lines.push({
+        accountId: inventoryAccount.id,
+        debit: new Prisma.Decimal(cogs),
+        credit: new Prisma.Decimal(0),
+        description: `Returned stock back to inventory`,
+      });
+      lines.push({
+        accountId: cogsAccount.id,
+        debit: new Prisma.Decimal(0),
+        credit: new Prisma.Decimal(cogs),
+        description: `Cost of Goods Sold reversed`,
+      });
+    }
+
+    // Cash that physically leaves the business is a treasury movement, reconcilable like any other.
+    if (data.settlement === "CASH") {
+      await BankTreasuryService.recordTransaction(tx, {
+        paymentMethod: "cash",
+        type: "expense",
+        amount: total,
+        description: `Cash refund - credit note ${data.creditNoteNo}`,
+        referenceNo: data.creditNoteId,
+        category: "customer_refund",
+      });
+    }
+
+    try {
+      return await JournalEntryService.createJournalEntry(
+        {
+          entryDate: data.date,
+          branchId: data.branchId,
+          description: `Credit Note ${data.creditNoteNo}`,
+          lines,
+          sourceType: "SALES_DOCUMENT",
+          sourceId: data.creditNoteId,
+          createdBy: data.userId,
+        },
+        tx,
+      );
+    } catch (err: any) {
+      // As with a sale: a missing fiscal period must not stop the credit note being approved.
+      if (
+        err?.message?.includes("No open fiscal period") ||
+        err?.message?.includes("Fiscal period is closed")
+      ) {
+        const { logger } = await import('@core/utils/logger');
+        logger.warn(
+          { creditNoteId: data.creditNoteId, err: err.message },
+          "Credit note journal entry skipped - no open fiscal period. Reconcile manually.",
         );
         return null;
       }

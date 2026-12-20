@@ -232,8 +232,23 @@ export default function POSPage() {
 
   // ------------------ Auth Guard ------------------
   useEffect(() => {
-    if (!isLoading && !isAuthenticated) router.push("/auth/login");
+    if (!isLoading && !isAuthenticated) router.push("/auth/pos-login");
   }, [isAuthenticated, isLoading, router]);
+
+  // Links from the transactions list: ?new=quote, ?new=draft or ?edit=<document id>.
+  // Read from the address bar once, then clear it so a refresh does not repeat it.
+  useEffect(() => {
+    if (isLoading || !isAuthenticated) return;
+    const params = new URLSearchParams(window.location.search);
+    const edit = params.get("edit");
+    const create = params.get("new");
+    if (!edit && !create) return;
+    router.replace("/dashboard/pos");
+    if (edit) void onEditDocument(edit);
+    else if (create === "quote") onNewQuote();
+    else if (create === "draft") onNewDraft();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoading, isAuthenticated]);
 
   // Auto-focus search on mount
   useEffect(() => {
@@ -774,6 +789,20 @@ export default function POSPage() {
           convertedJson.error?.message || convertedJson.message || "Unable to convert to invoice",
           "error"
         );
+        return;
+      }
+      // A salesman's bank/M-Pesa/card payment goes to accounts, and a credit sale over the limit
+      // goes to a manager. The invoice is created once they approve.
+      if (convertedJson.pendingApproval) {
+        const reasons: string[] = convertedJson.pendingApproval.reasons ?? [];
+        toast(
+          [convertedJson.message || "Sent for approval. The invoice is created once it is approved.", ...reasons].join(" "),
+          "success",
+        );
+        setDocMode("SALE");
+        setEditingDocId(null);
+        clearCart();
+        router.push("/dashboard/pos/transactions");
         return;
       }
       toast(`Invoice created: ${convertedJson.data.documentId}`, "success");
