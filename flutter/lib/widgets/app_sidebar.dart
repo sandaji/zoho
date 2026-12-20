@@ -29,6 +29,17 @@ const inventoryDestinations = <NavDestination>[
   NavDestination(Icons.inventory_2_outlined, 'Product Catalogue', '/catalogue'),
 ];
 
+const hrDestinations = <NavDestination>[
+  NavDestination(Icons.badge_outlined, 'HR Overview', '/hr'),
+  NavDestination(Icons.work_outline, 'Recruitment', '/hr/recruitment'),
+  NavDestination(Icons.trending_up, 'Performance', '/hr/performance'),
+  NavDestination(Icons.favorite_outline, 'Benefits', '/hr/benefits'),
+  NavDestination(Icons.calendar_today_outlined, 'Leave', '/hr/leave'),
+  NavDestination(Icons.access_time_outlined, 'Attendance', '/hr/attendance'),
+  NavDestination(Icons.groups_outlined, 'Employees', '/hr/employees'),
+  NavDestination(Icons.bar_chart_outlined, 'HR Reports', '/hr/reports'),
+];
+
 /// Whether the desktop sidebar is shrunk to icons. Lives in a provider so it
 /// stays put while moving between screens.
 class SidebarCollapsedNotifier extends Notifier<bool> {
@@ -231,6 +242,25 @@ class AppSidebar extends ConsumerWidget {
                       selected: currentUri.startsWith(d.route),
                       collapsed: collapsed,
                     ),
+                  if (!collapsed)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 14, 10, 8),
+                      child: Text(
+                        'HR',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                          letterSpacing: 0.8,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  for (final d in hrDestinations)
+                    _NavTile(
+                      destination: d,
+                      selected: currentUri == d.route ||
+                          (d.route != '/hr' && currentUri.startsWith(d.route)),
+                      collapsed: collapsed,
+                    ),
                 ],
               ),
             ),
@@ -327,6 +357,7 @@ class _SidebarSearchDialogState extends State<_SidebarSearchDialog> {
     final results = [
       ...salesDestinations,
       ...inventoryDestinations,
+      ...hrDestinations,
     ].where((item) => item.label.toLowerCase().contains(query)).toList();
 
     return AlertDialog(

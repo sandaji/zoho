@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/api_client.dart';
@@ -92,6 +93,10 @@ class AuthController extends Notifier<AuthState> {
       final user = User.fromJson(jsonDecode(latest) as Map<String, dynamic>);
       _sync.start();
       state = AuthState(status: AuthStatus.authenticated, user: user);
+
+      // Validate the restored session against /auth/me in the background
+      // (matching the web app's auth context) without blocking offline use.
+      Future(_validateSessionInBackground);
     } catch (_) {
       // Unreadable or corrupt saved data: start from a clean login.
       try {
@@ -101,14 +106,68 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
+  /// Checks `GET /auth/me` to catch revoked sessions before token expiry and
+  /// keep the stored user profile fresh. Network/offline errors leave the
+  /// current session active.
+  Future<void> _validateSessionInBackground() async {
+    if (!state.isAuthenticated) return;
+    try {
+      final response = await _api.get<dynamic>('/auth/me');
+      if (!state.isAuthenticated) return;
+
+      final data = response.data;
+      if (data is Map<String, dynamic>) {
+        final userMap = data['user'] is Map<String, dynamic>
+            ? data['user'] as Map<String, dynamic>
+            : (data.containsKey('id') ? data : null);
+        if (userMap != null) {
+          final updatedUser = User.fromJson(userMap);
+          await _api.saveUser(jsonEncode(updatedUser.toJson()));
+          if (state.isAuthenticated) {
+            state = state.copyWith(user: updatedUser);
+          }
+        }
+      }
+    } on DioException catch (e) {
+      final statusCode = e.response?.statusCode;
+      final body = e.response?.data;
+      final code = body is Map<String, dynamic> ? body['code']?.toString() : null;
+      final isAuthRejected =
+          statusCode == 401 ||
+          statusCode == 403 ||
+          code == 'SESSION_EXPIRED' ||
+          code == 'UNAUTHORIZED' ||
+          code == 'FORBIDDEN';
+      if (isAuthRejected && state.isAuthenticated) {
+        _sync.stop();
+        await _api.clearSession();
+        state = const AuthState(
+          errorMessage: 'Your session expired. Please sign in again.',
+        );
+      }
+    } catch (_) {
+      // Leave the saved session intact if the check fails unexpectedly.
+    }
+  }
+
   /// [email] is the ERP login (the same email and password as the web app).
-  Future<void> login(String email, String password) async {
+  Future<void> login(String email, String password) =>
+      _signIn({'email': email.trim(), 'password': password});
+
+  /// POS salesman sign-in using username (Access ID) and password.
+  Future<void> loginPos(String accessId, String password) => _signIn({
+        'accessId': accessId.trim(),
+        'password': password,
+        'pos': true,
+      });
+
+  Future<void> _signIn(Map<String, dynamic> payload) async {
     state = state.copyWith(status: AuthStatus.loading, errorMessage: null);
 
     try {
       final response = await _api.post<dynamic>(
         '/auth/login',
-        data: {'email': email, 'password': password},
+        data: payload,
       );
 
       final body = response.data as Map<String, dynamic>;

@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
 import 'auth_controller.dart';
 
@@ -16,6 +15,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _usernameCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   bool _obscurePassword = true;
+  bool _posMode = true;
 
   @override
   void dispose() {
@@ -26,22 +26,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    await ref
-        .read(authControllerProvider.notifier)
-        .login(_usernameCtrl.text.trim(), _passwordCtrl.text);
+    final notifier = ref.read(authControllerProvider.notifier);
+    if (_posMode) {
+      await notifier.loginPos(_usernameCtrl.text.trim(), _passwordCtrl.text);
+    } else {
+      await notifier.login(_usernameCtrl.text.trim(), _passwordCtrl.text);
+    }
+  }
+
+  void _toggleMode() {
+    setState(() {
+      _posMode = !_posMode;
+      _formKey.currentState?.reset();
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authControllerProvider);
-
-    // Land on the sale screen after sign-in. (The dashboard, quotation and
-    // invoice screens still talk to the old POS backend until they are moved
-    // to the ERP.)
-    ref.listen<AuthState>(authControllerProvider, (_, next) {
-      if (next.isAuthenticated) context.go('/products');
-    });
-
     final colors = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -89,30 +91,42 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                           const SizedBox(height: 20),
                           Text(
-                            'Welcome back',
+                            _posMode ? 'POS Sign In' : 'Welcome back',
                             style: Theme.of(context).textTheme.headlineSmall
                                 ?.copyWith(fontWeight: FontWeight.w700),
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Sign in to continue to SwiftPOS',
+                            _posMode
+                                ? 'Enter your salesman username and password'
+                                : 'Sign in to continue to SwiftPOS',
                             style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(color: colors.onSurfaceVariant),
                             textAlign: TextAlign.center,
                           ),
                           const SizedBox(height: 28),
 
-                          // Username
+                          // Username (Access ID) or Email
                           TextFormField(
                             controller: _usernameCtrl,
-                            decoration: const InputDecoration(
-                              labelText: 'Email',
-                              prefixIcon: Icon(Icons.person_outline),
+                            decoration: InputDecoration(
+                              labelText: _posMode
+                                  ? 'Username (Access ID)'
+                                  : 'Email',
+                              prefixIcon: Icon(
+                                _posMode
+                                    ? Icons.badge_outlined
+                                    : Icons.person_outline,
+                              ),
                             ),
-                            keyboardType: TextInputType.emailAddress,
+                            keyboardType: _posMode
+                                ? TextInputType.text
+                                : TextInputType.emailAddress,
                             textInputAction: TextInputAction.next,
-                            autofillHints: const [AutofillHints.email],
+                            autofillHints: _posMode
+                                ? const [AutofillHints.username]
+                                : const [AutofillHints.email],
                             validator: (v) => (v == null || v.trim().isEmpty)
                                 ? 'Required'
                                 : null,
@@ -145,9 +159,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ),
                           const SizedBox(height: 24),
 
-                          // Error message
-                          if (authState.status == AuthStatus.error &&
-                              authState.errorMessage != null)
+                          // Error or session-expired message
+                          if (authState.errorMessage != null)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 12),
                               child: Text(
@@ -171,6 +184,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     ),
                                   )
                                 : const Text('Sign In'),
+                          ),
+                          const SizedBox(height: 12),
+
+                          // Mode toggle (matches web POS login link)
+                          TextButton(
+                            onPressed:
+                                authState.isLoading ? null : _toggleMode,
+                            child: Text(
+                              _posMode
+                                  ? 'Cashier or manager? Sign in with email'
+                                  : 'Salesman? Sign in with Access ID',
+                            ),
                           ),
                         ],
                       ),

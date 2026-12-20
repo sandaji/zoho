@@ -143,6 +143,15 @@ Future<void> showCustomerPicker(BuildContext context) => showDialog<void>(
   builder: (_) => const _CustomerPickerDialog(),
 );
 
+Future<Customer?> showAddCustomerDialog(
+  BuildContext context, {
+  String initialName = '',
+}) =>
+    showDialog<Customer>(
+      context: context,
+      builder: (_) => _AddCustomerDialog(initialName: initialName),
+    );
+
 class _CustomerPickerDialog extends ConsumerStatefulWidget {
   const _CustomerPickerDialog();
 

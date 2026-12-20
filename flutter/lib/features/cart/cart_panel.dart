@@ -1,18 +1,22 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_client.dart';
 import '../../core/api_errors.dart';
 import '../../core/local_db.dart';
 import '../../widgets/numpad.dart';
+import '../auth/auth_controller.dart';
 import '../customer/customer_select.dart';
 import '../products/product_grid.dart';
 import '../products/product_search.dart';
 import '../session/cashier_session.dart';
 import 'mpesa_stk_panel.dart';
+import 'price_override.dart';
 import 'sale_preview.dart';
 
 // ── Checkout state ────────────────────────────────────────────────────────────
@@ -111,6 +115,7 @@ class CheckoutNotifier extends Notifier<CheckoutStatus> {
     double orderDiscount = 0,
     String? customerId,
     String? note,
+    List<String> priceOverrideApprovalIds = const [],
   }) async {
     state = CheckoutStatus.loading;
 
@@ -120,10 +125,12 @@ class CheckoutNotifier extends Notifier<CheckoutStatus> {
     final body = {
       'payment_method': paymentMethod,
       'amount_paid': amountPaid,
-      if (expectedTotal != null) 'expected_total': expectedTotal,
+      'expected_total': ?expectedTotal,
       if (!isCash) 'payment_reference': ?paymentReference,
       if (!isCash) 'payment_confirmed': true,
       if (orderDiscount > 0) 'discount': orderDiscount,
+      if (priceOverrideApprovalIds.isNotEmpty)
+        'priceOverrideApprovalIds': priceOverrideApprovalIds,
       'customerId': ?customerId,
       if (notes.isNotEmpty) 'notes': notes,
       'items': items
@@ -176,6 +183,7 @@ class CheckoutNotifier extends Notifier<CheckoutStatus> {
     double orderDiscount = 0,
     String? customerId,
     String? note,
+    List<String> priceOverrideApprovalIds = const [],
   }) async {
     state = CheckoutStatus.loading;
     try {
@@ -199,6 +207,7 @@ class CheckoutNotifier extends Notifier<CheckoutStatus> {
             'discount': orderDiscount,
             'customerId': customerId,
             'notes': note,
+            'priceOverrideApprovalIds': priceOverrideApprovalIds,
           },
         );
         state = CheckoutStatus.success;
@@ -213,12 +222,72 @@ class CheckoutNotifier extends Notifier<CheckoutStatus> {
             'customerId': customerId,
             'notes': note,
             'items': payloadItems,
+            'priceOverrideApprovalIds': priceOverrideApprovalIds,
           },
         );
         state = CheckoutStatus.success;
         final data = res.data as Map<String, dynamic>?;
         return data?['id']?.toString();
       }
+    } catch (e) {
+      state = CheckoutStatus.error;
+      rethrow;
+    }
+  }
+
+  /// Mirrors web `handleConvertDocument`: saves items first with approved
+  /// override IDs, then converts the Draft/Quote into an Invoice.
+  Future<Map<String, dynamic>> convertDocument({
+    required String editingDocId,
+    required List<CartItem> items,
+    required double orderDiscount,
+    required double amountPaid,
+    required String paymentMethod,
+    required bool paymentConfirmed,
+    String? paymentReference,
+    String? customerId,
+    String? note,
+    List<String> priceOverrideApprovalIds = const [],
+  }) async {
+    state = CheckoutStatus.loading;
+    try {
+      final payloadItems = items
+          .map(
+            (c) => {
+              'productId': c.product.id,
+              'quantity': c.qty,
+              'unitPrice': c.unitPrice,
+              'taxRate': c.product.taxRate,
+              'discount': c.discount,
+            },
+          )
+          .toList();
+
+      await _api.patch<dynamic>(
+        '/sales-documents/$editingDocId/items',
+        data: {
+          'items': payloadItems,
+          'discount': orderDiscount,
+          'customerId': customerId,
+          'notes': note,
+          'priceOverrideApprovalIds': priceOverrideApprovalIds,
+        },
+      );
+
+      final res = await _api.post<dynamic>(
+        '/sales-documents/$editingDocId/convert',
+        data: {
+          'customerId': customerId,
+          'notes': note,
+          'amountPaid': paymentMethod == 'credit' ? 0 : amountPaid,
+          'paymentMethod': paymentMethod,
+          if (paymentReference != null && paymentReference.isNotEmpty)
+            'paymentReference': paymentReference,
+          'paymentConfirmed': paymentConfirmed,
+        },
+      );
+      state = CheckoutStatus.success;
+      return (res.data as Map<String, dynamic>?) ?? const {};
     } catch (e) {
       state = CheckoutStatus.error;
       rethrow;
@@ -297,15 +366,39 @@ class _CartPanelState extends ConsumerState<CartPanel> {
     if (cart.isEmpty) return;
 
     final messenger = ScaffoldMessenger.of(context);
+    final user = ref.read(authControllerProvider).user;
+    final canOverride = user?.can('sales.price.override') ?? false;
+    final overrides = ref.read(myOverridesProvider);
+    final orderDiscount = ref.read(orderDiscountProvider);
+
+    final blocker = priceBlocker(
+      canOverridePrice: canOverride,
+      overrides: overrides,
+      cart: cart,
+      orderDiscount: orderDiscount,
+    );
+    if (blocker != null) {
+      messenger.showSnackBar(SnackBar(content: Text(blocker)));
+      return;
+    }
+
+    final approvalIds = approvedOverrideIds(
+      canOverridePrice: canOverride,
+      overrides: overrides,
+      cart: cart,
+      orderDiscount: orderDiscount,
+    );
+
     final editingDocId = ref.read(editingDocIdProvider);
     try {
       await ref.read(checkoutProvider.notifier).saveDocument(
         docMode: docMode,
         items: cart,
         editingDocId: editingDocId,
-        orderDiscount: ref.read(orderDiscountProvider),
+        orderDiscount: orderDiscount,
         customerId: ref.read(selectedCustomerProvider)?.id,
         note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
+        priceOverrideApprovalIds: approvalIds,
       );
       if (!mounted) return;
       messenger.showSnackBar(
@@ -321,6 +414,7 @@ class _CartPanelState extends ConsumerState<CartPanel> {
       ref.read(selectedCustomerProvider.notifier).set(null);
       _resetSale();
       ref.read(checkoutProvider.notifier).reset();
+      unawaited(ref.read(myOverridesProvider.notifier).refresh());
     } catch (e) {
       if (!mounted) return;
       ref.read(checkoutProvider.notifier).reset();
@@ -333,9 +427,150 @@ class _CartPanelState extends ConsumerState<CartPanel> {
     }
   }
 
+  Future<void> _convertDocument(double total) async {
+    final editingDocId = ref.read(editingDocIdProvider);
+    final cart = ref.read(cartProvider);
+    if (editingDocId == null || cart.isEmpty) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final needsExternal = _method != 'cash' && _method != 'credit';
+    if (_amountTendered > 0 &&
+        needsExternal &&
+        (!_confirmed || _refCtrl.text.trim().isEmpty)) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Confirm the payment and enter its reference before converting',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final user = ref.read(authControllerProvider).user;
+    final canOverride = user?.can('sales.price.override') ?? false;
+    final overrides = ref.read(myOverridesProvider);
+    final orderDiscount = ref.read(orderDiscountProvider);
+
+    final blocker = priceBlocker(
+      canOverridePrice: canOverride,
+      overrides: overrides,
+      cart: cart,
+      orderDiscount: orderDiscount,
+    );
+    if (blocker != null) {
+      messenger.showSnackBar(SnackBar(content: Text(blocker)));
+      return;
+    }
+
+    final customer = ref.read(selectedCustomerProvider);
+    final received = _method == 'credit' ? 0.0 : _amountTendered;
+    if (received < total && customer == null) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Select a customer: an invoice that is not paid in full is owed by someone',
+          ),
+        ),
+      );
+      return;
+    }
+
+    final approvalIds = approvedOverrideIds(
+      canOverridePrice: canOverride,
+      overrides: overrides,
+      cart: cart,
+      orderDiscount: orderDiscount,
+    );
+
+    try {
+      final data = await ref.read(checkoutProvider.notifier).convertDocument(
+        editingDocId: editingDocId,
+        items: cart,
+        orderDiscount: orderDiscount,
+        amountPaid: received,
+        paymentMethod: _method,
+        paymentConfirmed: _confirmed,
+        paymentReference: _refCtrl.text.trim(),
+        customerId: customer?.id,
+        note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
+        priceOverrideApprovalIds: approvalIds,
+      );
+      if (!mounted) return;
+      final pending = data['pendingApproval'];
+      if (pending is Map) {
+        final reasons = (pending['reasons'] as List?)?.join(' ') ?? '';
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Sent for approval. The invoice is created once it is approved. $reasons'
+                  .trim(),
+            ),
+          ),
+        );
+        ref.read(posDocModeProvider.notifier).set(PosDocMode.sale);
+        ref.read(editingDocIdProvider.notifier).set(null);
+        ref.read(cartProvider.notifier).clear();
+        ref.read(selectedCustomerProvider.notifier).set(null);
+        _resetSale();
+        ref.read(checkoutProvider.notifier).reset();
+        context.go('/invoices');
+        return;
+      }
+      final docNo = data['documentId']?.toString() ?? '';
+      final docId = data['id']?.toString() ?? editingDocId;
+      messenger.showSnackBar(
+        SnackBar(content: Text('Invoice created: $docNo')),
+      );
+      ref.invalidate(currentSessionProvider);
+      ref.invalidate(allProductsProvider);
+      ref.read(posDocModeProvider.notifier).set(PosDocMode.sale);
+      ref.read(editingDocIdProvider.notifier).set(null);
+      ref.read(cartProvider.notifier).clear();
+      ref.read(selectedCustomerProvider.notifier).set(null);
+      _resetSale();
+      ref.read(checkoutProvider.notifier).reset();
+      context.go('/invoices/$docId');
+    } catch (e) {
+      if (!mounted) return;
+      ref.read(checkoutProvider.notifier).reset();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Unable to convert to invoice: ${errorMessage(e)}'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    }
+  }
+
   Future<void> _checkout(double total, SalePreview preview) async {
     final cart = ref.read(cartProvider);
     if (cart.isEmpty) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final user = ref.read(authControllerProvider).user;
+    final canOverride = user?.can('sales.price.override') ?? false;
+    final overrides = ref.read(myOverridesProvider);
+    final orderDiscount = ref.read(orderDiscountProvider);
+
+    final blocker = priceBlocker(
+      canOverridePrice: canOverride,
+      overrides: overrides,
+      cart: cart,
+      orderDiscount: orderDiscount,
+    );
+    if (blocker != null) {
+      messenger.showSnackBar(SnackBar(content: Text(blocker)));
+      return;
+    }
+
+    final approvalIds = approvedOverrideIds(
+      canOverridePrice: canOverride,
+      overrides: overrides,
+      cart: cart,
+      orderDiscount: orderDiscount,
+    );
+
     final isCash = _method == 'cash';
     final soldItems = List<CartItem>.from(cart);
     final customer = ref.read(selectedCustomerProvider);
@@ -348,14 +583,14 @@ class _CartPanelState extends ConsumerState<CartPanel> {
           expectedTotal: total,
           amountPaid: isCash ? _amountTendered : total,
           paymentReference: isCash ? null : _refCtrl.text.trim(),
-          orderDiscount: ref.read(orderDiscountProvider),
+          orderDiscount: orderDiscount,
           customerId: customer?.id,
           note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
+          priceOverrideApprovalIds: approvalIds,
         );
 
     if (!mounted) return;
     final checkoutNotifier = ref.read(checkoutProvider.notifier);
-    final messenger = ScaffoldMessenger.of(context);
 
     if (result.error != null) {
       messenger.showSnackBar(
@@ -376,6 +611,7 @@ class _CartPanelState extends ConsumerState<CartPanel> {
     if (result.invoiceId != null) {
       ref.invalidate(allProductsProvider);
       ref.invalidate(currentSessionProvider);
+      unawaited(ref.read(myOverridesProvider.notifier).refresh());
       await showDialog<void>(
         context: context,
         builder: (ctx) => _SaleSuccessDialog(
@@ -414,6 +650,17 @@ class _CartPanelState extends ConsumerState<CartPanel> {
               SalePreview.estimate(cart, orderDiscount: orderDiscount));
     final total = preview.total;
     final theme = Theme.of(context);
+
+    ref.listen<int>(convertTriggerProvider, (prev, next) {
+      if (widget.showCheckout &&
+          next != (prev ?? 0) &&
+          editingDocId != null &&
+          docMode != PosDocMode.sale &&
+          cart.isNotEmpty &&
+          checkoutStatus != CheckoutStatus.loading) {
+        unawaited(_convertDocument(total));
+      }
+    });
 
     return Column(
       children: [
@@ -565,6 +812,18 @@ class _CartPanelState extends ConsumerState<CartPanel> {
   ) {
     final theme = Theme.of(context);
     final customer = ref.watch(selectedCustomerProvider);
+    final canOverride = ref.watch(
+      authControllerProvider.select(
+        (s) => s.user?.can('sales.price.override') ?? false,
+      ),
+    );
+    final overrides = ref.watch(myOverridesProvider);
+    final orderDiscount = ref.watch(orderDiscountProvider);
+    final orderStatus = orderDiscountStatusFor(
+      canOverridePrice: canOverride,
+      overrides: overrides,
+      orderDiscount: orderDiscount,
+    );
     final isSale = docMode == PosDocMode.sale;
     final canConvert = !isSale && editingDocId != null;
     final showPaymentControls = isSale || canConvert;
@@ -672,6 +931,49 @@ class _CartPanelState extends ConsumerState<CartPanel> {
                   .read(orderDiscountProvider.notifier)
                   .set(double.tryParse(v.trim()) ?? 0),
             ),
+            if (orderStatus == PriceOverrideStatus.needed)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Wrap(
+                  spacing: 4,
+                  children: [
+                    const Text(
+                      'Discounts need approval.',
+                      style: TextStyle(fontSize: 12, color: Color(0xFFFBBF24)),
+                    ),
+                    InkWell(
+                      onTap: () => showPriceOverrideDialog(
+                        context,
+                        orderAmount: orderDiscount.floorToDouble(),
+                      ),
+                      child: Text(
+                        'Request approval',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: theme.colorScheme.primary,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            if (orderStatus == PriceOverrideStatus.pending)
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Text(
+                  'Awaiting approval. It will unlock here once approved.',
+                  style: TextStyle(fontSize: 12, color: Color(0xFFFBBF24)),
+                ),
+              ),
+            if (orderStatus == PriceOverrideStatus.approved)
+              const Padding(
+                padding: EdgeInsets.only(top: 6),
+                child: Text(
+                  'Discount approved.',
+                  style: TextStyle(fontSize: 12, color: Color(0xFF34D399)),
+                ),
+              ),
             const SizedBox(height: 14),
             Text(
               'Payment Method',
@@ -904,6 +1206,56 @@ class _CartPanelState extends ConsumerState<CartPanel> {
             ),
             const SizedBox(height: 14),
           ],
+          if (canConvert) ...[
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerLow.withValues(
+                  alpha: 0.65,
+                ),
+                border: Border.all(
+                  color: theme.colorScheme.outlineVariant.withValues(
+                    alpha: 0.7,
+                  ),
+                ),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Amount received (KSh)',
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: _tenderCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    decoration: const InputDecoration(
+                      hintText: '0',
+                      isDense: true,
+                    ),
+                    onChanged: (v) => setState(
+                      () => _amountTendered = (double.tryParse(v.trim()) ?? 0)
+                          .clamp(0, double.infinity),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Outstanding balance and any change are calculated automatically.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
           // Primary action button based on docMode
           if (isSale)
             FilledButton.icon(
@@ -928,11 +1280,13 @@ class _CartPanelState extends ConsumerState<CartPanel> {
               ),
               onPressed: (cart.isEmpty ||
                       checkoutStatus == CheckoutStatus.loading ||
-                      !canPay)
+                      !canPay ||
+                      orderStatus == PriceOverrideStatus.needed ||
+                      orderStatus == PriceOverrideStatus.pending)
                   ? null
                   : () => _checkout(total, preview),
             )
-          else
+          else ...[
             FilledButton.icon(
               icon: checkoutStatus == CheckoutStatus.loading
                   ? const SizedBox(
@@ -960,6 +1314,22 @@ class _CartPanelState extends ConsumerState<CartPanel> {
                   ? null
                   : () => _saveDocument(docMode),
             ),
+            if (canConvert) ...[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.receipt_long_outlined, size: 18),
+                label: const Text('Convert to Invoice'),
+                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+                onPressed: (cart.isEmpty ||
+                        checkoutStatus == CheckoutStatus.loading ||
+                        (_amountTendered > 0 &&
+                            needsExternalConfirmation &&
+                            (!_confirmed || _refCtrl.text.trim().isEmpty)))
+                    ? null
+                    : () => _convertDocument(total),
+              ),
+            ],
+          ],
           const SizedBox(height: 10),
           Text(
             canConvert
@@ -1228,6 +1598,17 @@ class _CartRow extends ConsumerWidget {
     final theme = Theme.of(context);
     final notifier = ref.read(cartProvider.notifier);
     final hasDiscount = item.discount > 0;
+    final canOverride = ref.watch(
+      authControllerProvider.select(
+        (s) => s.user?.can('sales.price.override') ?? false,
+      ),
+    );
+    final overrides = ref.watch(myOverridesProvider);
+    final status = priceStatusFor(
+      canOverridePrice: canOverride,
+      overrides: overrides,
+      item: item,
+    );
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -1257,16 +1638,53 @@ class _CartRow extends ConsumerWidget {
           SizedBox(width: _qtyW, child: _QtyStepper(item: item)),
           SizedBox(
             width: _priceW,
-            child: editablePrice
-                ? _InlinePriceField(
-                    value: item.unitPrice,
-                    onChanged: (v) => notifier.updatePrice(item.product.id, v),
-                  )
-                : Text(
-                    item.unitPrice.toStringAsFixed(0),
-                    textAlign: TextAlign.right,
-                    style: theme.textTheme.bodyMedium,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                editablePrice
+                    ? _InlinePriceField(
+                        value: item.unitPrice,
+                        onChanged: (v) =>
+                            notifier.updatePrice(item.product.id, v),
+                      )
+                    : Text(
+                        item.unitPrice.toStringAsFixed(0),
+                        textAlign: TextAlign.right,
+                        style: theme.textTheme.bodyMedium,
+                      ),
+                if (status != PriceOverrideStatus.none)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: status == PriceOverrideStatus.needed
+                        ? InkWell(
+                            onTap: () =>
+                                showPriceOverrideDialog(context, item: item),
+                            child: Text(
+                              'needs approval',
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: theme.colorScheme.primary,
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
+                          )
+                        : Text(
+                            status == PriceOverrideStatus.approved
+                                ? 'List ${item.product.price.toStringAsFixed(0)} · ok'
+                                : 'awaiting',
+                            textAlign: TextAlign.right,
+                            style: TextStyle(
+                              fontSize: 10,
+                              color: status == PriceOverrideStatus.approved
+                                  ? const Color(0xFF34D399)
+                                  : const Color(0xFFFBBF24),
+                            ),
+                          ),
                   ),
+              ],
+            ),
           ),
           SizedBox(
             width: _discW,

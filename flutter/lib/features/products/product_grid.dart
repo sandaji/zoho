@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/product.dart';
 import '../../widgets/app_shell.dart';
 import '../cart/cart_panel.dart';
+import '../cart/pos_menu_bar.dart';
+import '../cart/price_override.dart';
 import '../cart/sale_preview.dart';
 import '../customer/customer_select.dart';
 import '../session/cashier_session.dart';
@@ -211,6 +213,12 @@ class _ProductGridState extends ConsumerState<ProductGrid> {
         const SingleActivator(LogicalKeyboardKey.f4): () {
           if (ref.read(cartProvider).isNotEmpty) _clearCart();
         },
+        const SingleActivator(LogicalKeyboardKey.f9): () {
+          if (ref.read(editingDocIdProvider) != null &&
+              ref.read(cartProvider).isNotEmpty) {
+            ref.read(convertTriggerProvider.notifier).fire();
+          }
+        },
       },
       child: Focus(
         autofocus: false,
@@ -229,70 +237,82 @@ class _ProductGridState extends ConsumerState<ProductGrid> {
               child: SessionGate(
                 child: Padding(
                   padding: EdgeInsets.all(isWide ? 16 : 12),
-                  child: isWide
-                      ? Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Expanded(
-                              flex: 7,
-                              child: Column(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const PosMenuBar(),
+                      const SizedBox(height: 12),
+                      Expanded(
+                        child: isWide
+                            ? Row(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  _SaleSearchPanel(
-                                    searchFocusNode: _searchFocusNode,
-                                  ),
-                                  if (hasQuery) ...[
-                                    const SizedBox(height: 12),
-                                    const SizedBox(
-                                      height: 260,
-                                      child: Card(
-                                        clipBehavior: Clip.antiAlias,
-                                        child: _ProductResults(),
-                                      ),
+                                  Expanded(
+                                    flex: 7,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        _SaleSearchPanel(
+                                          searchFocusNode: _searchFocusNode,
+                                        ),
+                                        if (hasQuery) ...[
+                                          const SizedBox(height: 12),
+                                          const SizedBox(
+                                            height: 260,
+                                            child: Card(
+                                              clipBehavior: Clip.antiAlias,
+                                              child: _ProductResults(),
+                                            ),
+                                          ),
+                                        ],
+                                        const _PromotionsBanner(),
+                                        const SizedBox(height: 12),
+                                        const Expanded(
+                                          child: Card(
+                                            clipBehavior: Clip.antiAlias,
+                                            child: CartPanel(
+                                              showItems: true,
+                                              showCheckout: false,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ],
-                                  const _PromotionsBanner(),
-                                  const SizedBox(height: 12),
+                                  ),
+                                  const SizedBox(width: 16),
                                   const Expanded(
+                                    flex: 3,
                                     child: Card(
                                       clipBehavior: Clip.antiAlias,
                                       child: CartPanel(
-                                        showItems: true,
-                                        showCheckout: false,
+                                        showItems: false,
+                                        showCheckout: true,
                                       ),
                                     ),
                                   ),
                                 ],
+                              )
+                            : Column(
+                                children: [
+                                  _SaleSearchPanel(
+                                    searchFocusNode: _searchFocusNode,
+                                  ),
+                                  const _PromotionsBanner(),
+                                  const SizedBox(height: 12),
+                                  Expanded(
+                                    child: hasQuery
+                                        ? const Card(
+                                            clipBehavior: Clip.antiAlias,
+                                            child: _ProductResults(),
+                                          )
+                                        : const _SearchPrompt(),
+                                  ),
+                                ],
                               ),
-                            ),
-                            const SizedBox(width: 16),
-                            const Expanded(
-                              flex: 3,
-                              child: Card(
-                                clipBehavior: Clip.antiAlias,
-                                child: CartPanel(
-                                  showItems: false,
-                                  showCheckout: true,
-                                ),
-                              ),
-                            ),
-                          ],
-                        )
-                      : Column(
-                          children: [
-                            _SaleSearchPanel(searchFocusNode: _searchFocusNode),
-                            const _PromotionsBanner(),
-                            const SizedBox(height: 12),
-                            Expanded(
-                              child: hasQuery
-                                  ? const Card(
-                                      clipBehavior: Clip.antiAlias,
-                                      child: _ProductResults(),
-                                    )
-                                  : const _SearchPrompt(),
-                            ),
-                          ],
-                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

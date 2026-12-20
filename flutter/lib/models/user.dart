@@ -28,6 +28,13 @@ class User {
   bool get isAdmin =>
       _adminRoles.contains(role) || roles.any(_adminRoles.contains);
 
+  bool hasRole(String r) => role == r || roles.contains(r);
+
+  /// Sales managers (who are not also sales reps) land on the overview
+  /// dashboard, matching the web POS post-login redirect.
+  bool get isSalesManagerOnly =>
+      hasRole('sales_manager') && !hasRole('sales_rep');
+
   bool can(String permission) => isAdmin || permissions.contains(permission);
 
   /// Accepts the ERP shape (`name`, `branchId`, `permissions`) and the older
