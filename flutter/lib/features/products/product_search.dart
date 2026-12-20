@@ -86,7 +86,8 @@ final filteredProductsProvider = FutureProvider<List<Product>>((ref) async {
 // ── Widget ────────────────────────────────────────────────────────────────────
 
 class ProductSearchBar extends ConsumerStatefulWidget {
-  const ProductSearchBar({super.key});
+  final FocusNode? focusNode;
+  const ProductSearchBar({super.key, this.focusNode});
 
   @override
   ConsumerState<ProductSearchBar> createState() => _ProductSearchBarState();
@@ -132,6 +133,7 @@ class _ProductSearchBarState extends ConsumerState<ProductSearchBar> {
 
     return SearchBar(
       controller: _queryController,
+      focusNode: widget.focusNode,
       hintText: 'Search product by name, SKU, or scan barcode…',
       backgroundColor: const WidgetStatePropertyAll(Color(0xFF0F172A)),
       elevation: const WidgetStatePropertyAll(0),

@@ -155,9 +155,9 @@ export default function AdminOverview() {
 
   const kpis = [
     {
-      title: "Gross Revenue",
+      title: "Gross Sales Today",
       value: formatCurrency(safe.total_revenue),
-      subtitle: "Today's total",
+      subtitle: "Before credit notes",
       icon: DollarSign,
       color: "emerald" as const,
     },
@@ -199,7 +199,7 @@ export default function AdminOverview() {
             <Crown className="h-5 w-5 text-emerald-900" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-emerald-900">Global Command Center</h2>
+            <h2 className="text-lg font-bold text-emerald-900">Administration Command Center</h2>
             {lastUpdated && (
               <p className="text-xs text-emerald-500">
                 Last synced: {lastUpdated.toLocaleTimeString()}

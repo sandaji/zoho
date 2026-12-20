@@ -63,7 +63,7 @@ const envSchema = z.object({
   NEXT_PUBLIC_COMPANY_NAME: z.string().default("swiftpos Corporation Ltd"),
   NEXT_PUBLIC_COMPANY_ADDRESS: z.string().default("Enterprise Road 32, Nairobi, Kenya"),
   NEXT_PUBLIC_COMPANY_PHONE: z.string().default("+254 711 611 971"),
-  NEXT_PUBLIC_COMPANY_EMAIL: z.string().default("info@swiftpos.co.ke"),
+  NEXT_PUBLIC_COMPANY_EMAIL: z.string().default("info@swift.com"),
   NEXT_PUBLIC_COMPANY_PIN: z.string().default("P123456789X"),
 });
 

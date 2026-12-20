@@ -17,6 +17,7 @@ class Product {
   final int reorderLevel;
   final int reorderQuantity;
   final String status;
+  final double taxRate;
 
   const Product({
     required this.id,
@@ -33,6 +34,7 @@ class Product {
     this.reorderLevel = 10,
     this.reorderQuantity = 20,
     this.status = 'active',
+    this.taxRate = 0.16,
   });
 
   /// Parses an ERP product. The ERP may send decimals as numbers or strings,
@@ -54,6 +56,9 @@ class Product {
         reorderLevel: _reorderLevel(json),
         reorderQuantity: _reorderQuantity(json),
         status: json['status'] as String? ?? 'active',
+        taxRate: json['tax_rate'] == null
+            ? 0.16
+            : _toDouble(json['tax_rate']),
       );
 
   static double _toDouble(dynamic v) {

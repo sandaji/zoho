@@ -75,23 +75,32 @@ export default function ApprovalsPage() {
   }, [load]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
+    <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6 lg:p-8">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold">Approvals</h1>
-          <p className="text-sm text-muted-foreground">Requests waiting on you, requests you raised, and who can act for you.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground">Approvals</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Requests waiting on you, requests you raised, and who can act for you.
+          </p>
         </div>
-        <Button variant="outline" size="sm" onClick={load} disabled={loading}>
-          {loading ?   <Badge variant="outline">
-                  <Spinner data-icon="inline-start" />
-                 Loading...
-                </Badge> : <RefreshCw className="mr-2 h-4 w-4" />}
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={load}
+          disabled={loading}
+          className="shrink-0 self-start sm:self-auto"
+        >
+          {loading ? (
+            <Spinner data-icon="inline-start" />
+          ) : (
+            <RefreshCw className="mr-2 h-4 w-4" />
+          )}
           Refresh
         </Button>
       </div>
 
       <Tabs defaultValue="inbox">
-        <TabsList>
+        <TabsList className="h-auto w-full justify-start overflow-x-auto sm:w-fit">
           <TabsTrigger value="inbox">My approvals{inbox.length ? ` (${inbox.length})` : ""}</TabsTrigger>
           <TabsTrigger value="mine">My requests</TabsTrigger>
           <TabsTrigger value="delegations">Delegation</TabsTrigger>

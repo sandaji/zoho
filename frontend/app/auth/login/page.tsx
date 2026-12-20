@@ -18,7 +18,6 @@ import {
 } from "@/components/ui/form";
 import { useAuth, type User } from "@/lib/auth-context";
 import { apiClient } from "@/lib/api-client";
-import { getRoleDashboardRoute, hasAdminRole } from "@/lib/role-routing";
 
 const loginSchema = z.object({
   departmentCode: z.string(),
@@ -81,16 +80,8 @@ export default function LoginPage() {
       // Store auth data
       login(token, user, refreshToken);
 
-      // Redirect based on role
-      // Prefer roles array if available, fall back to single role
-      const userRoles =
-        user.roles && user.roles.length > 0 ? user.roles : user.role ? [user.role] : [];
-      // Department users land on their module page; others keep the role dashboard
-      const redirectPath =
-        user.department?.modules?.length && !hasAdminRole(user)
-          ? "/dashboard"
-          : getRoleDashboardRoute(userRoles);
-      router.push(redirectPath);
+      // Everyone lands on the main app menu grid after sign-in.
+      router.push("/dashboard");
     } catch (err) {
       setError("An error occurred. Please try again.");
       console.error("Login error:", err);

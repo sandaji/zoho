@@ -1,156 +1,118 @@
 "use client";
 
-import { useEffect } from "react";
+import { useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { useHasPermission } from "@/hooks/use-permissions";
-import { getRoleDashboardRoute, hasAdminRole } from "@/lib/role-routing";
 import { NAVIGATION_MODULES, canAccessNavigationItem } from "@/lib/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Package, Truck, ShoppingCart, FileText } from "lucide-react";
+import { useSidebarStats } from "@/components/sidebar/hooks";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
+
+/** Distinct colorful icon badges matching the card-launcher aesthetic. */
+const MODULE_ICON_STYLES: Record<string, string> = {
+  home: "bg-gradient-to-br from-teal-400 to-sky-500 text-white",
+  sales: "bg-gradient-to-br from-fuchsia-600 to-purple-800 text-white",
+  inventory: "bg-gradient-to-br from-sky-500 to-indigo-600 text-white",
+  procurement: "bg-gradient-to-br from-violet-500 to-purple-700 text-white",
+  finance: "bg-gradient-to-br from-amber-400 to-orange-500 text-white",
+  "human-resources": "bg-gradient-to-br from-emerald-400 to-teal-600 text-white",
+  fleet: "bg-gradient-to-br from-rose-400 to-orange-500 text-white",
+  reports: "bg-gradient-to-br from-cyan-400 to-blue-600 text-white",
+  system: "bg-gradient-to-br from-indigo-500 to-violet-700 text-white",
+  settings: "bg-gradient-to-br from-slate-500 to-slate-700 text-white",
+};
 
 export default function DashboardPage() {
-  const { user, isLoading } = useAuth();
-  const { hasPermission, hasAnyPermission } = useHasPermission();
+  const { user } = useAuth();
+  const { hasAnyPermission } = useHasPermission();
   const router = useRouter();
+  const stats = useSidebarStats(Boolean(user), user?.branchId);
 
-  // Redirect based on role – only for roles with a dedicated dashboard.
-  // Use the full roles array (RBAC + legacy) so a role granted purely
-  // through the multi-role system still resolves correctly — same pattern
-  // the login page uses.
-  const userRoles =
-    user?.roles && user.roles.length > 0 ? user.roles : user?.role ? [user.role] : [];
-
-  const isDepartmentUser = Boolean(user?.department?.modules?.length) && !hasAdminRole(user);
-
-  useEffect(() => {
-    if (!isLoading && user && !isDepartmentUser) {
-      const roleDashboard = getRoleDashboardRoute(userRoles);
-      if (roleDashboard !== "/dashboard") {
-        router.replace(roleDashboard);
-      }
-    }
-  }, [user, isLoading, router]);
-
-  // Show redirect loading state
-  if (!isLoading && user && !isDepartmentUser) {
-    const roleDashboard = getRoleDashboardRoute(userRoles);
-    if (roleDashboard !== "/dashboard") {
-      return (
-        <div className="flex min-h-screen items-center justify-center bg-background">
-          <div className="text-center">
-            <div className="mx-auto mb-4 h-12 w-12 animate-spin rounded-full border-b-2 border-primary" />
-            <p className="font-medium text-primary">Redirecting to your dashboard…</p>
-          </div>
-        </div>
-      );
-    }
-  }
-
-  // Account page: one card for each screen this person can open
-  if (user && isDepartmentUser) {
-    const pages = NAVIGATION_MODULES.filter(
+  const visibleModules = useMemo(() => {
+    if (!user) return [];
+    return NAVIGATION_MODULES.map((module) => ({
+      ...module,
+      pages: module.pages.filter((page) =>
+        canAccessNavigationItem(page, user.role, hasAnyPermission)
+      ),
+    })).filter(
       (module) =>
-        module.id !== "home" &&
-        module.id !== "settings" &&
-        canAccessNavigationItem(module, user.role, hasAnyPermission),
-    ).flatMap((module) =>
-      module.pages.filter((page) => canAccessNavigationItem(page, user.role, hasAnyPermission)),
+        canAccessNavigationItem(module, user.role, hasAnyPermission) &&
+        module.pages.length > 0
     );
+  }, [hasAnyPermission, user]);
 
-    return (
-      <div className="p-6">
-        <div className="mx-auto max-w-screen-xl space-y-6">
-          <div className="rounded-xl border border-border bg-card px-6 py-5 shadow-sm">
-            <h1 className="text-2xl font-bold text-foreground">{user.department?.name}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Signed in as {user.name}</p>
-          </div>
-          {pages.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No modules yet. Ask your administrator to assign you a role.
-            </p>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {pages.map((page) => (
-                <button
-                  key={page.href}
-                  onClick={() => router.push(page.href)}
-                  className="flex items-center gap-3 rounded-xl border border-border bg-card p-5 text-left font-medium text-foreground shadow-sm transition-colors hover:border-primary/40 hover:bg-accent"
-                >
-                  <page.icon className="h-5 w-5 text-primary" />
-                  {page.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
-
-  const quickActions = [
-    {
-      label: "Create Sales Order",
-      icon: ShoppingCart,
-      permission: "sales.order.create",
-      route: "/dashboard/pos",
-    },
-    {
-      label: "Check Inventory",
-      icon: Package,
-      permission: "inventory.product.view",
-      route: "/dashboard/inventory",
-    },
-    {
-      label: "Track Delivery",
-      icon: Truck,
-      permission: "sales.order.manage",
-      route: "/dashboard/fleet",
-    },
-    {
-      label: "View Reports",
-      icon: FileText,
-      permission: "finance.report.aging",
-      route: "/dashboard/reports",
-    },
-  ];
+  if (!user) return null;
 
   return (
-    <div className="p-6">
-      <div className="mx-auto max-w-screen-xl space-y-6">
-        {/* Header */}
-        <div className="rounded-xl border border-border bg-card px-6 py-5 shadow-sm">
-          <h1 className="text-2xl font-bold text-foreground">Welcome back, {user?.name}!</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Choose an action to get started.
+    <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          Welcome back, {user.name}
+        </h1>
+        <p className="mt-1.5 text-sm text-muted-foreground">
+          {user.department?.name
+            ? `${user.department.name} · Select an app to open`
+            : "Select an app to get started"}
+        </p>
+      </div>
+
+      {visibleModules.length === 0 ? (
+        <div className="rounded-xl border border-border bg-card p-8 text-center shadow-sm">
+          <p className="text-sm text-muted-foreground">
+            No modules are assigned to your account yet. Contact your administrator.
           </p>
         </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {visibleModules.map((module) => {
+            const Icon = module.icon;
+            // For "Home", skip self-linking back to /dashboard if another page exists.
+            const targetPage =
+              module.id === "home"
+                ? (module.pages.find((page) => page.href !== "/dashboard") ??
+                  module.pages[0])
+                : module.pages[0];
+            const label = module.id === "home" ? targetPage.label : module.label;
+            const summary = module.summary?.(stats);
+            const iconStyle =
+              MODULE_ICON_STYLES[module.id] ??
+              "bg-gradient-to-br from-primary to-primary/80 text-primary-foreground";
 
-        {/* Quick Actions */}
-        <Card className="rounded-xl border border-border bg-card shadow-sm">
-          <CardHeader>
-            <CardTitle className="text-foreground">Quick Actions</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {quickActions.map((action) => {
-                if (!hasPermission(action.permission)) return null;
-                const Icon = action.icon;
-                return (
-                  <button
-                    key={action.label}
-                    onClick={() => router.push(action.route)}
-                    className="flex w-full items-center gap-3 rounded-lg border border-border px-4 py-3 text-sm font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-accent hover:text-accent-foreground"
-                  >
-                    <Icon className="h-4 w-4 text-primary" />
-                    {action.label}
-                  </button>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+            return (
+              <button
+                key={module.id}
+                type="button"
+                onClick={() => router.push(targetPage.href)}
+                className="group flex min-h-24 items-center gap-4 rounded-xl border border-border/80 bg-card px-5 py-4 text-left shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/35 hover:bg-accent/30 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <span
+                  className={cn(
+                    "flex h-14 w-14 shrink-0 items-center justify-center rounded-xl shadow-sm ring-1 ring-black/5 transition-transform duration-150 group-hover:scale-105",
+                    iconStyle
+                  )}
+                >
+                  <Icon className="h-7 w-7" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-semibold leading-5 text-foreground">
+                    {label}
+                  </span>
+                  {summary && (
+                    <Badge
+                      variant="secondary"
+                      className="mt-1 border-0 bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground"
+                    >
+                      {summary}
+                    </Badge>
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

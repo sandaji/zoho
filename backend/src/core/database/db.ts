@@ -373,8 +373,11 @@ function createPrismaClient(): CustomPrismaClient {
     },
   });
 
-  // Logging (attach to base client)
-  if (process.env.NODE_ENV === "development") {
+  // Logging (attach to base client only when explicitly opted in)
+  if (
+    process.env.NODE_ENV === "development" &&
+    process.env.LOG_DB_QUERIES === "true"
+  ) {
     client.$on("query", (e) => {
       logger.debug({ duration: `${e.duration}ms`, query: e.query }, "DB Query");
     });

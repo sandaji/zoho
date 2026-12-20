@@ -604,7 +604,7 @@ export class AdminController {
    */
   async getIBTMonitor(req: Request, res: Response, next: NextFunction) {
     try {
-      const transfers = await prisma.stockTransfer.findMany({
+      const transferRefs = await prisma.stockTransfer.findMany({
         where: {
           status: {
             in: [
@@ -616,6 +616,30 @@ export class AdminController {
             ],
           },
         },
+        select: { id: true, status: true },
+        orderBy: { createdAt: "desc" },
+        take: 50,
+      });
+
+      if (transferRefs.length === 0) {
+        res.json({
+          success: true,
+          data: {
+            summary: {
+              pending_approval: 0,
+              approved: 0,
+              in_transit: 0,
+              partially_received: 0,
+              discrepancy: 0,
+            },
+            transfers: [],
+          },
+        });
+        return;
+      }
+
+      const transfers = await prisma.stockTransfer.findMany({
+        where: { id: { in: transferRefs.map((t) => t.id) } },
         include: {
           sourceWarehouse: {
             include: {
@@ -635,7 +659,6 @@ export class AdminController {
           createdBy: { select: { id: true, name: true } },
         },
         orderBy: { createdAt: "desc" },
-        take: 50,
       });
 
       const summary = {

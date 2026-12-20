@@ -373,7 +373,9 @@ export default function EmployeeManagement() {
         <div className="flex items-center gap-3">
           <Users className="w-8 h-8 text-primary" />
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">STAFF MODULE</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              STAFF MODULE
+            </h1>
             <p className="text-sm text-muted-foreground">Manage employees, roles, and transfers</p>
           </div>
         </div>
@@ -480,7 +482,7 @@ export default function EmployeeManagement() {
                 type="email"
                 value={formData.email}
                 onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                placeholder="employee@swiftpos.com"
+                placeholder="employee@swift.com"
                 disabled={isEditing}
                 className="mt-1"
               />

@@ -74,7 +74,7 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
       { id: "approvals", label: "Approvals", href: "/dashboard/approvals", icon: ClipboardCheck },
       { id: "my-profile", label: "My Profile", href: "/dashboard/my-profile", icon: Users },
       { id: "contracts", secondary: true, label: "Contracts & Pay", href: "/dashboard/people/contracts", icon: Users, permissions: ["hr.contract.view", "hr.contract.manage", "hr.salary_structure.manage"] },
-      { id: "role-dashboards", secondary: true, label: "Dashboards", href: "/dashboard/executive", icon: BarChart3, permissions: ["dashboard.executive.view", "dashboard.inventory.view", "dashboard.sales.view"] },
+      { id: "role-dashboards", secondary: true, label: "Business Dashboards", href: "/dashboard/executive", icon: BarChart3, permissions: ["dashboard.executive.view", "dashboard.inventory.view", "dashboard.sales.view"] },
       { id: "integrations", secondary: true, label: "Integrations", href: "/dashboard/integrations", icon: Settings, permissions: ["integrations.view", "integrations.manage"] },
       { id: "messaging", label: "Messaging", href: "/dashboard/messaging", icon: Users, permissions: ["messaging.view", "messaging.send", "messaging.manage"] },
       { id: "audit-findings", secondary: true, label: "Audit Findings", href: "/dashboard/audit/findings", icon: Shield, permissions: ["audit.finding.view", "audit.finding.manage", "audit.risk.view", "audit.risk.manage"] },

@@ -48,9 +48,12 @@ async function clearDatabase() {
   };
 
   const safeDelete = async (modelName: string) => {
-    const client = (prisma as unknown as Record<string, { deleteMany?: () => Promise<unknown> }>)[
-      modelName
-    ];
+    const client = (
+      prisma as unknown as Record<
+        string,
+        { deleteMany?: () => Promise<unknown> }
+      >
+    )[modelName];
     if (client && typeof client.deleteMany === "function") {
       try {
         await client.deleteMany();
@@ -328,7 +331,9 @@ async function main() {
   });
 
   const roleIdByCode = new Map<string, string>();
-  for (const r of await prisma.role.findMany({ select: { id: true, code: true } })) {
+  for (const r of await prisma.role.findMany({
+    select: { id: true, code: true },
+  })) {
     roleIdByCode.set(r.code, r.id);
   }
 
@@ -365,7 +370,14 @@ async function main() {
       name: "Accounts & Finance",
       prefix: "AC",
       code: "accounts01",
-      modules: ["petty_cash", "aging", "journal", "payments", "expenses", "finance_settings"],
+      modules: [
+        "petty_cash",
+        "aging",
+        "journal",
+        "payments",
+        "expenses",
+        "finance_settings",
+      ],
     },
     {
       name: "Warehouse & Logistics",
@@ -395,7 +407,13 @@ async function main() {
     const dept = existingDept
       ? await prisma.department.update({
           where: { id: existingDept.id },
-          data: { name: d.name, prefix: d.prefix, code: d.code, modules: d.modules, isActive: true },
+          data: {
+            name: d.name,
+            prefix: d.prefix,
+            code: d.code,
+            modules: d.modules,
+            isActive: true,
+          },
         })
       : await prisma.department.create({ data: d });
     deptByCode.set(d.code, dept);
@@ -405,7 +423,21 @@ async function main() {
   // 4. Users & Role Assignments
   // =========================================================================
   console.log("👤 Creating users...");
-  const hashedPassword = await bcrypt.hash("123456", 10);
+  const isProduction = process.env.NODE_ENV === "production";
+  const seedPassword = process.env.SEED_DEFAULT_PASSWORD?.trim();
+  if (isProduction && !seedPassword) {
+    throw new Error(
+      "SEED_DEFAULT_PASSWORD must be set when running seed.ts in production.",
+    );
+  }
+  const effectiveSeedPassword = seedPassword || "123456";
+  const resetPasswords = process.env.SEED_RESET_PASSWORDS === "true";
+  const hashedPassword = await bcrypt.hash(effectiveSeedPassword, 10);
+  if (!seedPassword) {
+    console.warn(
+      "⚠️ SEED_DEFAULT_PASSWORD is not set; using dev fallback password for newly created users.",
+    );
+  }
 
   const seedUsers: Array<{
     email: string;
@@ -421,7 +453,7 @@ async function main() {
     assignRole?: boolean;
   }> = [
     {
-      email: "admin@swiftpos.com",
+      email: "admin@swift.com",
       name: "Ijamy Vincent",
       phone: "+254 711 100 001",
       role: "admin",
@@ -433,7 +465,7 @@ async function main() {
       salesPrefix: "IJV",
     },
     {
-      email: "ceo@swiftpos.co.ke",
+      email: "ceo@swift.com",
       name: "Grace Wanjiku",
       phone: "+254 711 100 002",
       role: "ceo",
@@ -444,7 +476,7 @@ async function main() {
       hasSystemAccess: true,
     },
     {
-      email: "auditor@swiftpos.co.ke",
+      email: "auditor@swift.com",
       name: "Daniel Kiprop",
       phone: "+254 711 100 003",
       role: "auditor",
@@ -455,7 +487,7 @@ async function main() {
       hasSystemAccess: true,
     },
     {
-      email: "manager@swiftpos.com",
+      email: "manager@swift.com",
       name: "SwiftPos Sandaji",
       phone: "+254 711 200 001",
       role: "branch_manager",
@@ -467,7 +499,7 @@ async function main() {
       salesPrefix: "SWS",
     },
     {
-      email: "cashier@swiftpos.co.ke",
+      email: "cashier@swift.com",
       name: "Alice Mideva",
       phone: "+254 711 200 002",
       role: "cashier",
@@ -479,7 +511,7 @@ async function main() {
       salesPrefix: "ALM",
     },
     {
-      email: "sales@swiftpos.co.ke",
+      email: "sales@swift.com",
       name: "David Rodriguez",
       phone: "+254 711 200 003",
       role: "sales_rep",
@@ -491,7 +523,7 @@ async function main() {
       salesPrefix: "DAR",
     },
     {
-      email: "sales.msa@swiftpos.co.ke",
+      email: "sales.msa@swift.com",
       name: "Faith Mutua",
       phone: "+254 711 200 004",
       role: "sales_rep",
@@ -503,7 +535,7 @@ async function main() {
       salesPrefix: "FAM",
     },
     {
-      email: "finance@swiftpos.co.ke",
+      email: "finance@swift.com",
       name: "James Donovan",
       phone: "+254 711 300 001",
       role: "finance_manager",
@@ -514,7 +546,7 @@ async function main() {
       hasSystemAccess: true,
     },
     {
-      email: "custodian@swiftpos.co.ke",
+      email: "custodian@swift.com",
       name: "Beatrice Achieng",
       phone: "+254 711 300 002",
       role: "petty_cash_custodian",
@@ -525,7 +557,7 @@ async function main() {
       hasSystemAccess: true,
     },
     {
-      email: "max@swiftpos.com",
+      email: "max@swift.com",
       name: "Maxwell Omenya",
       phone: "+254 711 400 001",
       role: "store_clerk",
@@ -536,7 +568,7 @@ async function main() {
       hasSystemAccess: true,
     },
     {
-      email: "warehouse@swiftpos.co.ke",
+      email: "warehouse@swift.com",
       name: "Peter Kamau",
       phone: "+254 711 400 002",
       role: "warehouse_manager",
@@ -547,7 +579,7 @@ async function main() {
       hasSystemAccess: true,
     },
     {
-      email: "driver@swiftpos.co.ke",
+      email: "driver@swift.com",
       name: "Michael Brown",
       phone: "+254 711 400 003",
       role: "driver",
@@ -559,7 +591,7 @@ async function main() {
       assignRole: false,
     },
     {
-      email: "procurement@swiftpos.co.ke",
+      email: "procurement@swift.com",
       name: "Priya Patel",
       phone: "+254 711 500 001",
       role: "purchasing_officer",
@@ -570,7 +602,7 @@ async function main() {
       hasSystemAccess: true,
     },
     {
-      email: "hr@swiftpos.co.ke",
+      email: "hr@swift.com",
       name: "Sarah Jenkins",
       phone: "+254 711 600 001",
       role: "hr_manager",
@@ -582,7 +614,10 @@ async function main() {
     },
   ];
 
-  const usersByEmail = new Map<string, { id: string; name: string; email: string; branchId: string | null }>();
+  const usersByEmail = new Map<
+    string,
+    { id: string; name: string; email: string; branchId: string | null }
+  >();
   const deptCounts = new Map<string, number>();
 
   for (const u of seedUsers) {
@@ -612,7 +647,7 @@ async function main() {
         name: u.name,
         phone: u.phone,
         role: u.role,
-        passwordHash: hashedPassword,
+        ...(resetPasswords ? { passwordHash: hashedPassword } : {}),
         branchId: u.branchId,
         departmentId: dept.id,
         accessId: u.accessId,
@@ -653,28 +688,34 @@ async function main() {
     });
   }
 
-  const adminUser = usersByEmail.get("admin@swiftpos.com")!;
-  const ceoUser = usersByEmail.get("ceo@swiftpos.co.ke")!;
-  const auditorUser = usersByEmail.get("auditor@swiftpos.co.ke")!;
-  const managerUser = usersByEmail.get("manager@swiftpos.com")!;
-  const cashierUser = usersByEmail.get("cashier@swiftpos.co.ke")!;
-  const salesUser = usersByEmail.get("sales@swiftpos.co.ke")!;
-  const salesMsaUser = usersByEmail.get("sales.msa@swiftpos.co.ke")!;
-  const financeUser = usersByEmail.get("finance@swiftpos.co.ke")!;
-  const custodianUser = usersByEmail.get("custodian@swiftpos.co.ke")!;
-  const clerkUser = usersByEmail.get("max@swiftpos.com")!;
-  const warehouseMgrUser = usersByEmail.get("warehouse@swiftpos.co.ke")!;
-  const driverUser = usersByEmail.get("driver@swiftpos.co.ke")!;
-  const procurementUser = usersByEmail.get("procurement@swiftpos.co.ke")!;
-  const hrUser = usersByEmail.get("hr@swiftpos.co.ke")!;
+  const adminUser = usersByEmail.get("admin@swift.com")!;
+  const ceoUser = usersByEmail.get("ceo@swift.com")!;
+  const auditorUser = usersByEmail.get("auditor@swift.com")!;
+  const managerUser = usersByEmail.get("manager@swift.com")!;
+  const cashierUser = usersByEmail.get("cashier@swift.com")!;
+  const salesUser = usersByEmail.get("sales@swift.com")!;
+  const salesMsaUser = usersByEmail.get("sales.msa@swift.com")!;
+  const financeUser = usersByEmail.get("finance@swift.com")!;
+  const custodianUser = usersByEmail.get("custodian@swift.com")!;
+  const clerkUser = usersByEmail.get("max@swift.com")!;
+  const warehouseMgrUser = usersByEmail.get("warehouse@swift.com")!;
+  const driverUser = usersByEmail.get("driver@swift.com")!;
+  const procurementUser = usersByEmail.get("procurement@swift.com")!;
+  const hrUser = usersByEmail.get("hr@swift.com")!;
 
   // =========================================================================
   // 5. Categories, Subcategories, Vendors, Products, Stock & BranchInventory
   // =========================================================================
   console.log("🗂️ Creating product categories and vendors...");
   const categoryData = [
-    { name: "ACCESSORIES", subs: ["Sockets & Switches", "Ceiling Accessories", "Junction Boxes"] },
-    { name: "Extensions & Adaptors", subs: ["Copper Extensions", "Power Reels"] },
+    {
+      name: "ACCESSORIES",
+      subs: ["Sockets & Switches", "Ceiling Accessories", "Junction Boxes"],
+    },
+    {
+      name: "Extensions & Adaptors",
+      subs: ["Copper Extensions", "Power Reels"],
+    },
     { name: "Switch Gear", subs: ["MCCB & Breakers", "Distribution Boards"] },
     { name: "Protection Device", subs: ["Timers", "Surge Protectors"] },
     { name: "FLOODLIGHTS", subs: ["Solar Floodlights", "LED Floodlights"] },
@@ -684,7 +725,9 @@ async function main() {
   ];
 
   for (const cat of categoryData) {
-    const createdCat = await prisma.category.create({ data: { name: cat.name } });
+    const createdCat = await prisma.category.create({
+      data: { name: cat.name },
+    });
     for (const sub of cat.subs) {
       await prisma.subcategory.create({
         data: { name: sub, categoryId: createdCat.id },
@@ -729,7 +772,9 @@ async function main() {
     },
   });
 
-  console.log("🛍️ Creating products, warehouse inventory, batches, and branch inventory...");
+  console.log(
+    "🛍️ Creating products, warehouse inventory, batches, and branch inventory...",
+  );
   const VAT = 0.16;
   const productSeeds = [
     {
@@ -976,7 +1021,10 @@ async function main() {
     },
   ];
 
-  const productsBySku = new Map<string, Awaited<ReturnType<typeof prisma.product.create>>>();
+  const productsBySku = new Map<
+    string,
+    Awaited<ReturnType<typeof prisma.product.create>>
+  >();
 
   for (const p of productSeeds) {
     const prod = await prisma.product.create({
@@ -999,13 +1047,21 @@ async function main() {
 
     const branchStocks = [
       { branch: mainBranch, warehouse: mainWarehouse, qty: p.stock.main },
-      { branch: westlandsBranch, warehouse: westlandsWarehouse, qty: p.stock.wl },
+      {
+        branch: westlandsBranch,
+        warehouse: westlandsWarehouse,
+        qty: p.stock.wl,
+      },
       { branch: mombasaBranch, warehouse: mombasaWarehouse, qty: p.stock.msa },
     ];
 
     for (const s of branchStocks) {
       const invStatus =
-        s.qty === 0 ? "out_of_stock" : s.qty <= p.reorderLevel ? "low_stock" : "in_stock";
+        s.qty === 0
+          ? "out_of_stock"
+          : s.qty <= p.reorderLevel
+            ? "low_stock"
+            : "in_stock";
 
       await prisma.inventory.create({
         data: {
@@ -1203,7 +1259,10 @@ async function main() {
     const p = await prisma.fiscalPeriod.create({
       data: {
         fiscalYearId: fiscalYear.id,
-        name: pStart.toLocaleString("en-US", { month: "short", year: "numeric" }),
+        name: pStart.toLocaleString("en-US", {
+          month: "short",
+          year: "numeric",
+        }),
         startDate: pStart,
         endDate: pEnd,
         status: FiscalStatus.open,
@@ -1217,13 +1276,25 @@ async function main() {
     data: { code: "SALE", name: "Sales Journal", type: JournalType.sale },
   });
   const journalPurchase = await prisma.journal.create({
-    data: { code: "PURCH", name: "Purchases Journal", type: JournalType.purchase },
+    data: {
+      code: "PURCH",
+      name: "Purchases Journal",
+      type: JournalType.purchase,
+    },
   });
   const journalCash = await prisma.journal.create({
-    data: { code: "CASH", name: "Cash Receipts & Disbursements", type: JournalType.cash },
+    data: {
+      code: "CASH",
+      name: "Cash Receipts & Disbursements",
+      type: JournalType.cash,
+    },
   });
   const journalBank = await prisma.journal.create({
-    data: { code: "BANK", name: "Bank & M-Pesa Journal", type: JournalType.bank },
+    data: {
+      code: "BANK",
+      name: "Bank & M-Pesa Journal",
+      type: JournalType.bank,
+    },
   });
   const journalGeneral = await prisma.journal.create({
     data: { code: "GEN", name: "General Journal", type: JournalType.general },
@@ -1236,25 +1307,124 @@ async function main() {
     category: string;
     isSystem: boolean;
   }> = [
-    { code: "1001", name: "Cash on Hand", type: AccountType.asset, category: "Current Assets", isSystem: true },
-    { code: "1002", name: "Bank Account", type: AccountType.asset, category: "Current Assets", isSystem: true },
-    { code: "1003", name: "Mobile Money (M-Pesa)", type: AccountType.asset, category: "Current Assets", isSystem: true },
-    { code: "1004", name: "Petty Cash", type: AccountType.asset, category: "Current Assets", isSystem: true },
-    { code: "1100", name: "Accounts Receivable", type: AccountType.asset, category: "Current Assets", isSystem: true },
-    { code: "1200", name: "Inventory Asset", type: AccountType.asset, category: "Current Assets", isSystem: true },
-    { code: "2001", name: "Sales Tax Payable", type: AccountType.liability, category: "Current Liabilities", isSystem: true },
-    { code: "2100", name: "Accounts Payable", type: AccountType.liability, category: "Current Liabilities", isSystem: true },
-    { code: "3001", name: "Owner's Equity", type: AccountType.equity, category: "Equity", isSystem: true },
-    { code: "4001", name: "Sales Revenue", type: AccountType.revenue, category: "Revenue", isSystem: true },
-    { code: "5001", name: "Cost of Goods Sold", type: AccountType.expense, category: "Direct Costs", isSystem: true },
-    { code: "6001", name: "Rent & Premises", type: AccountType.expense, category: "Operating Expenses", isSystem: false },
-    { code: "6002", name: "Utilities & Internet", type: AccountType.expense, category: "Operating Expenses", isSystem: false },
-    { code: "6003", name: "Salaries & Wages", type: AccountType.expense, category: "Operating Expenses", isSystem: false },
-    { code: "6004", name: "Transport & Fuel", type: AccountType.expense, category: "Operating Expenses", isSystem: false },
-    { code: "6900", name: "General Operating Expenses", type: AccountType.expense, category: "Operating Expenses", isSystem: true },
+    {
+      code: "1001",
+      name: "Cash on Hand",
+      type: AccountType.asset,
+      category: "Current Assets",
+      isSystem: true,
+    },
+    {
+      code: "1002",
+      name: "Bank Account",
+      type: AccountType.asset,
+      category: "Current Assets",
+      isSystem: true,
+    },
+    {
+      code: "1003",
+      name: "Mobile Money (M-Pesa)",
+      type: AccountType.asset,
+      category: "Current Assets",
+      isSystem: true,
+    },
+    {
+      code: "1004",
+      name: "Petty Cash",
+      type: AccountType.asset,
+      category: "Current Assets",
+      isSystem: true,
+    },
+    {
+      code: "1100",
+      name: "Accounts Receivable",
+      type: AccountType.asset,
+      category: "Current Assets",
+      isSystem: true,
+    },
+    {
+      code: "1200",
+      name: "Inventory Asset",
+      type: AccountType.asset,
+      category: "Current Assets",
+      isSystem: true,
+    },
+    {
+      code: "2001",
+      name: "Sales Tax Payable",
+      type: AccountType.liability,
+      category: "Current Liabilities",
+      isSystem: true,
+    },
+    {
+      code: "2100",
+      name: "Accounts Payable",
+      type: AccountType.liability,
+      category: "Current Liabilities",
+      isSystem: true,
+    },
+    {
+      code: "3001",
+      name: "Owner's Equity",
+      type: AccountType.equity,
+      category: "Equity",
+      isSystem: true,
+    },
+    {
+      code: "4001",
+      name: "Sales Revenue",
+      type: AccountType.revenue,
+      category: "Revenue",
+      isSystem: true,
+    },
+    {
+      code: "5001",
+      name: "Cost of Goods Sold",
+      type: AccountType.expense,
+      category: "Direct Costs",
+      isSystem: true,
+    },
+    {
+      code: "6001",
+      name: "Rent & Premises",
+      type: AccountType.expense,
+      category: "Operating Expenses",
+      isSystem: false,
+    },
+    {
+      code: "6002",
+      name: "Utilities & Internet",
+      type: AccountType.expense,
+      category: "Operating Expenses",
+      isSystem: false,
+    },
+    {
+      code: "6003",
+      name: "Salaries & Wages",
+      type: AccountType.expense,
+      category: "Operating Expenses",
+      isSystem: false,
+    },
+    {
+      code: "6004",
+      name: "Transport & Fuel",
+      type: AccountType.expense,
+      category: "Operating Expenses",
+      isSystem: false,
+    },
+    {
+      code: "6900",
+      name: "General Operating Expenses",
+      type: AccountType.expense,
+      category: "Operating Expenses",
+      isSystem: true,
+    },
   ];
 
-  const coaByCode = new Map<string, { id: string; account_code: string; account_type: AccountType }>();
+  const coaByCode = new Map<
+    string,
+    { id: string; account_code: string; account_type: AccountType }
+  >();
   for (const acc of coaDefs) {
     const created = await prisma.chartOfAccount.create({
       data: {
@@ -1279,14 +1449,24 @@ async function main() {
     sourceType: string;
     sourceId: string;
     createdBy: string;
-    lines: Array<{ accountCode: string; debit: number; credit: number; description?: string }>;
+    lines: Array<{
+      accountCode: string;
+      debit: number;
+      credit: number;
+      description?: string;
+    }>;
   }) => {
     jeCounter += 1;
     const entryNo = `JE-${currentYear}-${String(jeCounter).padStart(6, "0")}`;
     const totalDebit = opts.lines.reduce((s, l) => s + Math.round(l.debit), 0);
-    const totalCredit = opts.lines.reduce((s, l) => s + Math.round(l.credit), 0);
+    const totalCredit = opts.lines.reduce(
+      (s, l) => s + Math.round(l.credit),
+      0,
+    );
     if (totalDebit !== totalCredit || totalDebit <= 0) {
-      throw new Error(`Unbalanced seed journal ${entryNo}: DR ${totalDebit} CR ${totalCredit}`);
+      throw new Error(
+        `Unbalanced seed journal ${entryNo}: DR ${totalDebit} CR ${totalCredit}`,
+      );
     }
 
     const period = periods[opts.entryDate.getMonth()] ?? currentPeriod;
@@ -1322,7 +1502,8 @@ async function main() {
         },
       });
       const isNormalDebit =
-        acc.account_type === AccountType.asset || acc.account_type === AccountType.expense;
+        acc.account_type === AccountType.asset ||
+        acc.account_type === AccountType.expense;
       const delta = isNormalDebit ? dr - cr : cr - dr;
       await prisma.chartOfAccount.update({
         where: { id: acc.id },
@@ -1335,14 +1516,16 @@ async function main() {
   // Opening Balances: Inventory Value + Cash + Bank + M-Pesa = Owner's Equity
   const totalInventoryVal = Math.round(
     productSeeds.reduce(
-      (sum, p) => sum + p.cost_price * (p.stock.main + p.stock.wl + p.stock.msa),
+      (sum, p) =>
+        sum + p.cost_price * (p.stock.main + p.stock.wl + p.stock.msa),
       0,
     ),
   );
   const openingCash = 185000;
   const openingBank = 1450000;
   const openingMpesa = 240000;
-  const openingEquity = totalInventoryVal + openingCash + openingBank + openingMpesa;
+  const openingEquity =
+    totalInventoryVal + openingCash + openingBank + openingMpesa;
 
   await postBalancedJournal({
     entryDate: daysAgo(30),
@@ -1353,11 +1536,36 @@ async function main() {
     sourceId: "OPEN-2026",
     createdBy: financeUser.id,
     lines: [
-      { accountCode: "1200", debit: totalInventoryVal, credit: 0, description: "Opening stock valuation" },
-      { accountCode: "1001", debit: openingCash, credit: 0, description: "Opening cash float" },
-      { accountCode: "1002", debit: openingBank, credit: 0, description: "Opening bank balance" },
-      { accountCode: "1003", debit: openingMpesa, credit: 0, description: "Opening M-Pesa paybill balance" },
-      { accountCode: "3001", debit: 0, credit: openingEquity, description: "Opening capital & retained earnings" },
+      {
+        accountCode: "1200",
+        debit: totalInventoryVal,
+        credit: 0,
+        description: "Opening stock valuation",
+      },
+      {
+        accountCode: "1001",
+        debit: openingCash,
+        credit: 0,
+        description: "Opening cash float",
+      },
+      {
+        accountCode: "1002",
+        debit: openingBank,
+        credit: 0,
+        description: "Opening bank balance",
+      },
+      {
+        accountCode: "1003",
+        debit: openingMpesa,
+        credit: 0,
+        description: "Opening M-Pesa paybill balance",
+      },
+      {
+        accountCode: "3001",
+        debit: 0,
+        credit: openingEquity,
+        description: "Opening capital & retained earnings",
+      },
     ],
   });
 
@@ -2009,7 +2217,9 @@ async function main() {
   // =========================================================================
   // 10. Sales Orders, Dispatch Notes, Fleet Trucks & Deliveries
   // =========================================================================
-  console.log("🚚 Creating fleet trucks, sales orders, dispatch notes & deliveries...");
+  console.log(
+    "🚚 Creating fleet trucks, sales orders, dispatch notes & deliveries...",
+  );
   const truck1 = await prisma.truck.create({
     data: {
       registration: "KCA 123A",
@@ -2089,7 +2299,9 @@ async function main() {
   // =========================================================================
   // 11. Purchasing: Requisitions, LPOs, GRNs, Accounts Payable, RFQs, Evaluations
   // =========================================================================
-  console.log("📦 Creating requisitions, LPOs, GRNs, AP, RFQs & vendor evaluations...");
+  console.log(
+    "📦 Creating requisitions, LPOs, GRNs, AP, RFQs & vendor evaluations...",
+  );
   const req1 = await prisma.purchaseRequisition.create({
     data: {
       requisitionNumber: "PRQ-2026-0001",
@@ -2489,7 +2701,8 @@ async function main() {
   const terrWestlands = await prisma.crmTerritory.create({
     data: {
       name: "Nairobi Westlands & CBD",
-      description: "Commercial contractors, offices and hardware retailers in Westlands/CBD",
+      description:
+        "Commercial contractors, offices and hardware retailers in Westlands/CBD",
       branchId: westlandsBranch.id,
     },
   });
@@ -2636,22 +2849,51 @@ async function main() {
   // =========================================================================
   // 14. HR & People: Leave, Benefits, Salary Structures, Contracts, Payroll
   // =========================================================================
-  console.log("👥 Creating HR leave types, benefits, salary structures & contracts...");
+  console.log(
+    "👥 Creating HR leave types, benefits, salary structures & contracts...",
+  );
   const leaveAnnual = await prisma.leaveType.create({
-    data: { name: "Annual Leave", description: "Statutory paid annual leave", daysAllowed: 21, carryOver: true },
+    data: {
+      name: "Annual Leave",
+      description: "Statutory paid annual leave",
+      daysAllowed: 21,
+      carryOver: true,
+    },
   });
   const leaveSick = await prisma.leaveType.create({
-    data: { name: "Sick Leave", description: "Paid medical & sick leave", daysAllowed: 14, carryOver: false },
+    data: {
+      name: "Sick Leave",
+      description: "Paid medical & sick leave",
+      daysAllowed: 14,
+      carryOver: false,
+    },
   });
   await prisma.leaveType.create({
-    data: { name: "Compassionate Leave", description: "Bereavement & family emergency", daysAllowed: 5, carryOver: false },
+    data: {
+      name: "Compassionate Leave",
+      description: "Bereavement & family emergency",
+      daysAllowed: 5,
+      carryOver: false,
+    },
   });
 
   for (const [, usr] of usersByEmail) {
     await prisma.leaveAllocation.createMany({
       data: [
-        { userId: usr.id, leaveTypeId: leaveAnnual.id, year: currentYear, allocated: 21, used: usr.id === salesUser.id ? 3 : 0 },
-        { userId: usr.id, leaveTypeId: leaveSick.id, year: currentYear, allocated: 14, used: 0 },
+        {
+          userId: usr.id,
+          leaveTypeId: leaveAnnual.id,
+          year: currentYear,
+          allocated: 21,
+          used: usr.id === salesUser.id ? 3 : 0,
+        },
+        {
+          userId: usr.id,
+          leaveTypeId: leaveSick.id,
+          year: currentYear,
+          allocated: 14,
+          used: 0,
+        },
       ],
     });
   }
@@ -2682,12 +2924,30 @@ async function main() {
   });
 
   const benMedical = await prisma.benefit.create({
-    data: { name: "SHIF & Outpatient Medical Cover", type: "HEALTH", provider: "Jubilee Insurance", description: "Inpatient & outpatient cover for staff + 2 dependants" },
+    data: {
+      name: "SHIF & Outpatient Medical Cover",
+      type: "HEALTH",
+      provider: "Jubilee Insurance",
+      description: "Inpatient & outpatient cover for staff + 2 dependants",
+    },
   });
   const benPension = await prisma.benefit.create({
-    data: { name: "NSSF & Staff Pension Scheme", type: "RETIREMENT", provider: "NSSF / ICEA Lion", description: "Tier I & II statutory + employer match" },
+    data: {
+      name: "NSSF & Staff Pension Scheme",
+      type: "RETIREMENT",
+      provider: "NSSF / ICEA Lion",
+      description: "Tier I & II statutory + employer match",
+    },
   });
-  for (const u of [adminUser, managerUser, cashierUser, salesUser, financeUser, hrUser, procurementUser]) {
+  for (const u of [
+    adminUser,
+    managerUser,
+    cashierUser,
+    salesUser,
+    financeUser,
+    hrUser,
+    procurementUser,
+  ]) {
     await prisma.benefitEnrollment.createMany({
       data: [
         { userId: u.id, benefitId: benMedical.id, status: "ACTIVE" },
@@ -2707,9 +2967,30 @@ async function main() {
   });
   await prisma.salaryComponent.createMany({
     data: [
-      { structureId: structMgmt.id, name: "House Allowance", kind: "ALLOWANCE", calc: "PERCENT_OF_BASE", value: 15, sortOrder: 1 },
-      { structureId: structMgmt.id, name: "Transport Allowance", kind: "ALLOWANCE", calc: "FIXED", value: 12000, sortOrder: 2 },
-      { structureId: structMgmt.id, name: "PAYE & Statutory Deductions", kind: "DEDUCTION", calc: "PERCENT_OF_BASE", value: 22, sortOrder: 3 },
+      {
+        structureId: structMgmt.id,
+        name: "House Allowance",
+        kind: "ALLOWANCE",
+        calc: "PERCENT_OF_BASE",
+        value: 15,
+        sortOrder: 1,
+      },
+      {
+        structureId: structMgmt.id,
+        name: "Transport Allowance",
+        kind: "ALLOWANCE",
+        calc: "FIXED",
+        value: 12000,
+        sortOrder: 2,
+      },
+      {
+        structureId: structMgmt.id,
+        name: "PAYE & Statutory Deductions",
+        kind: "DEDUCTION",
+        calc: "PERCENT_OF_BASE",
+        value: 22,
+        sortOrder: 3,
+      },
     ],
   });
 
@@ -2724,19 +3005,75 @@ async function main() {
   });
   await prisma.salaryComponent.createMany({
     data: [
-      { structureId: structOps.id, name: "Commuter Allowance", kind: "ALLOWANCE", calc: "FIXED", value: 6000, sortOrder: 1 },
-      { structureId: structOps.id, name: "Statutory Deductions (PAYE/SHIF/NSSF)", kind: "DEDUCTION", calc: "PERCENT_OF_BASE", value: 14, sortOrder: 2 },
+      {
+        structureId: structOps.id,
+        name: "Commuter Allowance",
+        kind: "ALLOWANCE",
+        calc: "FIXED",
+        value: 6000,
+        sortOrder: 1,
+      },
+      {
+        structureId: structOps.id,
+        name: "Statutory Deductions (PAYE/SHIF/NSSF)",
+        kind: "DEDUCTION",
+        calc: "PERCENT_OF_BASE",
+        value: 14,
+        sortOrder: 2,
+      },
     ],
   });
 
   const contractSeeds = [
-    { user: managerUser, code: "EMP-2026-001", title: "Branch Manager — Westlands", base: 140000, struct: structMgmt.id },
-    { user: financeUser, code: "EMP-2026-002", title: "Finance Manager", base: 165000, struct: structMgmt.id },
-    { user: hrUser, code: "EMP-2026-003", title: "HR Manager", base: 135000, struct: structMgmt.id },
-    { user: procurementUser, code: "EMP-2026-004", title: "Purchasing Officer", base: 85000, struct: structOps.id },
-    { user: salesUser, code: "EMP-2026-005", title: "Sales Representative", base: 65000, struct: structOps.id },
-    { user: cashierUser, code: "EMP-2026-006", title: "POS Cashier", base: 45000, struct: structOps.id },
-    { user: clerkUser, code: "EMP-2026-007", title: "Store Clerk", base: 42000, struct: structOps.id },
+    {
+      user: managerUser,
+      code: "EMP-2026-001",
+      title: "Branch Manager — Westlands",
+      base: 140000,
+      struct: structMgmt.id,
+    },
+    {
+      user: financeUser,
+      code: "EMP-2026-002",
+      title: "Finance Manager",
+      base: 165000,
+      struct: structMgmt.id,
+    },
+    {
+      user: hrUser,
+      code: "EMP-2026-003",
+      title: "HR Manager",
+      base: 135000,
+      struct: structMgmt.id,
+    },
+    {
+      user: procurementUser,
+      code: "EMP-2026-004",
+      title: "Purchasing Officer",
+      base: 85000,
+      struct: structOps.id,
+    },
+    {
+      user: salesUser,
+      code: "EMP-2026-005",
+      title: "Sales Representative",
+      base: 65000,
+      struct: structOps.id,
+    },
+    {
+      user: cashierUser,
+      code: "EMP-2026-006",
+      title: "POS Cashier",
+      base: 45000,
+      struct: structOps.id,
+    },
+    {
+      user: clerkUser,
+      code: "EMP-2026-007",
+      title: "Store Clerk",
+      base: 42000,
+      struct: structOps.id,
+    },
   ];
   for (const c of contractSeeds) {
     await prisma.employmentContract.create({
@@ -2756,8 +3093,16 @@ async function main() {
   }
 
   // Last month's paid payroll sample for Finance/HR dashboards
-  const prevMonthStart = new Date(currentYear, Math.max(0, new Date().getMonth() - 1), 1);
-  const prevMonthEnd = new Date(currentYear, Math.max(0, new Date().getMonth() - 1) + 1, 0);
+  const prevMonthStart = new Date(
+    currentYear,
+    Math.max(0, new Date().getMonth() - 1),
+    1,
+  );
+  const prevMonthEnd = new Date(
+    currentYear,
+    Math.max(0, new Date().getMonth() - 1) + 1,
+    0,
+  );
   await prisma.payroll.createMany({
     data: [
       {
@@ -2790,7 +3135,8 @@ async function main() {
   const job1 = await prisma.jobPosting.create({
     data: {
       title: "Counter Sales Representative — Mombasa",
-      description: "Electrical accessories & lighting counter sales and POS billing",
+      description:
+        "Electrical accessories & lighting counter sales and POS billing",
       department: "Sales & POS",
       location: "Nyali, Mombasa",
       type: "FULL_TIME",
@@ -2839,7 +3185,8 @@ async function main() {
     data: {
       userId: clerkUser.id,
       title: "Inventory Cycle Count & FIFO Training",
-      description: "Complete warehouse barcode scanning and variance resolution certification",
+      description:
+        "Complete warehouse barcode scanning and variance resolution certification",
       status: "ACTIVE",
     },
   });
@@ -2847,7 +3194,9 @@ async function main() {
   // =========================================================================
   // 15. Workflows, Expense Reports, Payment Vouchers, Budgets, Alerts, Tax
   // =========================================================================
-  console.log("⚙️ Creating workflows, expenses, vouchers, budgets & tax records...");
+  console.log(
+    "⚙️ Creating workflows, expenses, vouchers, budgets & tax records...",
+  );
   for (const def of DEFAULT_DEFINITIONS) {
     const createdDef = await prisma.workflowDefinition.create({
       data: {
@@ -3156,7 +3505,8 @@ async function main() {
     data: {
       riskNumber: "RSK-2026-0001",
       title: "Stock-out on industrial 63A MCCBs at regional branches",
-      description: "Westlands and Mombasa branches below reorder point for MG 100L-0063-04",
+      description:
+        "Westlands and Mombasa branches below reorder point for MG 100L-0063-04",
       category: "OPERATIONAL",
       likelihood: 4,
       impact: 4,
@@ -3164,7 +3514,8 @@ async function main() {
       rating: "CRITICAL",
       status: "MITIGATING",
       ownerId: warehouseMgrUser.id,
-      mitigation: "Inter-branch transfer IBT-2026-0001 dispatched and RFQ-2026-0001 open",
+      mitigation:
+        "Inter-branch transfer IBT-2026-0001 dispatched and RFQ-2026-0001 open",
       reviewDate: daysFromNow(14),
       createdById: auditorUser.id,
     },
@@ -3173,7 +3524,8 @@ async function main() {
     data: {
       findingNumber: "AUD-2026-0001",
       title: "Unreconciled M-Pesa STK push pending > 24h",
-      description: "Verify customer callback timeout handling on Westlands till",
+      description:
+        "Verify customer callback timeout handling on Westlands till",
       severity: "MEDIUM",
       category: "CONTROL",
       status: "IN_REMEDIATION",
@@ -3182,7 +3534,8 @@ async function main() {
       raisedById: auditorUser.id,
       ownerId: financeUser.id,
       dueDate: daysFromNow(7),
-      managementResponse: "Automated callback retry & manual status check enabled.",
+      managementResponse:
+        "Automated callback retry & manual status check enabled.",
     },
   });
   const existingEvents = await prisma.auditFindingEvent.count({
@@ -3213,7 +3566,12 @@ async function main() {
   // Summary
   // =========================================================================
   console.log("\n✅ Comprehensive seed completed!");
-  console.log("🔑 Default password for all active accounts: 123456\n");
+  console.log(
+    `🔑 Seed password source: ${seedPassword ? "SEED_DEFAULT_PASSWORD (.env)" : "dev fallback (123456)"}`,
+  );
+  console.log(
+    `   Existing user passwords on re-seed: ${resetPasswords ? "RESET (SEED_RESET_PASSWORDS=true)" : "preserved"}\n`,
+  );
   console.log("📋 Department ID + Access ID sign-in accounts:");
   for (const u of seedUsers) {
     if (!u.hasSystemAccess) continue;
@@ -3221,6 +3579,9 @@ async function main() {
       `   • ${u.role.padEnd(20)} | Dept: ${u.deptCode.padEnd(10)} | Access ID: ${String(u.accessId).padEnd(6)} | Email: ${u.email}`,
     );
   }
+  console.log(
+    "   • (no login) driver  | Dept: ops01      | Access ID: -      | Email: driver@swift.com",
+  );
 }
 
 main()
@@ -3230,4 +3591,5 @@ main()
   })
   .finally(async () => {
     await prisma.$disconnect();
+    await pool.end();
   });

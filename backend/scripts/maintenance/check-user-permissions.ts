@@ -6,7 +6,7 @@ async function checkUserRole() {
 
   try {
     const user = await prisma.user.findUnique({
-      where: { email: "maldrine@swiftpos.co.ke" },
+      where: { email: "maldrine@swift.com" },
       select: {
         id: true,
         name: true,

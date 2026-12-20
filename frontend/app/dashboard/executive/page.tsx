@@ -1,7 +1,6 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Loader2, RefreshCw, AlertTriangle } from "lucide-react";
@@ -19,7 +18,6 @@ import {
   type PendingApproval,
   type SalesDash,
 } from "@/lib/dashboards.service";
-import { workflowService } from "@/lib/workflow.service";
 
 const kes = (n: number) => `KSh ${Math.round(n).toLocaleString()}`;
 const err = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong");
@@ -91,22 +89,15 @@ function useLoader<T>(fn: () => Promise<T>, enabled: boolean) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled]);
   useEffect(() => {
-    load();
-  }, [load]);
+    if (!enabled) return;
+    const timer = window.setTimeout(() => void load(), 0);
+    return () => window.clearTimeout(timer);
+  }, [enabled, load]);
   return { data, loading, load };
 }
 
 function Executive({ enabled }: { enabled: boolean }) {
   const { data: d, loading, load } = useLoader<ExecutiveDash>(dashboardsService.executive, enabled);
-  const [queue, setQueue] = useState<any[]>([]);
-
-  useEffect(() => {
-    if (!enabled) return;
-    workflowService
-      .inbox()
-      .then((r: any) => setQueue(Array.isArray(r) ? r : (r?.data ?? [])))
-      .catch(() => setQueue([]));
-  }, [enabled]);
 
   if (!d) return <Loading loading={loading} />;
   const g = d.sales.growthPct;
@@ -115,9 +106,9 @@ function Executive({ enabled }: { enabled: boolean }) {
     <div className="space-y-4">
       <Header onRefresh={load} loading={loading} stamp={d.generatedAt} />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi label="Sales today" value={kes(d.sales.today.total)} sub={`${d.sales.today.count} invoices`} />
+        <Kpi label="Net sales today" value={kes(d.sales.today.total)} sub={`${d.sales.today.count} invoices`} />
         <Kpi
-          label="Sales this month"
+          label="Net sales this month"
           value={kes(d.sales.monthToDate.total)}
           sub={g == null ? "No prior month to compare" : `${g >= 0 ? "▲" : "▼"} ${Math.abs(g)}% vs same period last month`}
           tone={g == null ? undefined : g >= 0 ? "good" : "bad"}
@@ -166,48 +157,6 @@ function Executive({ enabled }: { enabled: boolean }) {
         </Card>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center justify-between text-base">
-            My approval queue
-            <Button asChild size="sm" variant="outline">
-              <Link href="/dashboard/approvals">Open Approvals</Link>
-            </Button>
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Request</TableHead>
-                <TableHead>Stage</TableHead>
-                <TableHead className="text-right">Amount</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {queue.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={3} className="py-6 text-center text-muted-foreground">
-                    Nothing is waiting on you.
-                  </TableCell>
-                </TableRow>
-              )}
-              {queue.slice(0, 8).map((q) => (
-                <TableRow key={q.step.id}>
-                  <TableCell>
-                    <Link className="font-medium hover:underline" href="/dashboard/approvals">
-                      {q.instance.title}
-                    </Link>
-                    <div className="text-xs text-muted-foreground">{q.instance.instanceNumber}</div>
-                  </TableCell>
-                  <TableCell>{q.step.name}</TableCell>
-                  <TableCell className="text-right tabular-nums">{q.instance.amount != null ? kes(q.instance.amount) : "—"}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
     </div>
   );
 }
@@ -306,8 +255,8 @@ function Sales({ enabled }: { enabled: boolean }) {
     <div className="space-y-4">
       <Header onRefresh={load} loading={loading} stamp={d.generatedAt} />
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi label="Sales today" value={kes(d.today.total)} sub={`${d.today.count} invoices`} />
-        <Kpi label="Sales this month" value={kes(d.monthToDate.total)} sub={`${d.monthToDate.count} invoices`} />
+        <Kpi label="Net sales today" value={kes(d.today.total)} sub={`${d.today.count} invoices`} />
+        <Kpi label="Net sales this month" value={kes(d.monthToDate.total)} sub={`${d.monthToDate.count} invoices`} />
         <Kpi label="Refunds this month" value={kes(d.monthToDate.refunds)} />
         <Kpi
           label="Overdue receivables"
@@ -398,11 +347,16 @@ function Content() {
     return <p className="py-16 text-center text-muted-foreground">Your role does not include a dashboard yet. Ask an administrator.</p>;
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-bold">Dashboards</h1>
+    <div className="mx-auto w-full max-w-7xl space-y-5 p-4 sm:p-6 lg:p-8">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">Business Dashboards</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Executive, inventory, and sales performance
+        </p>
+      </div>
       <Tabs value={current} onValueChange={setTab}>
-        <TabsList>
-          {canExec && <TabsTrigger value="executive">Executive</TabsTrigger>}
+        <TabsList className="h-auto w-full justify-start overflow-x-auto sm:w-fit">
+          {canExec && <TabsTrigger value="executive">Executive overview</TabsTrigger>}
           {canInv && <TabsTrigger value="inventory">Inventory</TabsTrigger>}
           {canSales && <TabsTrigger value="sales">Sales</TabsTrigger>}
         </TabsList>

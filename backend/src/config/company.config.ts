@@ -1,13 +1,3 @@
-/**
- * Company Configuration
- *
- * Provides company-wide defaults loaded from environment variables.
- * These are used as fallbacks when a branch has no address/phone set.
- *
- * To override per-branch, set address/phone on the Branch record in the DB.
- * To override globally, update the COMPANY_* vars in your .env file.
- */
-
 export interface BankDetails {
   bankName: string;
   accountName: string;
@@ -44,7 +34,7 @@ export function getCompanyInfo(branch?: {
 
   return {
     name:
-      branch?.name || process.env.COMPANY_NAME || "swiftpos Corporation Ltd",
+      branch?.name || process.env.COMPANY_NAME || "swiftpos Inc.",
 
     address:
       branch?.address ||
@@ -57,7 +47,7 @@ export function getCompanyInfo(branch?: {
         ? [primaryPhone]
         : [primaryPhone, secondaryPhone],
 
-    email: process.env.COMPANY_EMAIL || "info@swiftpos.co.ke",
+    email: process.env.COMPANY_EMAIL || "info@swift.com",
 
     pin: process.env.COMPANY_PIN || "P123456789X",
 

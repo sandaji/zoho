@@ -1677,10 +1677,12 @@ async function main() {
 }
 
 main()
-  .catch((e) => {
-    console.error("❌ Error:", e);
-    process.exit(1);
-  })
-  .finally(async () => {
+  .then(async () => {
     await prisma.$disconnect();
+    process.exit(0);
+  })
+  .catch(async (e) => {
+    console.error("❌ Error:", e);
+    await prisma.$disconnect();
+    process.exit(1);
   });

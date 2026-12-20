@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/api_client.dart';
 import '../../core/api_errors.dart';
@@ -12,6 +12,7 @@ import '../customer/customer_select.dart';
 import '../products/product_grid.dart';
 import '../products/product_search.dart';
 import '../session/cashier_session.dart';
+import 'mpesa_stk_panel.dart';
 import 'sale_preview.dart';
 
 // ── Checkout state ────────────────────────────────────────────────────────────
@@ -20,45 +21,61 @@ enum CheckoutStatus { idle, loading, success, error }
 
 /// Outcome of a checkout attempt.
 class CheckoutResult {
-  /// Set when the server accepted the sale.
   final String? invoiceId;
   final String? invoiceNo;
+  final double? subtotal;
+  final double? discount;
+  final double? tax;
   final double? total;
+  final double? amountPaid;
   final double? change;
-
-  /// True when the server couldn't be reached and the sale was saved locally
-  /// to sync later.
+  final String? paymentMethod;
+  final String? paymentReference;
   final bool queuedOffline;
-
-  /// Set when the server rejected the sale (e.g. insufficient stock). Nothing
-  /// was saved; the cashier must fix the cart and try again.
   final String? error;
 
   const CheckoutResult.synced(
     this.invoiceId, {
     this.invoiceNo,
+    this.subtotal,
+    this.discount,
+    this.tax,
     this.total,
+    this.amountPaid,
     this.change,
+    this.paymentMethod,
+    this.paymentReference,
   }) : queuedOffline = false,
        error = null;
+
   const CheckoutResult.queued()
     : invoiceId = null,
       invoiceNo = null,
+      subtotal = null,
+      discount = null,
+      tax = null,
       total = null,
+      amountPaid = null,
       change = null,
+      paymentMethod = null,
+      paymentReference = null,
       queuedOffline = true,
       error = null;
+
   const CheckoutResult.rejected(this.error)
     : invoiceId = null,
       invoiceNo = null,
+      subtotal = null,
+      discount = null,
+      tax = null,
       total = null,
+      amountPaid = null,
       change = null,
+      paymentMethod = null,
+      paymentReference = null,
       queuedOffline = false;
 }
 
-/// Random key that makes a sale safe to retry: if a response is lost after the
-/// server committed the sale, re-sending the same key returns the existing
-/// invoice instead of creating a second one.
 String _newIdempotencyKey() {
   final rnd = Random.secure();
   return List.generate(
@@ -67,14 +84,16 @@ String _newIdempotencyKey() {
   ).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
 }
 
-/// Payment methods the till offers, as the ERP names them.
-const _paymentMethods = <(String, String)>[
+/// Payment methods the till offers, matching web POS `POSPayment.tsx`.
+const _basePaymentMethods = <(String, String)>[
   ('cash', 'Cash'),
   ('card', 'Card'),
   ('mpesa', 'M-Pesa'),
   ('cheque', 'Cheque'),
   ('bank_transfer', 'Bank'),
 ];
+
+const _creditPaymentMethod = ('credit', 'Credit');
 
 class CheckoutNotifier extends Notifier<CheckoutStatus> {
   @override
@@ -87,6 +106,7 @@ class CheckoutNotifier extends Notifier<CheckoutStatus> {
     required List<CartItem> items,
     required String paymentMethod,
     required double amountPaid,
+    double? expectedTotal,
     String? paymentReference,
     double orderDiscount = 0,
     String? customerId,
@@ -94,14 +114,13 @@ class CheckoutNotifier extends Notifier<CheckoutStatus> {
   }) async {
     state = CheckoutStatus.loading;
 
-    // The ERP sets prices, tax and promotions itself, so only product ids,
-    // quantities and the cashier's own discounts are sent.
     final notes = note ?? '';
     final key = _newIdempotencyKey();
     final isCash = paymentMethod == 'cash';
     final body = {
       'payment_method': paymentMethod,
       'amount_paid': amountPaid,
+      if (expectedTotal != null) 'expected_total': expectedTotal,
       if (!isCash) 'payment_reference': ?paymentReference,
       if (!isCash) 'payment_confirmed': true,
       if (orderDiscount > 0) 'discount': orderDiscount,
@@ -117,8 +136,6 @@ class CheckoutNotifier extends Notifier<CheckoutStatus> {
           )
           .toList(),
     };
-    // What gets queued offline: the same body plus its idempotency key, which
-    // the sync service sends as the Idempotency-Key header.
     final payload = {...body, 'idempotency_key': key};
 
     try {
@@ -132,21 +149,79 @@ class CheckoutNotifier extends Notifier<CheckoutStatus> {
       return CheckoutResult.synced(
         sale['id']?.toString(),
         invoiceNo: sale['invoice_no']?.toString(),
+        subtotal: (sale['subtotal'] as num?)?.toDouble(),
+        discount: (sale['discount'] as num?)?.toDouble(),
+        tax: (sale['tax'] as num?)?.toDouble(),
         total: (sale['grand_total'] as num?)?.toDouble(),
+        amountPaid: (sale['amount_paid'] as num?)?.toDouble() ?? amountPaid,
         change: (sale['change'] as num?)?.toDouble(),
+        paymentMethod: paymentMethod,
+        paymentReference: isCash ? null : paymentReference,
       );
     } catch (e) {
       if (isNetworkError(e)) {
-        // Server unreachable: keep the sale locally (same idempotency key) and
-        // let the sync service push it later.
         await _db.enqueueSale(jsonEncode(payload));
         state = CheckoutStatus.success;
         return const CheckoutResult.queued();
       }
-      // The server answered with an error (out of stock, invalid item, expired
-      // session, ...). Don't pretend the sale happened.
       state = CheckoutStatus.error;
       return CheckoutResult.rejected(errorMessage(e));
+    }
+  }
+
+  Future<String?> saveDocument({
+    required PosDocMode docMode,
+    required List<CartItem> items,
+    String? editingDocId,
+    double orderDiscount = 0,
+    String? customerId,
+    String? note,
+  }) async {
+    state = CheckoutStatus.loading;
+    try {
+      final payloadItems = items
+          .map(
+            (c) => {
+              'productId': c.product.id,
+              'quantity': c.qty,
+              'unitPrice': c.unitPrice,
+              'taxRate': c.product.taxRate,
+              'discount': c.discount,
+            },
+          )
+          .toList();
+
+      if (editingDocId != null) {
+        await _api.patch<dynamic>(
+          '/sales-documents/$editingDocId/items',
+          data: {
+            'items': payloadItems,
+            'discount': orderDiscount,
+            'customerId': customerId,
+            'notes': note,
+          },
+        );
+        state = CheckoutStatus.success;
+        return editingDocId;
+      } else {
+        final res = await _api.post<dynamic>(
+          '/sales-documents',
+          data: {
+            'type': docMode == PosDocMode.draft ? 'DRAFT' : 'QUOTE',
+            'status': 'DRAFT',
+            'discount': orderDiscount,
+            'customerId': customerId,
+            'notes': note,
+            'items': payloadItems,
+          },
+        );
+        state = CheckoutStatus.success;
+        final data = res.data as Map<String, dynamic>?;
+        return data?['id']?.toString();
+      }
+    } catch (e) {
+      state = CheckoutStatus.error;
+      rethrow;
     }
   }
 
@@ -179,6 +254,7 @@ class _CartPanelState extends ConsumerState<CartPanel> {
   final _noteCtrl = TextEditingController();
   final _discCtrl = TextEditingController();
   final _refCtrl = TextEditingController();
+  final _tenderCtrl = TextEditingController();
   double _amountTendered = 0;
   String _method = 'cash';
   bool _confirmed = false;
@@ -188,40 +264,92 @@ class _CartPanelState extends ConsumerState<CartPanel> {
     _noteCtrl.dispose();
     _discCtrl.dispose();
     _refCtrl.dispose();
+    _tenderCtrl.dispose();
     super.dispose();
   }
 
-  double _changeFor(double total) =>
-      _amountTendered > total ? _amountTendered - total : 0;
+  void _setAmountTendered(double val) {
+    final safe = val < 0 ? 0.0 : val;
+    setState(() {
+      _amountTendered = safe;
+      _tenderCtrl.text = safe == 0 ? '' : safe.toStringAsFixed(0);
+    });
+  }
 
-  /// Starts the next sale from a clean slate (run when the cart empties).
+  double _changeFor(double total) => _amountTendered - total;
+
   void _resetSale() {
     if (!mounted) return;
     ref.read(orderDiscountProvider.notifier).set(0);
     _discCtrl.clear();
     _refCtrl.clear();
     _noteCtrl.clear();
+    _tenderCtrl.clear();
     setState(() {
       _amountTendered = 0;
       _confirmed = false;
+      _method = 'cash';
     });
   }
 
-  Future<void> _checkout(double total) async {
+  Future<void> _saveDocument(PosDocMode docMode) async {
+    final cart = ref.read(cartProvider);
+    if (cart.isEmpty) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final editingDocId = ref.read(editingDocIdProvider);
+    try {
+      await ref.read(checkoutProvider.notifier).saveDocument(
+        docMode: docMode,
+        items: cart,
+        editingDocId: editingDocId,
+        orderDiscount: ref.read(orderDiscountProvider),
+        customerId: ref.read(selectedCustomerProvider)?.id,
+        note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
+      );
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            '${docMode == PosDocMode.draft ? 'Draft' : 'Quote'} saved successfully',
+          ),
+        ),
+      );
+      ref.read(posDocModeProvider.notifier).set(PosDocMode.sale);
+      ref.read(editingDocIdProvider.notifier).set(null);
+      ref.read(cartProvider.notifier).clear();
+      ref.read(selectedCustomerProvider.notifier).set(null);
+      _resetSale();
+      ref.read(checkoutProvider.notifier).reset();
+    } catch (e) {
+      if (!mounted) return;
+      ref.read(checkoutProvider.notifier).reset();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Could not save document: ${errorMessage(e)}'),
+          backgroundColor: Theme.of(context).colorScheme.error,
+        ),
+      );
+    }
+  }
+
+  Future<void> _checkout(double total, SalePreview preview) async {
     final cart = ref.read(cartProvider);
     if (cart.isEmpty) return;
     final isCash = _method == 'cash';
+    final soldItems = List<CartItem>.from(cart);
+    final customer = ref.read(selectedCustomerProvider);
 
     final result = await ref
         .read(checkoutProvider.notifier)
         .checkout(
           items: cart,
           paymentMethod: _method,
-          // Cards, M-Pesa, etc. are paid in full; cash is whatever was handed over.
+          expectedTotal: total,
           amountPaid: isCash ? _amountTendered : total,
           paymentReference: isCash ? null : _refCtrl.text.trim(),
           orderDiscount: ref.read(orderDiscountProvider),
-          customerId: ref.read(selectedCustomerProvider)?.id,
+          customerId: customer?.id,
           note: _noteCtrl.text.trim().isEmpty ? null : _noteCtrl.text.trim(),
         );
 
@@ -230,7 +358,6 @@ class _CartPanelState extends ConsumerState<CartPanel> {
     final messenger = ScaffoldMessenger.of(context);
 
     if (result.error != null) {
-      // Keep the cart and tendered amount so the cashier can adjust and retry.
       messenger.showSnackBar(
         SnackBar(
           content: Text('Sale not completed: ${result.error}'),
@@ -247,33 +374,15 @@ class _CartPanelState extends ConsumerState<CartPanel> {
     checkoutNotifier.reset();
 
     if (result.invoiceId != null) {
-      // Stock and the till's totals changed on the server; reload both.
       ref.invalidate(allProductsProvider);
       ref.invalidate(currentSessionProvider);
       await showDialog<void>(
         context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Sale complete'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (result.invoiceNo != null) Text('Invoice ${result.invoiceNo}'),
-              if (result.total != null)
-                Text('Total: KSh ${result.total!.toStringAsFixed(2)}'),
-              if (isCash && result.change != null)
-                Text(
-                  'Change: KSh ${result.change!.toStringAsFixed(2)}',
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-            ],
-          ),
-          actions: [
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Done'),
-            ),
-          ],
+        builder: (ctx) => _SaleSuccessDialog(
+          result: result,
+          items: soldItems,
+          preview: preview,
+          customerName: customer?.name,
         ),
       );
     } else {
@@ -292,14 +401,13 @@ class _CartPanelState extends ConsumerState<CartPanel> {
     final cart = ref.watch(cartProvider);
     final checkoutStatus = ref.watch(checkoutProvider);
     final orderDiscount = ref.watch(orderDiscountProvider);
+    final docMode = ref.watch(posDocModeProvider);
+    final editingDocId = ref.watch(editingDocIdProvider);
 
-    // Emptying the cart (Clear, or a finished sale) resets the payment panel.
     ref.listen<List<CartItem>>(cartProvider, (_, next) {
       if (next.isEmpty) _resetSale();
     });
 
-    // Prices include VAT. The ERP prices the cart (VAT, promotions); until it
-    // answers, or when offline, an on-device estimate is shown.
     final preview = cart.isEmpty
         ? SalePreview.estimate(cart)
         : (ref.watch(salePreviewProvider).value ??
@@ -309,7 +417,6 @@ class _CartPanelState extends ConsumerState<CartPanel> {
 
     return Column(
       children: [
-        // Header
         if (widget.showItems)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -372,7 +479,6 @@ class _CartPanelState extends ConsumerState<CartPanel> {
             ),
           ),
 
-        // Line items
         if (widget.showItems)
           Expanded(
             flex: widget.showCheckout ? 3 : 1,
@@ -407,7 +513,11 @@ class _CartPanelState extends ConsumerState<CartPanel> {
                       ),
                     ),
                   )
-                : _CartItems(cart: cart, controller: widget.scrollController),
+                : _CartItems(
+                    cart: cart,
+                    controller: widget.scrollController,
+                    editablePrice: docMode != PosDocMode.sale,
+                  ),
           ),
 
         if (widget.showCheckout)
@@ -421,6 +531,8 @@ class _CartPanelState extends ConsumerState<CartPanel> {
                   preview,
                   total,
                   checkoutStatus,
+                  docMode,
+                  editingDocId,
                 ),
               ),
             )
@@ -433,6 +545,8 @@ class _CartPanelState extends ConsumerState<CartPanel> {
                   preview,
                   total,
                   checkoutStatus,
+                  docMode,
+                  editingDocId,
                 ),
               ),
             ),
@@ -446,14 +560,24 @@ class _CartPanelState extends ConsumerState<CartPanel> {
     SalePreview preview,
     double total,
     CheckoutStatus checkoutStatus,
+    PosDocMode docMode,
+    String? editingDocId,
   ) {
     final theme = Theme.of(context);
+    final customer = ref.watch(selectedCustomerProvider);
+    final isSale = docMode == PosDocMode.sale;
+    final canConvert = !isSale && editingDocId != null;
+    final showPaymentControls = isSale || canConvert;
+    final availableMethods = isSale
+        ? _basePaymentMethods
+        : [..._basePaymentMethods, _creditPaymentMethod];
+
     final isCash = _method == 'cash';
-    // Cash needs enough handed over; everything else needs the payment
-    // confirmed with its reference (M-Pesa code, card slip, cheque number...).
+    final isCredit = _method == 'credit';
+    final needsExternalConfirmation = !isCash && !isCredit;
     final canPay = isCash
         ? _amountTendered >= total
-        : (_confirmed && _refCtrl.text.trim().isNotEmpty);
+        : (isCredit || (_confirmed && _refCtrl.text.trim().isNotEmpty));
 
     return Padding(
       padding: const EdgeInsets.all(16),
@@ -477,25 +601,35 @@ class _CartPanelState extends ConsumerState<CartPanel> {
             ],
           ),
           const SizedBox(height: 14),
-          if (cart.isNotEmpty) ...[
-            TextFormField(
-              controller: _noteCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Note (optional)',
-                isDense: true,
-                prefixIcon: Icon(Icons.notes, size: 18),
-              ),
+          if (_method == 'mpesa' && isSale && cart.isNotEmpty) ...[
+            MpesaStkPanel(
+              amount: total,
+              defaultPhone: customer?.phone,
+              onPaid: (code) {
+                setState(() {
+                  _refCtrl.text = code;
+                  _confirmed = true;
+                });
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('M-Pesa payment received: $code')),
+                );
+              },
+              onReset: () {
+                setState(() {
+                  _refCtrl.clear();
+                  _confirmed = false;
+                });
+              },
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
           ],
-          // Order summary. Prices include VAT: Subtotal is ex-VAT, VAT is the
-          // tax inside the prices, Discount is 0 unless one applies.
+          // Order summary matching web POS
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: theme.colorScheme.primary.withValues(alpha: 0.05),
+              color: theme.colorScheme.primary.withValues(alpha: 0.06),
               border: Border.all(
-                color: theme.colorScheme.primary.withValues(alpha: 0.15),
+                color: theme.colorScheme.primary.withValues(alpha: 0.18),
               ),
               borderRadius: BorderRadius.circular(12),
             ),
@@ -510,10 +644,10 @@ class _CartPanelState extends ConsumerState<CartPanel> {
                   preview.discount,
                   negative: preview.discount > 0,
                 ),
-                const Divider(height: 18),
+                if (showPaymentControls) const Divider(height: 18),
                 _SummaryRow(
                   preview.isEstimate && cart.isNotEmpty
-                      ? 'Total (estimate)'
+                      ? 'Total (est.)'
                       : 'Total',
                   total,
                   bold: true,
@@ -522,7 +656,7 @@ class _CartPanelState extends ConsumerState<CartPanel> {
             ),
           ),
           const SizedBox(height: 14),
-          if (cart.isNotEmpty) ...[
+          if (showPaymentControls) ...[
             Text(
               'Order Discount (KSh)',
               style: theme.textTheme.labelLarge?.copyWith(
@@ -539,66 +673,37 @@ class _CartPanelState extends ConsumerState<CartPanel> {
                   .set(double.tryParse(v.trim()) ?? 0),
             ),
             const SizedBox(height: 14),
-          ],
-          Text(
-            'Payment Method',
-            style: theme.textTheme.labelLarge?.copyWith(
-              fontWeight: FontWeight.w600,
+            Text(
+              'Payment Method',
+              style: theme.textTheme.labelLarge?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          DropdownButtonFormField<String>(
-            initialValue: _method,
-            isDense: true,
-            items: [
-              for (final m in _paymentMethods)
-                DropdownMenuItem(value: m.$1, child: Text(m.$2)),
-            ],
-            onChanged: (v) {
-              if (v == null) return;
-              setState(() {
-                _method = v;
-                _amountTendered = 0;
-                _confirmed = false;
-                _refCtrl.clear();
-              });
-            },
-          ),
-          const SizedBox(height: 14),
-          if (isCash) ...[
-            _AmountTenderedRow(
-              total: total,
-              tendered: _amountTendered,
-              change: _changeFor(total),
-              onTap: () => _showNumpad(context, total),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                OutlinedButton(
-                  onPressed: total > 0
-                      ? () => setState(() => _amountTendered = total)
-                      : null,
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 38),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                  ),
-                  child: const Text('Exact'),
-                ),
-                for (final amount in const [1000.0, 2000.0, 5000.0])
-                  OutlinedButton(
-                    onPressed: () => setState(() => _amountTendered = amount),
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(0, 38),
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                    ),
-                    child: Text(amount.toInt().toString()),
-                  ),
+            const SizedBox(height: 6),
+            DropdownButtonFormField<String>(
+              initialValue:
+                  availableMethods.any((m) => m.$1 == _method)
+                      ? _method
+                      : 'cash',
+              isDense: true,
+              items: [
+                for (final m in availableMethods)
+                  DropdownMenuItem(value: m.$1, child: Text(m.$2)),
               ],
+              onChanged: (v) {
+                if (v == null) return;
+                setState(() {
+                  _method = v;
+                  _amountTendered = 0;
+                  _tenderCtrl.clear();
+                  _confirmed = v == 'cash' || v == 'credit';
+                  _refCtrl.clear();
+                });
+              },
             ),
-          ] else ...[
+            const SizedBox(height: 14),
+          ],
+          if (showPaymentControls && needsExternalConfirmation) ...[
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
@@ -641,30 +746,229 @@ class _CartPanelState extends ConsumerState<CartPanel> {
                 ],
               ),
             ),
+            const SizedBox(height: 14),
           ],
-          const SizedBox(height: 14),
-          FilledButton.icon(
-            icon: checkoutStatus == CheckoutStatus.loading
-                ? const SizedBox(
-                    height: 18,
-                    width: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.check_circle_outline),
-            label: const Text('Complete Sale'),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(0, 54),
-              textStyle: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
+          if (isSale && isCash) ...[
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerLow.withValues(
+                  alpha: 0.65,
+                ),
+                border: Border.all(
+                  color: theme.colorScheme.outlineVariant.withValues(
+                    alpha: 0.7,
+                  ),
+                ),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Amount Tendered',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: _tenderCtrl,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                    decoration: InputDecoration(
+                      hintText: '0.00',
+                      isDense: true,
+                      suffixIcon: IconButton(
+                        tooltip: 'Open numpad',
+                        icon: const Icon(Icons.dialpad_outlined, size: 18),
+                        onPressed: () => _showNumpad(context, total),
+                      ),
+                    ),
+                    onChanged: (v) {
+                      setState(() {
+                        _amountTendered = double.tryParse(v.trim()) ?? 0;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: total > 0
+                              ? () => _setAmountTendered(total)
+                              : null,
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 36),
+                            padding: EdgeInsets.zero,
+                          ),
+                          child: const Text(
+                            'Exact',
+                            style: TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      ),
+                      for (final amount in const [1000.0, 2000.0, 5000.0]) ...[
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => _setAmountTendered(amount),
+                            style: OutlinedButton.styleFrom(
+                              minimumSize: const Size(0, 36),
+                              padding: EdgeInsets.zero,
+                            ),
+                            child: Text(
+                              amount.toInt().toString(),
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (_amountTendered > 0) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surface,
+                        border: Border.all(
+                          color: theme.colorScheme.outlineVariant.withValues(
+                            alpha: 0.6,
+                          ),
+                        ),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                'Change Due',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              Text(
+                                'KSh ${_changeFor(total).toStringAsFixed(2)}',
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: _amountTendered < total
+                                      ? theme.colorScheme.error
+                                      : const Color(0xFF34D399),
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (_amountTendered < total) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              'Insufficient amount tendered',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.error,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-            onPressed:
-                (cart.isEmpty ||
-                    checkoutStatus == CheckoutStatus.loading ||
-                    !canPay)
-                ? null
-                : () => _checkout(total),
+            const SizedBox(height: 14),
+          ],
+          // Notes shown in Draft/Quote mode (matches web POS)
+          if (!isSale) ...[
+            Text(
+              'Notes (Optional)',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: const Color(0xFF6EE7B7),
+              ),
+            ),
+            const SizedBox(height: 6),
+            TextField(
+              controller: _noteCtrl,
+              maxLines: 2,
+              decoration: const InputDecoration(
+                hintText: 'Add sale notes...',
+                isDense: true,
+              ),
+            ),
+            const SizedBox(height: 14),
+          ],
+          // Primary action button based on docMode
+          if (isSale)
+            FilledButton.icon(
+              icon: checkoutStatus == CheckoutStatus.loading
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.check_circle_outline),
+              label: Text(
+                checkoutStatus == CheckoutStatus.loading
+                    ? 'Processing...'
+                    : 'Complete Sale',
+              ),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 54),
+                textStyle: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              onPressed: (cart.isEmpty ||
+                      checkoutStatus == CheckoutStatus.loading ||
+                      !canPay)
+                  ? null
+                  : () => _checkout(total, preview),
+            )
+          else
+            FilledButton.icon(
+              icon: checkoutStatus == CheckoutStatus.loading
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.description_outlined),
+              label: Text(
+                checkoutStatus == CheckoutStatus.loading
+                    ? 'Saving...'
+                    : 'Save ${docMode == PosDocMode.draft ? 'Draft' : 'Quote'}',
+              ),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 54),
+                backgroundColor: const Color(0xFF2563EB),
+                foregroundColor: Colors.white,
+                textStyle: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              onPressed: (cart.isEmpty ||
+                      checkoutStatus == CheckoutStatus.loading)
+                  ? null
+                  : () => _saveDocument(docMode),
+            ),
+          const SizedBox(height: 10),
+          Text(
+            canConvert
+                ? 'F9: Convert to Invoice • F4: Clear Cart • ESC: Focus Search'
+                : 'F4: Clear Cart • ESC: Focus Search',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: const Color(0xFF34D399),
+            ),
           ),
         ],
       ),
@@ -674,16 +978,164 @@ class _CartPanelState extends ConsumerState<CartPanel> {
   void _showNumpad(BuildContext context, double total) {
     showModalBottomSheet(
       context: context,
-      // Let the sheet use the full window height, and keep it keypad-sized on
-      // wide desktop windows.
       isScrollControlled: true,
       constraints: const BoxConstraints(maxWidth: 420),
       builder: (_) => Numpad(
         initialValue: total,
         onConfirm: (value) {
-          setState(() => _amountTendered = value);
+          _setAmountTendered(value);
           Navigator.pop(context);
         },
+      ),
+    );
+  }
+}
+
+// ── Sale success dialog (matches web POSSaleSuccess) ──────────────────────────
+
+class _SaleSuccessDialog extends StatelessWidget {
+  final CheckoutResult result;
+  final List<CartItem> items;
+  final SalePreview preview;
+  final String? customerName;
+
+  const _SaleSuccessDialog({
+    required this.result,
+    required this.items,
+    required this.preview,
+    this.customerName,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final total = result.total ?? preview.total;
+    final subtotal = result.subtotal ?? preview.subtotal;
+    final discount = result.discount ?? preview.discount;
+    final tax = result.tax ?? preview.tax;
+    final paid = result.amountPaid ?? total;
+    final change = result.change ?? (paid > total ? paid - total : 0);
+
+    return Dialog(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  const CircleAvatar(
+                    backgroundColor: Color(0xFF064E3B),
+                    child: Icon(Icons.check, color: Color(0xFF34D399)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Sale Complete',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (result.invoiceNo != null)
+                          Text(
+                            'Invoice ${result.invoiceNo}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              if (customerName != null) ...[
+                Text(
+                  'Customer: $customerName',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              Container(
+                constraints: const BoxConstraints(maxHeight: 180),
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: colors.outlineVariant),
+                ),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  padding: const EdgeInsets.all(10),
+                  itemCount: items.length,
+                  separatorBuilder: (_, _) => const Divider(height: 12),
+                  itemBuilder: (_, i) {
+                    final item = items[i];
+                    return Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${item.qty}x ${item.product.name}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Text(
+                          'KSh ${item.lineTotal.toStringAsFixed(2)}',
+                          style: const TextStyle(fontWeight: FontWeight.w600),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 12),
+              _SummaryRow('Subtotal', subtotal),
+              const SizedBox(height: 4),
+              _SummaryRow('VAT', tax),
+              if (discount > 0) ...[
+                const SizedBox(height: 4),
+                _SummaryRow('Discount', discount, negative: true),
+              ],
+              const Divider(height: 16),
+              _SummaryRow('Total', total, bold: true),
+              const SizedBox(height: 4),
+              _SummaryRow('Paid (${result.paymentMethod ?? 'cash'})', paid),
+              if (result.paymentReference != null &&
+                  result.paymentReference!.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Reference'),
+                    Text(
+                      result.paymentReference!,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ],
+                ),
+              ],
+              if (result.paymentMethod == 'cash') ...[
+                const SizedBox(height: 4),
+                _SummaryRow('Change Due', change, bold: true),
+              ],
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                icon: const Icon(Icons.add_shopping_cart),
+                label: const Text('New Sale'),
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -693,18 +1145,21 @@ class _CartPanelState extends ConsumerState<CartPanel> {
 
 const double _skuW = 110;
 const double _qtyW = 130;
-const double _priceW = 80;
+const double _priceW = 90;
 const double _discW = 80;
 const double _totalW = 100;
 const double _actW = 48;
 
-/// The cart lines. Wide panels get the web POS's table (Item Code, Name, Qty,
-/// Price, Discount, Total, Action); narrow ones (phone, bottom sheet) get
-/// compact rows.
 class _CartItems extends StatelessWidget {
   final List<CartItem> cart;
   final ScrollController? controller;
-  const _CartItems({required this.cart, this.controller});
+  final bool editablePrice;
+
+  const _CartItems({
+    required this.cart,
+    this.controller,
+    this.editablePrice = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -721,7 +1176,7 @@ class _CartItems extends StatelessWidget {
                 itemCount: cart.length,
                 separatorBuilder: (_, _) => const Divider(height: 1),
                 itemBuilder: (ctx, i) => wide
-                    ? _CartRow(item: cart[i])
+                    ? _CartRow(item: cart[i], editablePrice: editablePrice)
                     : _CartItemTile(item: cart[i]),
               ),
             ),
@@ -765,7 +1220,8 @@ class _CartHeaderRow extends StatelessWidget {
 
 class _CartRow extends ConsumerWidget {
   final CartItem item;
-  const _CartRow({required this.item});
+  final bool editablePrice;
+  const _CartRow({required this.item, this.editablePrice = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -801,11 +1257,16 @@ class _CartRow extends ConsumerWidget {
           SizedBox(width: _qtyW, child: _QtyStepper(item: item)),
           SizedBox(
             width: _priceW,
-            child: Text(
-              item.product.price.toStringAsFixed(0),
-              textAlign: TextAlign.right,
-              style: theme.textTheme.bodyMedium,
-            ),
+            child: editablePrice
+                ? _InlinePriceField(
+                    value: item.unitPrice,
+                    onChanged: (v) => notifier.updatePrice(item.product.id, v),
+                  )
+                : Text(
+                    item.unitPrice.toStringAsFixed(0),
+                    textAlign: TextAlign.right,
+                    style: theme.textTheme.bodyMedium,
+                  ),
           ),
           SizedBox(
             width: _discW,
@@ -846,6 +1307,60 @@ class _CartRow extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _InlinePriceField extends StatefulWidget {
+  final double value;
+  final ValueChanged<double> onChanged;
+  const _InlinePriceField({required this.value, required this.onChanged});
+
+  @override
+  State<_InlinePriceField> createState() => _InlinePriceFieldState();
+}
+
+class _InlinePriceFieldState extends State<_InlinePriceField> {
+  late final TextEditingController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = TextEditingController(text: widget.value.toStringAsFixed(0));
+  }
+
+  @override
+  void didUpdateWidget(covariant _InlinePriceField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final parsed = double.tryParse(_ctrl.text.trim());
+    if (oldWidget.value != widget.value && parsed != widget.value) {
+      _ctrl.text = widget.value.toStringAsFixed(0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 32,
+      child: TextField(
+        controller: _ctrl,
+        textAlign: TextAlign.right,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: const InputDecoration(
+          isDense: true,
+          contentPadding: EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+        ),
+        onChanged: (v) {
+          final n = double.tryParse(v.trim());
+          if (n != null && n >= 0) widget.onChanged(n);
+        },
       ),
     );
   }
@@ -892,7 +1407,6 @@ class _QtyStepper extends ConsumerWidget {
   }
 }
 
-/// Compact line for narrow panels: tap it to set a discount.
 class _CartItemTile extends ConsumerWidget {
   final CartItem item;
   const _CartItemTile({required this.item});
@@ -912,8 +1426,8 @@ class _CartItemTile extends ConsumerWidget {
       ),
       subtitle: Text(
         item.discount > 0
-            ? 'KSh ${item.product.price.toStringAsFixed(2)}  •  Discount ${item.discount.toStringAsFixed(0)}'
-            : 'KSh ${item.product.price.toStringAsFixed(2)}',
+            ? 'KSh ${item.unitPrice.toStringAsFixed(2)}  •  Discount ${item.discount.toStringAsFixed(0)}'
+            : 'KSh ${item.unitPrice.toStringAsFixed(2)}',
       ),
       leading: _QtyStepper(item: item),
       trailing: Row(
@@ -935,17 +1449,18 @@ class _CartItemTile extends ConsumerWidget {
   }
 }
 
-/// Asks for a line discount (percentage or fixed amount) and applies it.
 Future<void> _editDiscount(
   BuildContext context,
   CartNotifier notifier,
   CartItem item,
 ) async {
-  final amount = await showDialog<double>(
+  final result = await showDialog<(double, double)>(
     context: context,
     builder: (_) => _DiscountDialog(item: item),
   );
-  if (amount != null) notifier.setDiscount(item.product.id, amount);
+  if (result != null) {
+    notifier.setDiscount(item.product.id, result.$1, percent: result.$2);
+  }
 }
 
 class _DiscountDialog extends StatefulWidget {
@@ -958,13 +1473,13 @@ class _DiscountDialog extends StatefulWidget {
 
 class _DiscountDialogState extends State<_DiscountDialog> {
   late final TextEditingController _ctrl;
-  bool _percent = false;
+  bool _percent = true;
 
   @override
   void initState() {
     super.initState();
-    final d = widget.item.discount;
-    _ctrl = TextEditingController(text: d > 0 ? d.toStringAsFixed(0) : '');
+    final p = widget.item.discountPercent;
+    _ctrl = TextEditingController(text: p > 0 ? p.toStringAsFixed(2) : '');
   }
 
   @override
@@ -973,24 +1488,28 @@ class _DiscountDialogState extends State<_DiscountDialog> {
     super.dispose();
   }
 
-  /// The discount in shillings for what's typed, kept within the line's value.
-  double get _amount {
+  (double, double) get _computed {
     final value = double.tryParse(_ctrl.text.trim()) ?? 0;
     final gross = widget.item.lineGross;
-    var amount = _percent
-        ? (gross * (value > 100 ? 100 : value) / 100).floorToDouble()
-        : value.floorToDouble();
-    if (amount < 0) amount = 0;
-    if (amount > gross) amount = gross;
-    return amount;
+    if (_percent) {
+      final pct = value < 0 ? 0.0 : (value > 100 ? 100.0 : value);
+      final amt = (gross * pct / 100).floorToDouble();
+      return (amt, pct);
+    } else {
+      final amt = value < 0
+          ? 0.0
+          : (value.floorToDouble() > gross ? gross : value.floorToDouble());
+      final pct = gross > 0 ? (amt / gross) * 100 : 0.0;
+      return (amt, pct);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final item = widget.item;
-    final amount = _amount;
+    final (amount, _) = _computed;
     return AlertDialog(
-      title: Text('Discount: ${item.product.name}'),
+      title: Text('Apply Discount to ${item.product.name}'),
       content: SizedBox(
         width: 340,
         child: Column(
@@ -1023,7 +1542,7 @@ class _DiscountDialogState extends State<_DiscountDialog> {
                 labelText: _percent ? 'Percent (0-100)' : 'Amount (KSh)',
               ),
               onChanged: (_) => setState(() {}),
-              onSubmitted: (_) => Navigator.pop(context, _amount),
+              onSubmitted: (_) => Navigator.pop(context, _computed),
             ),
             const SizedBox(height: 12),
             Text('Line total: KSh ${item.lineGross.toStringAsFixed(2)}'),
@@ -1040,11 +1559,11 @@ class _DiscountDialogState extends State<_DiscountDialog> {
         ),
         if (item.discount > 0)
           TextButton(
-            onPressed: () => Navigator.pop(context, 0.0),
+            onPressed: () => Navigator.pop(context, (0.0, 0.0)),
             child: const Text('Remove'),
           ),
         FilledButton(
-          onPressed: () => Navigator.pop(context, amount),
+          onPressed: () => Navigator.pop(context, _computed),
           child: const Text('Apply Discount'),
         ),
       ],
@@ -1058,9 +1577,8 @@ class _SummaryRow extends StatelessWidget {
   final String label;
   final double amount;
   final bool bold;
-
-  /// Shows the amount with a leading minus (for discounts).
   final bool negative;
+
   const _SummaryRow(
     this.label,
     this.amount, {
@@ -1073,9 +1591,11 @@ class _SummaryRow extends StatelessWidget {
     final theme = Theme.of(context);
     final labelStyle = bold
         ? theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.w700)
-        : theme.textTheme.bodyMedium;
+        : theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          );
     final amountStyle = bold
-        ? theme.textTheme.titleMedium?.copyWith(
+        ? theme.textTheme.titleLarge?.copyWith(
             color: theme.colorScheme.primary,
             fontWeight: FontWeight.w700,
           )
@@ -1088,100 +1608,6 @@ class _SummaryRow extends StatelessWidget {
           '${negative ? '-' : ''}KSh ${amount.toStringAsFixed(2)}',
           style: amountStyle,
         ),
-      ],
-    );
-  }
-}
-
-class _AmountTenderedRow extends StatelessWidget {
-  final double total;
-  final double tendered;
-  final double change;
-  final VoidCallback onTap;
-
-  const _AmountTenderedRow({
-    required this.total,
-    required this.tendered,
-    required this.change,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'Amount Tendered',
-          style: Theme.of(
-            context,
-          ).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600),
-        ),
-        const SizedBox(height: 6),
-        Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(8),
-            child: Container(
-              height: 50,
-              padding: const EdgeInsets.symmetric(horizontal: 14),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0F172A),
-                border: Border.all(color: colors.outlineVariant),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Row(
-                children: [
-                  Text(
-                    tendered == 0 ? '0.00' : tendered.toStringAsFixed(2),
-                    style: Theme.of(
-                      context,
-                    ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  const Spacer(),
-                  Icon(
-                    Icons.dialpad_outlined,
-                    size: 18,
-                    color: colors.onSurfaceVariant,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        if (tendered > 0 && tendered >= total) ...[
-          const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Change Due',
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-              ),
-              Text(
-                'KSh ${change.toStringAsFixed(2)}',
-                style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: const Color(0xFF34D399),
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ],
-        if (tendered > 0 && tendered < total) ...[
-          const SizedBox(height: 6),
-          Text(
-            'Insufficient amount tendered',
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: colors.error),
-          ),
-        ],
       ],
     );
   }

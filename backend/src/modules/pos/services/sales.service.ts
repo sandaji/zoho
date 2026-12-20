@@ -1899,21 +1899,15 @@ export class SalesService {
 
     const sales = await prisma.salesDocument.findMany({
       where,
-      include: {
-        items: { include: { product: true } },
-        payments: true,
-        branch: true,
+      select: {
+        id: true,
+        total: true,
+        tax: true,
+        discount: true,
       },
     });
 
     const totalSales = sales.length;
-    const round2 = (n: number) => Math.round(n * 100) / 100;
-    const totalRevenue = round2(sales.reduce((sum, s) => sum + s.total, 0));
-    const totalTax = round2(sales.reduce((sum, s) => sum + s.tax, 0));
-    const totalDiscount = round2(
-      sales.reduce((sum, s) => sum + s.discount, 0),
-    );
-
     const paymentMethods = {
       cash: 0,
       card: 0,
@@ -1922,12 +1916,47 @@ export class SalesService {
       bank_transfer: 0,
     };
 
-    for (const sale of sales) {
-      for (const payment of sale.payments) {
-        const method = payment.method as keyof typeof paymentMethods;
-        if (method in paymentMethods) {
-          paymentMethods[method] += Math.floor(payment.amount);
-        }
+    if (totalSales === 0) {
+      return {
+        date: targetDate.toISOString().slice(0, 10),
+        branchId: query.branchId || "all",
+        totalSales: 0,
+        totalRevenue: 0,
+        totalTax: 0,
+        totalDiscount: 0,
+        paymentMethods,
+        topProducts: [],
+      };
+    }
+
+    const round2 = (n: number) => Math.round(n * 100) / 100;
+    const totalRevenue = round2(sales.reduce((sum, s) => sum + s.total, 0));
+    const totalTax = round2(sales.reduce((sum, s) => sum + s.tax, 0));
+    const totalDiscount = round2(
+      sales.reduce((sum, s) => sum + s.discount, 0),
+    );
+
+    const saleIds = sales.map((s) => s.id);
+    const [items, payments] = await Promise.all([
+      prisma.salesDocumentItem.findMany({
+        where: { salesDocumentId: { in: saleIds } },
+        select: {
+          productId: true,
+          quantity: true,
+          total: true,
+          product: { select: { name: true } },
+        },
+      }),
+      prisma.payment.findMany({
+        where: { salesDocumentId: { in: saleIds } },
+        select: { method: true, amount: true },
+      }),
+    ]);
+
+    for (const payment of payments) {
+      const method = payment.method as keyof typeof paymentMethods;
+      if (method in paymentMethods) {
+        paymentMethods[method] += Math.floor(payment.amount);
       }
     }
 
@@ -1935,19 +1964,17 @@ export class SalesService {
       string,
       { name: string; quantity: number; revenue: number }
     >();
-    for (const sale of sales) {
-      for (const item of sale.items) {
-        const existing = productSales.get(item.productId);
-        if (existing) {
-          existing.quantity += item.quantity;
-          existing.revenue += Math.floor(item.total);
-        } else {
-          productSales.set(item.productId, {
-            name: item.product?.name || "Unknown",
-            quantity: item.quantity,
-            revenue: Math.floor(item.total),
-          });
-        }
+    for (const item of items) {
+      const existing = productSales.get(item.productId);
+      if (existing) {
+        existing.quantity += item.quantity;
+        existing.revenue += Math.floor(item.total);
+      } else {
+        productSales.set(item.productId, {
+          name: item.product?.name || "Unknown",
+          quantity: item.quantity,
+          revenue: Math.floor(item.total),
+        });
       }
     }
 

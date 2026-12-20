@@ -7,12 +7,12 @@ async function assignProcurementRole() {
   try {
     // Find the user
     const user = await prisma.user.findUnique({
-      where: { email: "maldrine@swiftpos.co.ke" },
+      where: { email: "maldrine@swift.com" },
       select: { id: true, name: true, email: true, role: true },
     });
 
     if (!user) {
-      console.log("❌ User not found with email: maldrine@swiftpos.co.ke");
+      console.log("❌ User not found with email: maldrine@swift.com");
       process.exit(1);
     }
 
