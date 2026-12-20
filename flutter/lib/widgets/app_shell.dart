@@ -1,22 +1,22 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/local_db.dart';
+import '../features/auth/auth_controller.dart';
 import 'app_sidebar.dart';
 
-/// Wraps any screen with:
-/// - A consistent [AppBar] that shows a back button when the router can pop,
-///   or a hamburger menu that opens the [AppDrawer] otherwise.
-/// - A [Drawer] (sidebar) accessible from every screen.
+/// Wraps any screen with the same navigation chrome as the web portal
+/// (`frontend/components/sidebar/Sidebar.tsx` — `TopNavShell` + `ModuleNavbar`):
 ///
-/// Usage:
-/// ```dart
-/// AppShell(
-///   title: 'Screen Title',
-///   actions: [ ... ],   // optional extra AppBar actions
-///   child: MyContent(),
-/// )
-/// ```
-class AppShell extends StatelessWidget {
+/// - No left sidebar.
+/// - Sticky global top bar: Launcher (`SwiftPos ERP`), branch indicator,
+///   quick navigation search dialog, and Logout.
+/// - Horizontal [ModuleNavbar] right below showing the active module's tabs
+///   (`SALES`, `INVENTORY`, or `HR`), hidden on `/dashboard`.
+/// - Page header bar with back button (when the router can pop), [title],
+///   optional [actions], and optional [bottom].
+class AppShell extends ConsumerWidget {
   final String title;
   final Widget child;
   final List<Widget>? actions;
@@ -35,93 +35,303 @@ class AppShell extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final canPop = context.canPop();
-    final isDesktop = MediaQuery.sizeOf(context).width >= 1100;
     final currentUri = GoRouterState.of(context).uri.toString();
-
-    if (isDesktop) {
-      return Scaffold(
-        body: Row(
-          children: [
-            const AppSidebar(),
-            Expanded(
-              child: Column(
-                children: [
-                  _ModuleNavigation(currentUri: currentUri),
-                  _DesktopPageBar(
-                    title: title,
-                    actions: actions,
-                    bottom: bottom,
-                    canPop: canPop,
-                  ),
-                  Expanded(child: child),
-                ],
-              ),
-            ),
-          ],
-        ),
-        floatingActionButton: floatingActionButton,
-        bottomNavigationBar: bottomNavigationBar,
-      );
-    }
+    final isLauncherHome =
+        currentUri == '/dashboard' || currentUri.startsWith('/dashboard?');
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        leading: canPop
-            ? BackButton(onPressed: () => context.pop())
-            : Builder(
-                builder: (ctx) => IconButton(
-                  icon: const Icon(Icons.menu),
-                  tooltip: 'Menu',
-                  onPressed: () => Scaffold.of(ctx).openDrawer(),
-                ),
-              ),
-        actions: actions,
-        bottom: bottom,
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            _TopNavBar(currentUri: currentUri),
+            if (!isLauncherHome) _ModuleNavbar(currentUri: currentUri),
+            _PageHeaderBar(
+              title: title,
+              actions: actions,
+              bottom: bottom,
+              canPop: canPop,
+            ),
+            Expanded(child: child),
+          ],
+        ),
       ),
-      drawer: const AppDrawer(),
       floatingActionButton: floatingActionButton,
       bottomNavigationBar: bottomNavigationBar,
-      body: child,
     );
   }
 }
 
-class _ModuleNavigation extends StatelessWidget {
+// ── Global Top Bar (matches web TopNavShell) ─────────────────────────────────
+
+class _TopNavBar extends ConsumerWidget {
   final String currentUri;
-  const _ModuleNavigation({required this.currentUri});
+
+  const _TopNavBar({required this.currentUri});
+
+  Future<void> _logout(BuildContext context, WidgetRef ref) async {
+    final router = GoRouter.of(context);
+    final auth = ref.read(authControllerProvider.notifier);
+
+    final pending = await ref.read(localDbProvider).countPendingSales();
+    if (pending > 0 && context.mounted) {
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Sales not synced yet'),
+          content: Text(
+            '$pending sale(s) have not reached the ERP. They stay on this '
+            'device and sync after you sign in again. Log out anyway?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Log out'),
+            ),
+          ],
+        ),
+      );
+      if (proceed != true) return;
+    }
+
+    await auth.logout();
+    router.go('/login');
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(authControllerProvider.select((s) => s.user));
+    final colors = Theme.of(context).colorScheme;
+    final isCompact = MediaQuery.sizeOf(context).width < 640;
+
+    final branchName =
+        user?.branchName ?? (user?.isAdmin == true ? 'All branches' : null);
+
+    return Container(
+      height: 56,
+      padding: EdgeInsets.symmetric(horizontal: isCompact ? 12 : 20),
+      decoration: BoxDecoration(
+        color: const Color(0xFF111B2E),
+        border: Border(
+          bottom: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.7)),
+        ),
+      ),
+      child: Row(
+        children: [
+          // App launcher / home button
+          InkWell(
+            onTap: () => context.go('/dashboard'),
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: colors.primary.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Icon(
+                      Icons.grid_view_rounded,
+                      size: 16,
+                      color: colors.primary,
+                    ),
+                  ),
+                  if (!isCompact) ...[
+                    const SizedBox(width: 8),
+                    Text(
+                      appName,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+
+          // Branch indicator
+          if (branchName != null && !isCompact) ...[
+            const SizedBox(width: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: colors.outlineVariant),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.business_outlined,
+                    size: 14,
+                    color: colors.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    branchName,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: colors.onSurface,
+                          fontWeight: FontWeight.w600,
+                        ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          const Spacer(),
+
+          // Quick navigation search (matches web CommandPalette trigger)
+          InkWell(
+            onTap: () => _showNavSearch(context),
+            borderRadius: BorderRadius.circular(8),
+            child: Container(
+              height: 34,
+              width: isCompact ? 34 : 210,
+              padding: EdgeInsets.symmetric(horizontal: isCompact ? 0 : 10),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerLowest,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: colors.outlineVariant),
+              ),
+              child: Row(
+                mainAxisAlignment: isCompact
+                    ? MainAxisAlignment.center
+                    : MainAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.search,
+                    size: 16,
+                    color: colors.onSurfaceVariant,
+                  ),
+                  if (!isCompact) ...[
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Search…',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+
+          const SizedBox(width: 10),
+
+          // Module switcher popup menu (quick access to all modules)
+          PopupMenuButton<String>(
+            tooltip: 'Modules',
+            icon: const Icon(Icons.apps_outlined, size: 20),
+            onSelected: (route) => context.go(route),
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: '/dashboard', child: Text('Dashboard')),
+              PopupMenuItem(value: '/products', child: Text('Sales / POS')),
+              PopupMenuItem(value: '/inventory', child: Text('Inventory')),
+              PopupMenuItem(value: '/hr', child: Text('HR Management')),
+            ],
+          ),
+
+          const SizedBox(width: 4),
+
+          // Logout
+          if (isCompact)
+            IconButton(
+              tooltip: 'Logout',
+              onPressed: () => _logout(context, ref),
+              icon: Icon(Icons.logout, size: 18, color: colors.error),
+            )
+          else
+            TextButton.icon(
+              onPressed: () => _logout(context, ref),
+              icon: Icon(Icons.logout, size: 16, color: colors.error),
+              label: Text(
+                'Logout',
+                style: TextStyle(color: colors.error, fontSize: 13),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Horizontal Module Navbar (matches web ModuleNavbar.tsx) ──────────────────
+
+class _ModuleNavbar extends StatelessWidget {
+  final String currentUri;
+
+  const _ModuleNavbar({required this.currentUri});
+
+  (String, List<NavDestination>) _resolveModule() {
+    if (currentUri.startsWith('/hr')) {
+      return ('HR', hrDestinations);
+    }
+    if (currentUri.startsWith('/inventory') ||
+        currentUri.startsWith('/catalogue')) {
+      return ('INVENTORY', inventoryDestinations);
+    }
+    return ('SALES', salesDestinations);
+  }
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    const tabs = [
-      ('Point of Sale', '/products'),
-      ('Quotations', '/quotations'),
-      ('Invoices', '/invoices'),
-    ];
+    final (label, destinations) = _resolveModule();
 
     return Container(
-      height: 64,
-      padding: const EdgeInsets.symmetric(horizontal: 22),
+      height: 46,
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       decoration: BoxDecoration(
         color: const Color(0xFF111B2E),
-        border: Border(bottom: BorderSide(color: colors.outlineVariant)),
+        border: Border(
+          bottom: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.7)),
+        ),
       ),
       child: Row(
         children: [
-          Text(
-            'SALES',
-            style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: colors.onSurfaceVariant,
-              letterSpacing: 0.6,
-              fontWeight: FontWeight.w600,
+          if (MediaQuery.sizeOf(context).width >= 720) ...[
+            Text(
+              label,
+              style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    letterSpacing: 0.8,
+                    fontWeight: FontWeight.w700,
+                  ),
+            ),
+            const SizedBox(width: 16),
+          ],
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final d in destinations)
+                    _ModuleTab(
+                      label: d.label,
+                      route: d.route,
+                      selected: currentUri == d.route ||
+                          (d.route != '/hr' && currentUri.startsWith(d.route)),
+                    ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(width: 18),
-          for (final tab in tabs)
-            _ModuleTab(label: tab.$1, route: tab.$2, currentUri: currentUri),
         ],
       ),
     );
@@ -131,17 +341,17 @@ class _ModuleNavigation extends StatelessWidget {
 class _ModuleTab extends StatelessWidget {
   final String label;
   final String route;
-  final String currentUri;
+  final bool selected;
+
   const _ModuleTab({
     required this.label,
     required this.route,
-    required this.currentUri,
+    required this.selected,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final selected = currentUri.startsWith(route);
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: Material(
@@ -151,13 +361,13 @@ class _ModuleTab extends StatelessWidget {
           onTap: () => context.go(route),
           borderRadius: BorderRadius.circular(8),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
             child: Text(
               label,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: selected ? colors.primary : colors.onSurfaceVariant,
-                fontWeight: FontWeight.w600,
-              ),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: selected ? colors.primary : colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
             ),
           ),
         ),
@@ -166,12 +376,15 @@ class _ModuleTab extends StatelessWidget {
   }
 }
 
-class _DesktopPageBar extends StatelessWidget {
+// ── Page Header Bar ──────────────────────────────────────────────────────────
+
+class _PageHeaderBar extends StatelessWidget {
   final String title;
   final List<Widget>? actions;
   final PreferredSizeWidget? bottom;
   final bool canPop;
-  const _DesktopPageBar({
+
+  const _PageHeaderBar({
     required this.title,
     required this.actions,
     required this.bottom,
@@ -182,11 +395,11 @@ class _DesktopPageBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Container(
-      margin: const EdgeInsets.fromLTRB(6, 6, 6, 0),
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
       decoration: BoxDecoration(
         color: colors.surface,
         border: Border.all(
-          color: colors.outlineVariant.withValues(alpha: 0.75),
+          color: colors.outlineVariant.withValues(alpha: 0.7),
         ),
         borderRadius: BorderRadius.circular(12),
       ),
@@ -194,27 +407,27 @@ class _DesktopPageBar extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           SizedBox(
-            height: 62,
+            height: 54,
             child: Row(
               children: [
                 if (canPop)
                   IconButton(
                     tooltip: 'Back',
                     onPressed: () => context.pop(),
-                    icon: const Icon(Icons.arrow_back),
+                    icon: const Icon(Icons.arrow_back, size: 20),
                   ),
-                if (canPop) const SizedBox(width: 4),
                 Padding(
-                  padding: EdgeInsets.only(left: canPop ? 0 : 18),
+                  padding: EdgeInsets.only(left: canPop ? 4 : 18),
                   child: Text(
                     title,
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                   ),
                 ),
                 const Spacer(),
                 ...?actions,
-                const SizedBox(width: 12),
+                const SizedBox(width: 8),
               ],
             ),
           ),
@@ -228,137 +441,94 @@ class _DesktopPageBar extends StatelessWidget {
   }
 }
 
-// ── Sidebar ───────────────────────────────────────────────────────────────────
+// ── Quick Navigation Search Dialog ───────────────────────────────────────────
 
-class AppDrawer extends StatelessWidget {
-  const AppDrawer({super.key});
+void _showNavSearch(BuildContext context) {
+  showDialog<void>(
+    context: context,
+    builder: (dialogContext) => _TopNavSearchDialog(
+      onSelected: (destination) {
+        Navigator.of(dialogContext).pop();
+        context.go(destination.route);
+      },
+    ),
+  );
+}
+
+class _TopNavSearchDialog extends StatefulWidget {
+  final ValueChanged<NavDestination> onSelected;
+
+  const _TopNavSearchDialog({required this.onSelected});
+
+  @override
+  State<_TopNavSearchDialog> createState() => _TopNavSearchDialogState();
+}
+
+class _TopNavSearchDialogState extends State<_TopNavSearchDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final currentUri = GoRouterState.of(context).uri.toString();
-    final colors = Theme.of(context).colorScheme;
+    final query = _controller.text.trim().toLowerCase();
+    final results = [
+      ...salesDestinations,
+      ...inventoryDestinations,
+      ...hrDestinations,
+    ].where((item) => item.label.toLowerCase().contains(query)).toList();
 
-    return Drawer(
-      child: SafeArea(
+    return AlertDialog(
+      title: const Text('Search navigation'),
+      content: SizedBox(
+        width: 380,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            // Header
-            DrawerHeader(
-              decoration: BoxDecoration(
-                color: const Color(0xFF0B1220),
-                border: Border(
-                  bottom: const BorderSide(color: Color(0xFF243247)),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF162238),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      Icons.point_of_sale,
-                      size: 26,
-                      color: colors.primary,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    appName,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: colors.onSurface,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    'Sales workspace',
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: colors.onSurfaceVariant),
-                  ),
-                ],
+            TextField(
+              controller: _controller,
+              autofocus: true,
+              onChanged: (_) => setState(() {}),
+              decoration: const InputDecoration(
+                hintText: 'Find a page…',
+                prefixIcon: Icon(Icons.search),
               ),
             ),
-
-            // Nav items
-            Expanded(
-              child: ListView(
-                padding: EdgeInsets.zero,
-                children: [
-                  for (final destination in salesDestinations)
-                    _DrawerItem(
-                      icon: destination.icon,
-                      label: destination.label,
-                      route: destination.route,
-                      currentUri: currentUri,
+            const SizedBox(height: 10),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 280),
+              child: results.isEmpty
+                  ? const Padding(
+                      padding: EdgeInsets.all(18),
+                      child: Text('No matching pages'),
+                    )
+                  : ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: results.length,
+                      itemBuilder: (context, index) {
+                        final d = results[index];
+                        return ListTile(
+                          leading: Icon(d.icon, size: 20),
+                          title: Text(d.label),
+                          subtitle: Text(d.route),
+                          onTap: () => widget.onSelected(d),
+                        );
+                      },
                     ),
-                  const Divider(),
-                  for (final destination in inventoryDestinations)
-                    _DrawerItem(
-                      icon: destination.icon,
-                      label: destination.label,
-                      route: destination.route,
-                      currentUri: currentUri,
-                    ),
-                  const Divider(),
-                ],
-              ),
             ),
-
-            // Signed-in user + logout
-            const Divider(height: 1),
-            const SidebarFooter(collapsed: false),
           ],
         ),
       ),
-    );
-  }
-}
-
-class _DrawerItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final String route;
-  final String currentUri;
-
-  const _DrawerItem({
-    required this.icon,
-    required this.label,
-    required this.route,
-    required this.currentUri,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final selected = currentUri.startsWith(route);
-
-    return ListTile(
-      leading: Icon(
-        icon,
-        color: selected ? Theme.of(context).colorScheme.primary : null,
-      ),
-      title: Text(
-        label,
-        style: TextStyle(
-          color: selected
-              ? Theme.of(context).colorScheme.primary
-              : Theme.of(context).colorScheme.onSurfaceVariant,
-          fontWeight: selected ? FontWeight.w600 : null,
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Close'),
         ),
-      ),
-      selected: selected,
-      selectedTileColor: Theme.of(context).colorScheme.primaryContainer
-          .withValues(alpha: 0.7),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-      onTap: () {
-        Navigator.of(context).pop(); // close drawer
-        context.go(route);
-      },
+      ],
     );
   }
 }

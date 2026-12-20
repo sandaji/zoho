@@ -26,6 +26,7 @@ const salesDestinations = <NavDestination>[
 ];
 
 const inventoryDestinations = <NavDestination>[
+  NavDestination(Icons.warehouse_outlined, 'Inventory', '/inventory'),
   NavDestination(Icons.inventory_2_outlined, 'Product Catalogue', '/catalogue'),
 ];
 

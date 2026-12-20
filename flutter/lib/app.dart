@@ -21,6 +21,7 @@ import 'features/hr/hr_leave_screen.dart';
 import 'features/hr/hr_performance_screen.dart';
 import 'features/hr/hr_recruitment_screen.dart';
 import 'features/hr/hr_reports_screen.dart';
+import 'features/inventory/inventory_screen.dart';
 import 'models/user.dart';
 import 'theme/pos_theme.dart';
 
@@ -62,6 +63,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/products',
         builder: (ctx, state) => const ProductGrid(),
+      ),
+      GoRoute(
+        path: '/inventory',
+        builder: (ctx, state) => const InventoryScreen(),
       ),
       GoRoute(
         path: '/catalogue',
