@@ -4,15 +4,14 @@ import 'package:go_router/go_router.dart';
 
 import 'features/auth/auth_controller.dart';
 import 'features/auth/login_screen.dart';
+import 'features/auth/pos_login_screen.dart';
+import 'features/pos_home/pos_overview_screen.dart';
+import 'features/pos_home/pos_transactions_screen.dart';
+import 'features/dashboard/module_launcher_screen.dart';
 import 'features/dashboard/sales_dashboard.dart';
 import 'features/products/product_grid.dart';
 import 'features/products/product_catalogue_screen.dart';
-import 'features/quotation/quotation_list_screen.dart';
-import 'features/quotation/quotation_editor_screen.dart';
-import 'features/invoice/invoice_list_screen.dart';
-import 'features/invoice/invoice_verify_screen.dart';
 import 'features/invoice/invoice_view_screen.dart';
-import 'features/credit_note/credit_note_screen.dart';
 import 'features/hr/hr_attendance_screen.dart';
 import 'features/hr/hr_benefits_screen.dart';
 import 'features/hr/hr_dashboard_screen.dart';
@@ -21,18 +20,39 @@ import 'features/hr/hr_leave_screen.dart';
 import 'features/hr/hr_performance_screen.dart';
 import 'features/hr/hr_recruitment_screen.dart';
 import 'features/hr/hr_reports_screen.dart';
+import 'features/finance/finance_aging_screen.dart';
+import 'features/finance/finance_ap_screen.dart';
+import 'features/finance/finance_ar_screen.dart';
+import 'features/finance/finance_dashboard_screen.dart';
+import 'features/finance/finance_expenses_screen.dart';
+import 'features/finance/finance_gl_screen.dart';
+import 'features/finance/finance_petty_cash_screen.dart';
+import 'features/finance/finance_reconciliation_screen.dart';
+import 'features/finance/finance_reports_screen.dart';
+import 'features/finance/finance_settings_screen.dart';
+import 'features/finance/finance_transactions_screen.dart';
+import 'features/finance/finance_vouchers_screen.dart';
 import 'features/inventory/inventory_screen.dart';
 import 'models/user.dart';
 import 'theme/pos_theme.dart';
 
-/// Landing route after sign-in, matching `frontend/app/auth/pos-login/page.tsx`:
-/// `sales_manager` (without `sales_rep`) lands on `/dashboard`; everyone else
-/// lands on `/products`.
+/// Everyone lands on the main app menu grid (`/dashboard`) after sign-in,
+/// matching `frontend/app/auth/login/page.tsx`.
 String homeRouteFor(User? user) {
   if (user == null) return '/login';
-  if (user.isSalesManagerOnly) return '/dashboard';
-  return '/products';
+  return '/dashboard';
 }
+
+/// Where the POS sign-in lands: the overview account (sales manager who is
+/// not also a sales rep) goes to the salesmen overview, everyone else to their
+/// own transactions list. Matches `frontend/app/auth/pos-login/page.tsx`.
+String posHomeRouteFor(User user) =>
+    user.isSalesManagerOnly ? '/pos/overview' : '/pos/transactions';
+
+/// POS pages send signed-out users to the POS sign-in (username + password),
+/// like the web proxy does for `/dashboard/pos`.
+bool _isPosLocation(String location) =>
+    location == '/products' || location.startsWith('/pos/');
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authNotifier = ValueNotifier<AuthState>(
@@ -49,15 +69,36 @@ final routerProvider = Provider<GoRouter>((ref) {
       final auth = authNotifier.value;
       if (auth.isRestoring) return null;
 
-      final onLogin = state.matchedLocation == '/login';
-      if (!auth.isAuthenticated && !onLogin) return '/login';
+      final location = state.matchedLocation;
+      final onLogin = location == '/login';
+      final onPosLogin = location == '/pos-login';
+      if (!auth.isAuthenticated && !onLogin && !onPosLogin) {
+        return _isPosLocation(location) ? '/pos-login' : '/login';
+      }
       if (auth.isAuthenticated && onLogin) return homeRouteFor(auth.user);
+      if (auth.isAuthenticated && onPosLogin) return posHomeRouteFor(auth.user!);
       return null;
     },
     routes: [
       GoRoute(path: '/login', builder: (ctx, state) => const LoginScreen()),
       GoRoute(
+        path: '/pos-login',
+        builder: (ctx, state) => const PosLoginScreen(),
+      ),
+      GoRoute(
+        path: '/pos/transactions',
+        builder: (ctx, state) => const PosTransactionsScreen(),
+      ),
+      GoRoute(
+        path: '/pos/overview',
+        builder: (ctx, state) => const PosOverviewScreen(),
+      ),
+      GoRoute(
         path: '/dashboard',
+        builder: (ctx, state) => const ModuleLauncherScreen(),
+      ),
+      GoRoute(
+        path: '/sales-dashboard',
         builder: (ctx, state) => const SalesDashboard(),
       ),
       GoRoute(
@@ -73,36 +114,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (ctx, state) => const ProductCatalogueScreen(),
       ),
       GoRoute(
-        path: '/quotations',
-        builder: (ctx, state) => const QuotationListScreen(),
-      ),
-      GoRoute(
-        path: '/quotations/new',
-        builder: (ctx, state) => const QuotationEditorScreen(),
-      ),
-      GoRoute(
-        path: '/quotations/:id/edit',
-        builder: (ctx, state) =>
-            QuotationEditorScreen(quotationId: state.pathParameters['id']),
-      ),
-      GoRoute(
-        path: '/invoices',
-        builder: (ctx, state) => const InvoiceListScreen(),
-      ),
-      GoRoute(
-        path: '/invoices/:id/verify',
-        builder: (ctx, state) =>
-            InvoiceVerifyScreen(invoiceId: state.pathParameters['id']!),
-      ),
-      GoRoute(
         path: '/invoices/:id',
         builder: (ctx, state) =>
             InvoiceViewScreen(invoiceId: state.pathParameters['id']!),
-      ),
-      GoRoute(
-        path: '/credit-notes/:invoiceId/new',
-        builder: (ctx, state) =>
-            CreditNoteScreen(invoiceId: state.pathParameters['invoiceId']!),
       ),
       GoRoute(
         path: '/hr',
@@ -135,6 +149,54 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/hr/reports',
         builder: (ctx, state) => const HrReportsScreen(),
+      ),
+      GoRoute(
+        path: '/finance',
+        builder: (ctx, state) => const FinanceDashboardScreen(),
+      ),
+      GoRoute(
+        path: '/finance/ar',
+        builder: (ctx, state) => const FinanceArScreen(),
+      ),
+      GoRoute(
+        path: '/finance/ap',
+        builder: (ctx, state) => const FinanceApScreen(),
+      ),
+      GoRoute(
+        path: '/finance/expenses',
+        builder: (ctx, state) => const FinanceExpensesScreen(),
+      ),
+      GoRoute(
+        path: '/finance/gl',
+        builder: (ctx, state) => const FinanceGlScreen(),
+      ),
+      GoRoute(
+        path: '/finance/vouchers',
+        builder: (ctx, state) => const FinanceVouchersScreen(),
+      ),
+      GoRoute(
+        path: '/finance/petty-cash',
+        builder: (ctx, state) => const FinancePettyCashScreen(),
+      ),
+      GoRoute(
+        path: '/finance/aging',
+        builder: (ctx, state) => const FinanceAgingScreen(),
+      ),
+      GoRoute(
+        path: '/finance/reconciliation',
+        builder: (ctx, state) => const FinanceReconciliationScreen(),
+      ),
+      GoRoute(
+        path: '/finance/reports',
+        builder: (ctx, state) => const FinanceReportsScreen(),
+      ),
+      GoRoute(
+        path: '/finance/settings',
+        builder: (ctx, state) => const FinanceSettingsScreen(),
+      ),
+      GoRoute(
+        path: '/finance/transactions',
+        builder: (ctx, state) => const FinanceTransactionsScreen(),
       ),
     ],
   );

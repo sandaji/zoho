@@ -47,6 +47,9 @@ class _SalesDocItem {
   final double unitPrice;
   final double taxRate;
 
+  /// Discount on the whole invoice line (KSh).
+  final double discount;
+
   const _SalesDocItem({
     required this.id,
     required this.productId,
@@ -56,7 +59,18 @@ class _SalesDocItem {
     required this.quantity,
     required this.unitPrice,
     required this.taxRate,
+    this.discount = 0,
   });
+
+  /// What crediting [qty] of this line returns to the customer. Mirrors the
+  /// backend, which ignores prices in the request and gives back the line's
+  /// own discount in proportion to the quantity.
+  double creditAmount(int qty) {
+    final gross = (unitPrice * qty).floorToDouble();
+    final returnedDiscount =
+        quantity > 0 ? (discount * qty / quantity).floorToDouble() : 0.0;
+    return gross - returnedDiscount;
+  }
 
   factory _SalesDocItem.fromJson(Map<String, dynamic> j) {
     final prod = j['product'] as Map<String, dynamic>?;
@@ -69,6 +83,7 @@ class _SalesDocItem {
       quantity: (j['quantity'] as num?)?.toInt() ?? 0,
       unitPrice: _toDouble(j['unitPrice']),
       taxRate: j['taxRate'] == null ? 0.16 : _toDouble(j['taxRate']),
+      discount: _toDouble(j['discount']),
     );
   }
 }
@@ -172,7 +187,7 @@ Future<void> loadDocumentIntoCart(
   try {
     final res = await ref
         .read(apiClientProvider)
-        .get<dynamic>('/sales-documents/$docId');
+        .get<dynamic>('/sales-documents/documents/$docId');
     final doc = res.data;
     if (doc is! Map<String, dynamic>) {
       messenger.showSnackBar(
@@ -258,6 +273,21 @@ Future<void> loadDocumentIntoCart(
       SnackBar(content: Text('Failed to load document: ${errorMessage(e)}')),
     );
   }
+}
+
+/// Runs the credit note flow: look up the original invoice by number, then
+/// choose the items to return. Shared by the POS menu bar and the POS
+/// transactions list.
+Future<void> startCreditNote(BuildContext context) async {
+  final inv = await showDialog<_SalesDoc>(
+    context: context,
+    builder: (_) => const _CreditNoteLookupDialog(),
+  );
+  if (inv == null || !context.mounted) return;
+  await showDialog<void>(
+    context: context,
+    builder: (_) => _CreditNoteDialog(invoice: inv),
+  );
 }
 
 // ── Menu bar widget ───────────────────────────────────────────────────────────
@@ -346,16 +376,7 @@ class _PosMenuBarState extends ConsumerState<PosMenuBar> {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Quote mode activated')));
     } else if (choice == 'CREDIT_NOTE') {
-      final inv = await showDialog<_SalesDoc>(
-        context: context,
-        builder: (_) => const _CreditNoteLookupDialog(),
-      );
-      if (inv != null && mounted) {
-        await showDialog<void>(
-          context: context,
-          builder: (_) => _CreditNoteDialog(invoice: inv),
-        );
-      }
+      await startCreditNote(context);
     }
   }
 
@@ -376,7 +397,7 @@ class _PosMenuBarState extends ConsumerState<PosMenuBar> {
           runSpacing: 8,
           children: [
             OutlinedButton(
-              onPressed: () => context.go('/invoices'),
+              onPressed: () => context.go('/pos/transactions'),
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size(0, 36),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -856,7 +877,7 @@ class _TransactionsPanelState extends ConsumerState<_TransactionsPanel> {
       };
       final res = await ref
           .read(apiClientProvider)
-          .get<dynamic>('/sales-documents', params: params);
+          .get<dynamic>('/sales-documents/documents', params: params);
       final raw = res.data;
       final list = raw is List
           ? raw
@@ -1099,7 +1120,13 @@ class _TransactionsPanelState extends ConsumerState<_TransactionsPanel> {
                                         );
                                       },
                                     ),
-                                  if (doc.canRecordPayment)
+                                  // Payments are handled by finance only.
+                                  if (doc.canRecordPayment &&
+                                      (ref
+                                              .read(authControllerProvider)
+                                              .user
+                                              ?.can('finance.payment.record') ??
+                                          false))
                                     IconButton(
                                       tooltip: 'Record Payment',
                                       icon: const Icon(
@@ -1209,7 +1236,7 @@ class _CreditNoteLookupDialogState
       final res = await ref
           .read(apiClientProvider)
           .get<dynamic>(
-            '/sales-documents',
+            '/sales-documents/documents',
             params: {
               'type': 'INVOICE',
               'search': number,
@@ -1342,7 +1369,7 @@ class _CreditNoteDialogState extends ConsumerState<_CreditNoteDialog> {
       final res = await ref
           .read(apiClientProvider)
           .get<dynamic>(
-            '/sales-documents',
+            '/sales-documents/documents',
             params: {
               'type': 'CREDIT_NOTE',
               'sourceDocumentId': widget.invoice.id,
@@ -1402,7 +1429,7 @@ class _CreditNoteDialogState extends ConsumerState<_CreditNoteDialog> {
       final res = await ref
           .read(apiClientProvider)
           .post<dynamic>(
-            '/sales-documents/${widget.invoice.id}/credit-note',
+            '/sales-documents/invoices/${widget.invoice.id}/credit-notes',
             data: {
               'items': items,
               'reason': _reasonCtrl.text.trim(),
@@ -1508,7 +1535,7 @@ class _CreditNoteDialogState extends ConsumerState<_CreditNoteDialog> {
                                 SizedBox(
                                   width: 90,
                                   child: Text(
-                                    _formatKes(qty * item.unitPrice),
+                                    _formatKes(item.creditAmount(qty)),
                                     textAlign: TextAlign.right,
                                   ),
                                 ),
@@ -1626,19 +1653,19 @@ class _RecordPaymentDialogState extends ConsumerState<_RecordPaymentDialog> {
     }
     setState(() => _submitting = true);
     try {
-      for (final line in valid) {
-        await ref
-            .read(apiClientProvider)
-            .post<dynamic>(
-              '/sales-documents/${widget.invoice.id}/payment',
-              data: {
-                'amount': line.amount,
-                'payment_method': line.method,
-                if (line.reference.trim().isNotEmpty)
-                  'reference': line.reference.trim(),
-              },
-            );
-      }
+      // One payment per submit, so a failure never leaves a half-recorded set.
+      final line = valid.first;
+      await ref
+          .read(apiClientProvider)
+          .post<dynamic>(
+            '/sales-documents/documents/${widget.invoice.id}/payments',
+            data: {
+              'amount': line.amount,
+              'payment_method': line.method,
+              if (line.reference.trim().isNotEmpty)
+                'reference': line.reference.trim(),
+            },
+          );
       if (!mounted) return;
       Navigator.pop(context);
       final remaining = widget.invoice.balance - _totalEntered;
@@ -1694,19 +1721,9 @@ class _RecordPaymentDialogState extends ConsumerState<_RecordPaymentDialog> {
                 ),
               ),
               const SizedBox(height: 12),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Payments (split across methods if needed)',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
-                  ),
-                  TextButton.icon(
-                    onPressed: () => setState(() => _lines.add(_PaymentLine())),
-                    icon: const Icon(Icons.add, size: 16),
-                    label: const Text('Add Method'),
-                  ),
-                ],
+              const Text(
+                'Payment',
+                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
               ),
               for (int i = 0; i < _lines.length; i++) ...[
                 Padding(
@@ -1778,11 +1795,6 @@ class _RecordPaymentDialogState extends ConsumerState<_RecordPaymentDialog> {
                           onChanged: (v) => _lines[i].reference = v,
                         ),
                       ),
-                      if (_lines.length > 1)
-                        IconButton(
-                          icon: const Icon(Icons.delete_outline, size: 18),
-                          onPressed: () => setState(() => _lines.removeAt(i)),
-                        ),
                     ],
                   ),
                 ),

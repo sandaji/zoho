@@ -154,6 +154,19 @@ class AuthController extends Notifier<AuthState> {
   Future<void> login(String email, String password) =>
       _signIn({'email': email.trim(), 'password': password});
 
+  /// Main ERP sign-in matching `frontend/app/auth/login/page.tsx`:
+  /// Department ID + Access ID + password.
+  Future<void> loginWithDepartment(
+    String departmentCode,
+    String accessId,
+    String password,
+  ) =>
+      _signIn({
+        'departmentCode': departmentCode.trim(),
+        'accessId': accessId.trim(),
+        'password': password,
+      });
+
   /// POS salesman sign-in using username (Access ID) and password.
   Future<void> loginPos(String accessId, String password) => _signIn({
         'accessId': accessId.trim(),

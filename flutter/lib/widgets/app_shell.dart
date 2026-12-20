@@ -13,7 +13,7 @@ import 'app_sidebar.dart';
 /// - Sticky global top bar: Launcher (`SwiftPos ERP`), branch indicator,
 ///   quick navigation search dialog, and Logout.
 /// - Horizontal [ModuleNavbar] right below showing the active module's tabs
-///   (`SALES`, `INVENTORY`, or `HR`), hidden on `/dashboard`.
+///   (`SALES`, `INVENTORY`, `HR`, or `FINANCE`), hidden on `/dashboard`.
 /// - Page header bar with back button (when the router can pop), [title],
 ///   optional [actions], and optional [bottom].
 class AppShell extends ConsumerWidget {
@@ -244,6 +244,7 @@ class _TopNavBar extends ConsumerWidget {
               PopupMenuItem(value: '/products', child: Text('Sales / POS')),
               PopupMenuItem(value: '/inventory', child: Text('Inventory')),
               PopupMenuItem(value: '/hr', child: Text('HR Management')),
+              PopupMenuItem(value: '/finance', child: Text('Finance')),
             ],
           ),
 
@@ -279,6 +280,9 @@ class _ModuleNavbar extends StatelessWidget {
   const _ModuleNavbar({required this.currentUri});
 
   (String, List<NavDestination>) _resolveModule() {
+    if (currentUri.startsWith('/finance')) {
+      return ('FINANCE', financeDestinations);
+    }
     if (currentUri.startsWith('/hr')) {
       return ('HR', hrDestinations);
     }
@@ -326,7 +330,9 @@ class _ModuleNavbar extends StatelessWidget {
                       label: d.label,
                       route: d.route,
                       selected: currentUri == d.route ||
-                          (d.route != '/hr' && currentUri.startsWith(d.route)),
+                          (d.route != '/hr' &&
+                              d.route != '/finance' &&
+                              currentUri.startsWith(d.route)),
                     ),
                 ],
               ),
@@ -480,6 +486,7 @@ class _TopNavSearchDialogState extends State<_TopNavSearchDialog> {
       ...salesDestinations,
       ...inventoryDestinations,
       ...hrDestinations,
+      ...financeDestinations,
     ].where((item) => item.label.toLowerCase().contains(query)).toList();
 
     return AlertDialog(

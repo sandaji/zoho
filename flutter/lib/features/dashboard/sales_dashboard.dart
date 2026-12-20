@@ -406,9 +406,9 @@ class _QuickActions extends StatelessWidget {
     final actions = [
       (icon: Icons.point_of_sale, label: 'New Sale', route: '/products'),
       (
-        icon: Icons.request_quote_outlined,
-        label: 'Quotations',
-        route: '/quotations',
+        icon: Icons.receipt_long_outlined,
+        label: 'Transactions',
+        route: '/pos/transactions',
       ),
     ];
 

@@ -21,8 +21,11 @@ class NavDestination {
 const salesDestinations = <NavDestination>[
   NavDestination(Icons.dashboard_outlined, 'Dashboard', '/dashboard'),
   NavDestination(Icons.point_of_sale, 'Point of Sale', '/products'),
-  NavDestination(Icons.request_quote_outlined, 'Quotations', '/quotations'),
-  NavDestination(Icons.receipt_long_outlined, 'Invoices', '/invoices'),
+  NavDestination(
+    Icons.receipt_long_outlined,
+    'Transactions',
+    '/pos/transactions',
+  ),
 ];
 
 const inventoryDestinations = <NavDestination>[
@@ -39,6 +42,21 @@ const hrDestinations = <NavDestination>[
   NavDestination(Icons.access_time_outlined, 'Attendance', '/hr/attendance'),
   NavDestination(Icons.groups_outlined, 'Employees', '/hr/employees'),
   NavDestination(Icons.bar_chart_outlined, 'HR Reports', '/hr/reports'),
+];
+
+const financeDestinations = <NavDestination>[
+  NavDestination(Icons.account_balance_outlined, 'Finance Overview', '/finance'),
+  NavDestination(Icons.call_received_outlined, 'Receivables', '/finance/ar'),
+  NavDestination(Icons.call_made_outlined, 'Payables', '/finance/ap'),
+  NavDestination(Icons.receipt_outlined, 'Expenses', '/finance/expenses'),
+  NavDestination(Icons.menu_book_outlined, 'General Ledger', '/finance/gl'),
+  NavDestination(Icons.request_quote_outlined, 'Vouchers', '/finance/vouchers'),
+  NavDestination(Icons.account_balance_wallet_outlined, 'Petty Cash', '/finance/petty-cash'),
+  NavDestination(Icons.schedule_outlined, 'Aging Report', '/finance/aging'),
+  NavDestination(Icons.compare_arrows_outlined, 'Reconciliation', '/finance/reconciliation'),
+  NavDestination(Icons.analytics_outlined, 'Reports', '/finance/reports'),
+  NavDestination(Icons.settings_outlined, 'Settings', '/finance/settings'),
+  NavDestination(Icons.receipt_long_outlined, 'Transactions', '/finance/transactions'),
 ];
 
 /// Whether the desktop sidebar is shrunk to icons. Lives in a provider so it
@@ -262,6 +280,25 @@ class AppSidebar extends ConsumerWidget {
                           (d.route != '/hr' && currentUri.startsWith(d.route)),
                       collapsed: collapsed,
                     ),
+                  if (!collapsed)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 14, 10, 8),
+                      child: Text(
+                        'FINANCE',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                          letterSpacing: 0.8,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  for (final d in financeDestinations)
+                    _NavTile(
+                      destination: d,
+                      selected: currentUri == d.route ||
+                          (d.route != '/finance' && currentUri.startsWith(d.route)),
+                      collapsed: collapsed,
+                    ),
                 ],
               ),
             ),
@@ -359,6 +396,7 @@ class _SidebarSearchDialogState extends State<_SidebarSearchDialog> {
       ...salesDestinations,
       ...inventoryDestinations,
       ...hrDestinations,
+      ...financeDestinations,
     ].where((item) => item.label.toLowerCase().contains(query)).toList();
 
     return AlertDialog(

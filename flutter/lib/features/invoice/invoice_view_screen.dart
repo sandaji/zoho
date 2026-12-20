@@ -1,17 +1,21 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../core/config.dart';
-import '../../models/invoice.dart';
+import '../../core/api_client.dart';
+import '../../core/api_errors.dart';
 import '../../widgets/app_shell.dart';
-import '../../widgets/document_status_badge.dart';
-import '../../widgets/numpad.dart';
-import '../../widgets/receipt_preview.dart';
-import 'invoice_controller.dart';
 
-/// Immutable read-only view of a finalised invoice.
+double _num(dynamic v) => v is num ? v.toDouble() : (double.tryParse('$v') ?? 0);
+
+String _kes(double amount) => 'KSh ${NumberFormat('#,##0.00').format(amount)}';
+
+/// Read-only view of a sales document (invoice, credit note, quote or draft),
+/// loaded from `GET /sales-documents/documents/:id`.
+///
+/// Payments are recorded by finance, and credit notes are raised from the POS
+/// transactions list, so this screen has no actions beyond going back.
 class InvoiceViewScreen extends ConsumerStatefulWidget {
   final String invoiceId;
   const InvoiceViewScreen({super.key, required this.invoiceId});
@@ -21,387 +25,188 @@ class InvoiceViewScreen extends ConsumerStatefulWidget {
 }
 
 class _InvoiceViewScreenState extends ConsumerState<InvoiceViewScreen> {
+  Map<String, dynamic>? _doc;
+  bool _loading = true;
+  String? _error;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref
-          .read(invoiceControllerProvider.notifier)
-          .loadInvoice(widget.invoiceId);
+      if (mounted) _load();
     });
   }
 
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final res = await ref
+          .read(apiClientProvider)
+          .get<dynamic>('/sales-documents/documents/${widget.invoiceId}');
+      final data = res.data;
+      if (!mounted) return;
+      setState(() {
+        _doc = data is Map<String, dynamic> ? data : null;
+        _error = _doc == null ? 'Document not found' : null;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = errorMessage(e);
+        _loading = false;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(invoiceControllerProvider);
-
-    if (state.status == InvoiceStatus.loading && state.invoice == null) {
-      return const AppShell(
-        title: 'Invoice',
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
-
-    if (state.invoice == null) {
-      return AppShell(
-        title: 'Invoice',
-        child: Center(
-          child: Text(state.errorMessage ?? 'Invoice not found'),
-        ),
-      );
-    }
-
-    final invoice = state.invoice!;
-    final dateFormat = DateFormat('dd MMM yyyy, HH:mm');
+    final doc = _doc;
+    final title = doc == null ? 'Invoice' : '${doc['documentId'] ?? 'Invoice'}';
 
     return AppShell(
-      title: invoice.displayNumber,
+      title: title,
       actions: [
-        DocumentStatusBadge(status: invoice.status),
-        const SizedBox(width: 8),
-        if (invoice.status == 'paid' || invoice.status == 'verified')
-          IconButton(
-            icon: const Icon(Icons.assignment_return_outlined),
-            tooltip: 'Issue Credit Note',
-            onPressed: () => context.push('/credit-notes/${invoice.id}/new'),
-          ),
         IconButton(
-          icon: const Icon(Icons.print_outlined),
-          tooltip: 'Print',
-          onPressed: () => _showReceiptPreview(context, invoice),
+          icon: const Icon(Icons.arrow_back),
+          tooltip: 'Back to transactions',
+          onPressed: () => context.go('/pos/transactions'),
         ),
       ],
-      bottomNavigationBar: _buildActionBar(context, invoice),
-      child: RefreshIndicator(
-        onRefresh: () => ref
-            .read(invoiceControllerProvider.notifier)
-            .loadInvoice(invoice.id),
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            // Header card
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _InfoRow('Customer', invoice.customerName ?? 'Walk-in'),
-                    _InfoRow('Date', dateFormat.format(invoice.createdAt)),
-                    if (invoice.dueDate != null)
-                      _InfoRow('Due', dateFormat.format(invoice.dueDate!)),
-                    _InfoRow('Status', invoice.status),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // Line items
-            Text('Items',
-                style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 6),
-            ...invoice.items.map((item) => ListTile(
-                  dense: true,
-                  title: Text(item.name),
-                  subtitle: Text('${item.qty} × KSh ${item.unitPrice.toStringAsFixed(2)}'),
-                  trailing: Text(
-                    'KSh ${(item.qty * item.unitPrice).toStringAsFixed(2)}',
-                    style: Theme.of(context).textTheme.bodyMedium,
+      child: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : doc == null
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(_error ?? 'Document not found'),
+                  const SizedBox(height: 8),
+                  FilledButton.tonal(
+                    onPressed: _load,
+                    child: const Text('Retry'),
                   ),
-                )),
-            const Divider(),
-
-            // Totals
-            _TotalRow('Subtotal', invoice.subtotal),
-            if (invoice.taxAmount > 0)
-              _TotalRow('Tax (${invoice.taxRate}%)', invoice.taxAmount),
-            if (invoice.discountAmount > 0)
-              _TotalRow('Discount', -invoice.discountAmount),
-            const Divider(),
-            _TotalRow('Total', invoice.total, bold: true),
-            if (invoice.amountPaid > 0) ...[
-              _TotalRow('Paid', invoice.amountPaid),
-              _TotalRow('Balance', invoice.total - invoice.amountPaid,
-                  bold: true),
-            ],
-
-            const SizedBox(height: 24),
-
-            // Notes
-            if (invoice.notes != null && invoice.notes!.isNotEmpty) ...[
-              Text('Notes',
-                  style: Theme.of(context).textTheme.titleSmall),
-              const SizedBox(height: 4),
-              Text(invoice.notes!),
-            ],
-
-            // Offline warning
-            if (state.errorMessage != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: Text(
-                  state.errorMessage!,
-                  style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                      fontSize: 12),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// The next step in the invoice lifecycle (draft -> verified -> paid).
-  Widget? _buildActionBar(BuildContext context, Invoice invoice) {
-    final loading = ref.watch(
-      invoiceControllerProvider.select((s) => s.status == InvoiceStatus.loading),
-    );
-
-    Widget? button;
-    switch (invoice.status) {
-      case 'draft':
-        button = FilledButton.icon(
-          icon: const Icon(Icons.fact_check_outlined),
-          label: const Text('Verify stock'),
-          onPressed: loading
-              ? null
-              : () => context.push('/invoices/${invoice.id}/verify'),
-        );
-      case 'verified':
-      case 'partially_paid':
-        button = FilledButton.icon(
-          icon: const Icon(Icons.payments_outlined),
-          label: Text(
-            'Take payment  ·  ${AppConfig.currencySymbol} '
-            '${invoice.balance.toStringAsFixed(AppConfig.currencyDecimalPlaces)}',
-          ),
-          onPressed: loading ? null : () => _collectPayment(invoice),
-        );
-    }
-    if (button == null) return null;
-
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: SizedBox(width: double.infinity, child: button),
-      ),
-    );
-  }
-
-  Future<void> _collectPayment(Invoice invoice) async {
-    final input = await showModalBottomSheet<_PaymentInput>(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => _PaymentSheet(balance: invoice.balance),
-    );
-    if (input == null || !mounted) return;
-
-    final result =
-        await ref.read(invoiceControllerProvider.notifier).payInvoice(
-              invoiceId: invoice.id,
-              amount: input.amount,
-              method: input.method,
-              reference: input.reference,
-            );
-    if (!mounted) return;
-
-    final messenger = ScaffoldMessenger.of(context);
-    if (result.error != null) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('Payment failed: ${result.error}'),
-          backgroundColor: Theme.of(context).colorScheme.error,
-        ),
-      );
-      return;
-    }
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          result.change > 0
-              ? 'Payment recorded. Change: ${AppConfig.currencySymbol} '
-                  '${result.change.toStringAsFixed(AppConfig.currencyDecimalPlaces)}'
-              : 'Payment recorded',
-        ),
-      ),
-    );
-  }
-
-  void _showReceiptPreview(BuildContext context, Invoice invoice) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => DraggableScrollableSheet(
-        expand: false,
-        initialChildSize: 0.85,
-        builder: (_, ctrl) => ReceiptPreview(
-          invoice: invoice,
-          scrollController: ctrl,
-        ),
-      ),
-    );
-  }
-}
-
-// ── Helper widgets ────────────────────────────────────────────────────────────
-
-// ── Payment sheet ───────────────────────────────────────────────────────────────
-
-class _PaymentInput {
-  final double amount;
-  final String method; // CASH | MPESA | CARD
-  final String? reference;
-  const _PaymentInput(this.amount, this.method, this.reference);
-}
-
-/// Pick a payment method and enter the amount received. Pops a
-/// [_PaymentInput], or null if dismissed.
-class _PaymentSheet extends StatefulWidget {
-  final double balance;
-  const _PaymentSheet({required this.balance});
-
-  @override
-  State<_PaymentSheet> createState() => _PaymentSheetState();
-}
-
-class _PaymentSheetState extends State<_PaymentSheet> {
-  String _method = 'CASH';
-  final _refCtrl = TextEditingController();
-
-  @override
-  void dispose() {
-    _refCtrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final dp = AppConfig.currencyDecimalPlaces;
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Text(
-                'Balance due: ${AppConfig.currencySymbol} '
-                '${widget.balance.toStringAsFixed(dp)}',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(
-                      value: 'CASH',
-                      label: Text('Cash'),
-                      icon: Icon(Icons.payments_outlined)),
-                  ButtonSegment(
-                      value: 'MPESA',
-                      label: Text('M-Pesa'),
-                      icon: Icon(Icons.phone_android)),
-                  ButtonSegment(
-                      value: 'CARD',
-                      label: Text('Card'),
-                      icon: Icon(Icons.credit_card)),
                 ],
-                selected: {_method},
-                onSelectionChanged: (s) => setState(() => _method = s.first),
               ),
-            ),
-            if (_method != 'CASH')
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: TextField(
-                  controller: _refCtrl,
-                  decoration: InputDecoration(
-                    labelText: _method == 'MPESA'
-                        ? 'M-Pesa transaction code'
-                        : 'Card slip / reference',
-                    isDense: true,
-                  ),
-                ),
-              ),
-            Numpad(
-              initialValue: widget.balance,
-              label: 'Amount received',
-              onConfirm: (value) {
-                if (value <= 0) return;
-                if (_method != 'CASH' && value > widget.balance + 0.005) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Amount exceeds the balance due'),
-                    ),
-                  );
-                  return;
-                }
-                Navigator.pop(
-                  context,
-                  _PaymentInput(value, _method, _refCtrl.text.trim()),
-                );
-              },
-            ),
-          ],
-        ),
-      ),
+            )
+          : _body(context, doc),
     );
   }
-}
 
-class _InfoRow extends StatelessWidget {
-  final String label;
-  final String value;
-  const _InfoRow(this.label, this.value);
+  Widget _body(BuildContext context, Map<String, dynamic> doc) {
+    final theme = Theme.of(context);
+    final cust = doc['customer'];
+    final pending = doc['pendingApproval'];
+    final items = (doc['items'] as List? ?? const [])
+        .whereType<Map<String, dynamic>>()
+        .toList();
+    final issued = DateTime.tryParse('${doc['issueDate'] ?? ''}');
+    final due = DateTime.tryParse('${doc['dueDate'] ?? ''}');
+    final fmt = DateFormat('dd MMM yyyy');
+    final total = _num(doc['total']);
+    final balance = _num(doc['balance']);
+    final discount = _num(doc['discount']);
+    final tax = _num(doc['tax']);
+    final subtotal = _num(doc['subtotal']);
+    final notes = doc['notes']?.toString();
 
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
+    Widget info(String label, String value) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
         children: [
           SizedBox(
-            width: 90,
-            child: Text(label,
-                style: const TextStyle(fontWeight: FontWeight.w500)),
+            width: 100,
+            child: Text(
+              label,
+              style: const TextStyle(fontWeight: FontWeight.w500),
+            ),
           ),
           Expanded(child: Text(value)),
         ],
       ),
     );
-  }
-}
 
-class _TotalRow extends StatelessWidget {
-  final String label;
-  final double amount;
-  final bool bold;
-  const _TotalRow(this.label, this.amount, {this.bold = false});
+    Widget totalRow(String label, double amount, {bool bold = false}) {
+      final style = bold
+          ? theme.textTheme.bodyMedium!.copyWith(fontWeight: FontWeight.bold)
+          : theme.textTheme.bodyMedium;
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(label, style: style),
+            Text(_kes(amount), style: style),
+          ],
+        ),
+      );
+    }
 
-  @override
-  Widget build(BuildContext context) {
-    final style = bold
-        ? Theme.of(context)
-            .textTheme
-            .bodyMedium!
-            .copyWith(fontWeight: FontWeight.bold)
-        : Theme.of(context).textTheme.bodyMedium;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
         children: [
-          Text(label, style: style),
-          Text(
-            '${AppConfig.currencySymbol} ${amount.toStringAsFixed(AppConfig.currencyDecimalPlaces)}',
-            style: style,
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  info('Type', '${doc['type'] ?? ''}'),
+                  info('Status', '${doc['status'] ?? ''}'),
+                  if (pending is Map && pending['label'] != null)
+                    info('Approval', '${pending['label']}'),
+                  info(
+                    'Customer',
+                    cust is Map && cust['name'] != null
+                        ? '${cust['name']}'
+                        : 'Counter Customer',
+                  ),
+                  if (issued != null) info('Date', fmt.format(issued)),
+                  if (due != null) info('Due', fmt.format(due)),
+                ],
+              ),
+            ),
           ),
+          const SizedBox(height: 12),
+          Text('Items', style: theme.textTheme.titleMedium),
+          const SizedBox(height: 6),
+          for (final it in items)
+            ListTile(
+              dense: true,
+              title: Text(
+                '${(it['product'] is Map ? (it['product'] as Map)['name'] : null) ?? it['description'] ?? ''}',
+              ),
+              subtitle: Text(
+                '${_num(it['quantity']).toStringAsFixed(0)} × ${_kes(_num(it['unitPrice']))}',
+              ),
+              trailing: Text(
+                _kes(
+                  _num(it['quantity']) * _num(it['unitPrice']) -
+                      _num(it['discount']),
+                ),
+              ),
+            ),
+          const Divider(),
+          if (subtotal > 0) totalRow('Subtotal', subtotal),
+          if (tax > 0) totalRow('Tax', tax),
+          if (discount > 0) totalRow('Discount', -discount),
+          const Divider(),
+          totalRow('Total', total, bold: true),
+          if (doc['type'] == 'INVOICE') ...[
+            totalRow('Paid', total - balance),
+            totalRow('Balance', balance, bold: true),
+          ],
+          if (notes != null && notes.isNotEmpty) ...[
+            const SizedBox(height: 24),
+            Text('Notes', style: theme.textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Text(notes),
+          ],
         ],
       ),
     );

@@ -201,7 +201,7 @@ class CheckoutNotifier extends Notifier<CheckoutStatus> {
 
       if (editingDocId != null) {
         await _api.patch<dynamic>(
-          '/sales-documents/$editingDocId/items',
+          '/sales-documents/documents/$editingDocId/items',
           data: {
             'items': payloadItems,
             'discount': orderDiscount,
@@ -214,7 +214,7 @@ class CheckoutNotifier extends Notifier<CheckoutStatus> {
         return editingDocId;
       } else {
         final res = await _api.post<dynamic>(
-          '/sales-documents',
+          '/sales-documents/documents',
           data: {
             'type': docMode == PosDocMode.draft ? 'DRAFT' : 'QUOTE',
             'status': 'DRAFT',
@@ -264,7 +264,7 @@ class CheckoutNotifier extends Notifier<CheckoutStatus> {
           .toList();
 
       await _api.patch<dynamic>(
-        '/sales-documents/$editingDocId/items',
+        '/sales-documents/documents/$editingDocId/items',
         data: {
           'items': payloadItems,
           'discount': orderDiscount,
@@ -275,7 +275,7 @@ class CheckoutNotifier extends Notifier<CheckoutStatus> {
       );
 
       final res = await _api.post<dynamic>(
-        '/sales-documents/$editingDocId/convert',
+        '/sales-documents/documents/$editingDocId/convert',
         data: {
           'customerId': customerId,
           'notes': note,
