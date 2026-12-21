@@ -18,6 +18,13 @@ const PROTECTED_ROUTES: { path: string; allowedRoles: string[] }[] = [
   { path: "/dashboard/inventory",  allowedRoles: ["admin", "warehouse_staff", "manager", "branch_manager"] },
   { path: "/dashboard/purchasing", allowedRoles: ["admin", "procurement", "procurement_officer", "manager", "branch_manager"] },
   { path: "/dashboard/branches",   allowedRoles: ["admin"] },
+  { path: "/dashboard/crm",        allowedRoles: ["admin", "manager", "branch_manager", "sales_rep", "sales_manager", "procurement", "procurement_officer"] },
+  { path: "/dashboard/hr",         allowedRoles: ["admin", "hr", "hr_manager", "hr_officer", "branch_manager", "director"] },
+  { path: "/dashboard/warehouse",  allowedRoles: ["admin", "warehouse_staff", "manager", "branch_manager"] },
+  { path: "/dashboard/reports",    allowedRoles: ["admin", "manager", "branch_manager", "accountant", "finance_manager", "branch_finance_manager", "senior_accountant", "director"] },
+  { path: "/dashboard/audit",      allowedRoles: ["admin", "auditor", "director", "finance_manager", "manager"] },
+  { path: "/dashboard/integrations", allowedRoles: ["admin", "director"] },
+  { path: "/dashboard/executive",  allowedRoles: ["admin", "director", "manager", "branch_manager", "finance_manager"] },
 ];
 
 export function proxy(request: NextRequest) {

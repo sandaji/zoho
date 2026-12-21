@@ -592,6 +592,7 @@ model Payment {
   paymentDate     DateTime      @default(now()) @map("payment_date")
   method          PaymentMethod
   reference       String?
+  idempotencyKey  String?       @unique
   createdById     String
   notes           String?
   createdAt       DateTime      @default(now())
@@ -1252,7 +1253,6 @@ model ChartOfAccount {
   budgets         Budget[]
   parent          ChartOfAccount?  @relation("AccountHierarchy", fields: [parent_id], references: [id])
   children        ChartOfAccount[] @relation("AccountHierarchy")
-  journal_entries JournalEntry[]
   journal_lines   JournalLine[]
 
   @@index([account_code])
@@ -1270,7 +1270,6 @@ model Journal {
   isActive  Boolean         @default(true)
   createdAt DateTime        @default(now())
   updatedAt DateTime        @updatedAt
-  entries   JournalEntry[]
   headers   JournalHeader[]
 
   @@map("journals")
@@ -1305,48 +1304,10 @@ model FiscalPeriod {
   lockedById   String?
   fiscalYear   FiscalYear      @relation(fields: [fiscalYearId], references: [id])
   lockedBy     User?           @relation("LockedPeriods", fields: [lockedById], references: [id])
-  entries      JournalEntry[]
   headers      JournalHeader[]
 
   @@index([lockedById])
   @@map("fiscal_periods")
-}
-
-/// Journal Entries - legacy single-line style
-model JournalEntry {
-  id              String             @id @default(cuid())
-  entry_no        String             @unique
-  entry_date      DateTime           @default(now())
-  account_id      String
-  debit           Float              @default(0)
-  credit          Float              @default(0)
-  reference_type  String?
-  reference_id    String?
-  batch_id        String?
-  description     String
-  notes           String?
-  is_reconciled   Boolean            @default(false)
-  reconciled_date DateTime?
-  created_by      String
-  approved_by     String?
-  approved_date   DateTime?
-  createdAt       DateTime           @default(now())
-  updatedAt       DateTime           @updatedAt
-  journal_id      String?
-  period_id       String?
-  statement_line  BankStatementLine?
-  account         ChartOfAccount     @relation(fields: [account_id], references: [id])
-  journal         Journal?           @relation(fields: [journal_id], references: [id])
-  period          FiscalPeriod?      @relation(fields: [period_id], references: [id])
-
-  @@index([account_id])
-  @@index([entry_no])
-  @@index([entry_date])
-  @@index([batch_id])
-  @@index([journal_id])
-  @@index([period_id])
-  @@index([reference_type, reference_id])
-  @@map("journal_entries")
 }
 
 /// Budget Management
@@ -1400,19 +1361,17 @@ model BankStatement {
 }
 
 model BankStatementLine {
-  id               String        @id @default(cuid())
-  statement_id     String
-  date             DateTime
-  description      String
-  amount           Float
-  reference        String?
-  is_reconciled    Boolean       @default(false)
-  reconciled_date  DateTime?
-  journal_entry_id String?       @unique
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
-  journal_entry    JournalEntry? @relation(fields: [journal_entry_id], references: [id])
-  statement        BankStatement @relation(fields: [statement_id], references: [id], onDelete: Cascade)
+  id              String        @id @default(cuid())
+  statement_id    String
+  date            DateTime
+  description     String
+  amount          Float
+  reference       String?
+  is_reconciled   Boolean       @default(false)
+  reconciled_date DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  statement       BankStatement @relation(fields: [statement_id], references: [id], onDelete: Cascade)
 
   @@index([statement_id])
   @@index([date])
@@ -1461,6 +1420,7 @@ model ARPayment {
   bank_name          String?
   check_no           String?
   transaction_id     String?
+  idempotencyKey     String?           @unique
   notes              String?
   createdAt          DateTime          @default(now())
   updatedAt          DateTime          @updatedAt
@@ -1519,6 +1479,7 @@ model APPayment {
   bank_name       String?
   check_no        String?
   transaction_id  String?
+  idempotencyKey  String?        @unique
   notes           String?
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
@@ -1926,23 +1887,24 @@ model AuditLog {
 }
 
 model JournalHeader {
-  id           String        @id @default(cuid())
-  entry_no     String        @unique
-  entry_date   DateTime
-  period_id    String
-  journal_id   String?
-  branch_id    String?
-  description  String
-  total_debit  Decimal       @db.Decimal(19, 2)
-  total_credit Decimal       @db.Decimal(19, 2)
-  source_type  String?
-  source_id    String?
-  created_by   String
-  created_at   DateTime      @default(now())
-  branch       Branch?       @relation(fields: [branch_id], references: [id])
-  journal      Journal?      @relation(fields: [journal_id], references: [id])
-  period       FiscalPeriod  @relation(fields: [period_id], references: [id])
-  lines        JournalLine[]
+  id             String        @id @default(cuid())
+  entry_no       String        @unique
+  entry_date     DateTime
+  period_id      String
+  journal_id     String?
+  branch_id      String?
+  description    String
+  total_debit    Decimal       @db.Decimal(19, 2)
+  total_credit   Decimal       @db.Decimal(19, 2)
+  source_type    String?
+  source_id      String?
+  idempotencyKey String?       @unique
+  created_by     String
+  created_at     DateTime      @default(now())
+  branch         Branch?       @relation(fields: [branch_id], references: [id])
+  journal        Journal?      @relation(fields: [journal_id], references: [id])
+  period         FiscalPeriod  @relation(fields: [period_id], references: [id])
+  lines          JournalLine[]
 
   @@index([entry_no])
   @@index([entry_date])

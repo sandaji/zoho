@@ -78,6 +78,7 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
       { id: "integrations", secondary: true, label: "Integrations", href: "/dashboard/integrations", icon: Settings, permissions: ["integrations.view", "integrations.manage"] },
       { id: "messaging", label: "Messaging", href: "/dashboard/messaging", icon: Users, permissions: ["messaging.view", "messaging.send", "messaging.manage"] },
       { id: "audit-findings", secondary: true, label: "Audit Findings", href: "/dashboard/audit/findings", icon: Shield, permissions: ["audit.finding.view", "audit.finding.manage", "audit.risk.view", "audit.risk.manage"] },
+      { id: "risk-register", secondary: true, label: "Risk Register", href: "/dashboard/audit/risks", icon: Shield, permissions: ["audit.risk.view", "audit.risk.manage"] },
     ],
   },
   {
@@ -90,6 +91,7 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
     permissions: ["sales.order.create", "sales.order.view_all", "crm.pipeline.view", "crm.pipeline.manage", "crm.pipeline.view_all", "sales.promotion.view", "sales.mpesa.initiate", "sales.mpesa.view"],
     pages: [
       { id: "pos", label: "Point of Sale", href: "/dashboard/pos", icon: ShoppingCart },
+      { id: "crm-pipeline", label: "CRM Pipeline", href: "/dashboard/crm/pipeline", icon: Users, permissions: ["crm.pipeline.view", "crm.pipeline.manage", "crm.pipeline.view_all"] },
       { id: "customers", label: "Customers", href: "/dashboard/crm/customers", icon: Users },
       { id: "mpesa", label: "M-Pesa Payments", href: "/dashboard/sales/mpesa", icon: Wallet, permissions: ["sales.mpesa.initiate", "sales.mpesa.view"] },
       { id: "promotions", label: "Promotions", href: "/dashboard/sales/promotions", icon: ShoppingCart, permissions: ["sales.promotion.view", "sales.promotion.manage", "sales.promotion.activate"] },

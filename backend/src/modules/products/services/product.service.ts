@@ -1338,7 +1338,9 @@ export class ProductService {
       throw new AppError(ErrorCode.BAD_REQUEST, 400, "That is already the product's vendor");
 
     const [oldVendor, newVendor] = await Promise.all([
-      prisma.vendor.findUnique({ where: { id: product.vendorId }, select: { id: true, name: true } }),
+      product.vendorId
+        ? prisma.vendor.findUnique({ where: { id: product.vendorId }, select: { id: true, name: true } })
+        : Promise.resolve(null),
       prisma.vendor.findUnique({ where: { id: newVendorId }, select: { id: true, name: true } }),
     ]);
     if (!newVendor)

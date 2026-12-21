@@ -275,11 +275,6 @@ export type FiscalYear = $Result.DefaultSelection<Prisma.$FiscalYearPayload>
  */
 export type FiscalPeriod = $Result.DefaultSelection<Prisma.$FiscalPeriodPayload>
 /**
- * Model JournalEntry
- * Journal Entries - legacy single-line style
- */
-export type JournalEntry = $Result.DefaultSelection<Prisma.$JournalEntryPayload>
-/**
  * Model Budget
  * Budget Management
  */
@@ -2014,16 +2009,6 @@ export class PrismaClient<
   get fiscalPeriod(): Prisma.FiscalPeriodDelegate<ExtArgs, ClientOptions>;
 
   /**
-   * `prisma.journalEntry`: Exposes CRUD operations for the **JournalEntry** model.
-    * Example usage:
-    * ```ts
-    * // Fetch zero or more JournalEntries
-    * const journalEntries = await prisma.journalEntry.findMany()
-    * ```
-    */
-  get journalEntry(): Prisma.JournalEntryDelegate<ExtArgs, ClientOptions>;
-
-  /**
    * `prisma.budget`: Exposes CRUD operations for the **Budget** model.
     * Example usage:
     * ```ts
@@ -3220,7 +3205,6 @@ export namespace Prisma {
     Journal: 'Journal',
     FiscalYear: 'FiscalYear',
     FiscalPeriod: 'FiscalPeriod',
-    JournalEntry: 'JournalEntry',
     Budget: 'Budget',
     BankStatement: 'BankStatement',
     BankStatementLine: 'BankStatementLine',
@@ -3306,7 +3290,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "user" | "branch" | "employeeTransfer" | "warehouse" | "product" | "productPriceChange" | "category" | "subcategory" | "branchInventory" | "inventory" | "stockBatch" | "stockMovement" | "stockTransfer" | "transferIssue" | "transferItem" | "notification" | "customer" | "customerCodeSetting" | "salesDocument" | "salesDocumentItem" | "payment" | "documentSequence" | "salesOrder" | "sOItem" | "dispatchNote" | "dispatchItem" | "cashierSession" | "vendor" | "purchaseOrder" | "purchaseRequisition" | "purchaseRequisitionItem" | "approvalRequest" | "purchaseOrderItem" | "goodsReceiptNote" | "gRNItem" | "truck" | "delivery" | "deliveryDispatchNote" | "pettyCashFund" | "pettyCashEntry" | "paymentVoucher" | "financeTransaction" | "expenseReport" | "expenseReportItem" | "savingsGoal" | "dailySpendingLimit" | "payroll" | "chartOfAccount" | "journal" | "fiscalYear" | "fiscalPeriod" | "journalEntry" | "budget" | "bankStatement" | "bankStatementLine" | "accountReceivable" | "aRPayment" | "accountPayable" | "aPPayment" | "bankAccount" | "bankTransaction" | "financialForecast" | "financialAlert" | "taxRecord" | "leaveType" | "leaveAllocation" | "leaveRequest" | "jobPosting" | "applicant" | "interview" | "goal" | "performanceEvaluation" | "developmentPlan" | "benefit" | "benefitEnrollment" | "module" | "permission" | "role" | "rolePermission" | "roleAssignment" | "auditLog" | "journalHeader" | "journalLine" | "vATTransaction" | "department" | "approvalStep" | "crmTerritory" | "crmTerritoryMember" | "crmLead" | "crmOpportunity" | "crmInteraction" | "crmTask" | "crmSalesTarget" | "workflowDefinition" | "workflowStage" | "workflowInstance" | "workflowStep" | "workflowDelegation" | "workflowEvent" | "auditFinding" | "auditFindingEvent" | "riskRegisterEntry" | "salaryStructure" | "salaryComponent" | "employmentContract" | "stockCount" | "stockCountSequence" | "stockCountLine" | "rfq" | "rfqItem" | "rfqQuote" | "rfqQuoteLine" | "vendorEvaluation" | "promotion" | "promotionRedemption" | "messageTemplate" | "messageOutbox" | "messageOptOut" | "mpesaRequest" | "apiKey" | "webhookEndpoint" | "webhookDelivery"
+      modelProps: "user" | "branch" | "employeeTransfer" | "warehouse" | "product" | "productPriceChange" | "category" | "subcategory" | "branchInventory" | "inventory" | "stockBatch" | "stockMovement" | "stockTransfer" | "transferIssue" | "transferItem" | "notification" | "customer" | "customerCodeSetting" | "salesDocument" | "salesDocumentItem" | "payment" | "documentSequence" | "salesOrder" | "sOItem" | "dispatchNote" | "dispatchItem" | "cashierSession" | "vendor" | "purchaseOrder" | "purchaseRequisition" | "purchaseRequisitionItem" | "approvalRequest" | "purchaseOrderItem" | "goodsReceiptNote" | "gRNItem" | "truck" | "delivery" | "deliveryDispatchNote" | "pettyCashFund" | "pettyCashEntry" | "paymentVoucher" | "financeTransaction" | "expenseReport" | "expenseReportItem" | "savingsGoal" | "dailySpendingLimit" | "payroll" | "chartOfAccount" | "journal" | "fiscalYear" | "fiscalPeriod" | "budget" | "bankStatement" | "bankStatementLine" | "accountReceivable" | "aRPayment" | "accountPayable" | "aPPayment" | "bankAccount" | "bankTransaction" | "financialForecast" | "financialAlert" | "taxRecord" | "leaveType" | "leaveAllocation" | "leaveRequest" | "jobPosting" | "applicant" | "interview" | "goal" | "performanceEvaluation" | "developmentPlan" | "benefit" | "benefitEnrollment" | "module" | "permission" | "role" | "rolePermission" | "roleAssignment" | "auditLog" | "journalHeader" | "journalLine" | "vATTransaction" | "department" | "approvalStep" | "crmTerritory" | "crmTerritoryMember" | "crmLead" | "crmOpportunity" | "crmInteraction" | "crmTask" | "crmSalesTarget" | "workflowDefinition" | "workflowStage" | "workflowInstance" | "workflowStep" | "workflowDelegation" | "workflowEvent" | "auditFinding" | "auditFindingEvent" | "riskRegisterEntry" | "salaryStructure" | "salaryComponent" | "employmentContract" | "stockCount" | "stockCountSequence" | "stockCountLine" | "rfq" | "rfqItem" | "rfqQuote" | "rfqQuoteLine" | "vendorEvaluation" | "promotion" | "promotionRedemption" | "messageTemplate" | "messageOutbox" | "messageOptOut" | "mpesaRequest" | "apiKey" | "webhookEndpoint" | "webhookDelivery"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -7081,80 +7065,6 @@ export namespace Prisma {
           count: {
             args: Prisma.FiscalPeriodCountArgs<ExtArgs>
             result: $Utils.Optional<FiscalPeriodCountAggregateOutputType> | number
-          }
-        }
-      }
-      JournalEntry: {
-        payload: Prisma.$JournalEntryPayload<ExtArgs>
-        fields: Prisma.JournalEntryFieldRefs
-        operations: {
-          findUnique: {
-            args: Prisma.JournalEntryFindUniqueArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$JournalEntryPayload> | null
-          }
-          findUniqueOrThrow: {
-            args: Prisma.JournalEntryFindUniqueOrThrowArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$JournalEntryPayload>
-          }
-          findFirst: {
-            args: Prisma.JournalEntryFindFirstArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$JournalEntryPayload> | null
-          }
-          findFirstOrThrow: {
-            args: Prisma.JournalEntryFindFirstOrThrowArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$JournalEntryPayload>
-          }
-          findMany: {
-            args: Prisma.JournalEntryFindManyArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$JournalEntryPayload>[]
-          }
-          create: {
-            args: Prisma.JournalEntryCreateArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$JournalEntryPayload>
-          }
-          createMany: {
-            args: Prisma.JournalEntryCreateManyArgs<ExtArgs>
-            result: BatchPayload
-          }
-          createManyAndReturn: {
-            args: Prisma.JournalEntryCreateManyAndReturnArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$JournalEntryPayload>[]
-          }
-          delete: {
-            args: Prisma.JournalEntryDeleteArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$JournalEntryPayload>
-          }
-          update: {
-            args: Prisma.JournalEntryUpdateArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$JournalEntryPayload>
-          }
-          deleteMany: {
-            args: Prisma.JournalEntryDeleteManyArgs<ExtArgs>
-            result: BatchPayload
-          }
-          updateMany: {
-            args: Prisma.JournalEntryUpdateManyArgs<ExtArgs>
-            result: BatchPayload
-          }
-          updateManyAndReturn: {
-            args: Prisma.JournalEntryUpdateManyAndReturnArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$JournalEntryPayload>[]
-          }
-          upsert: {
-            args: Prisma.JournalEntryUpsertArgs<ExtArgs>
-            result: $Utils.PayloadToResult<Prisma.$JournalEntryPayload>
-          }
-          aggregate: {
-            args: Prisma.JournalEntryAggregateArgs<ExtArgs>
-            result: $Utils.Optional<AggregateJournalEntry>
-          }
-          groupBy: {
-            args: Prisma.JournalEntryGroupByArgs<ExtArgs>
-            result: $Utils.Optional<JournalEntryGroupByOutputType>[]
-          }
-          count: {
-            args: Prisma.JournalEntryCountArgs<ExtArgs>
-            result: $Utils.Optional<JournalEntryCountAggregateOutputType> | number
           }
         }
       }
@@ -12512,7 +12422,6 @@ export namespace Prisma {
     journal?: JournalOmit
     fiscalYear?: FiscalYearOmit
     fiscalPeriod?: FiscalPeriodOmit
-    journalEntry?: JournalEntryOmit
     budget?: BudgetOmit
     bankStatement?: BankStatementOmit
     bankStatementLine?: BankStatementLineOmit
@@ -14171,7 +14080,6 @@ export namespace Prisma {
     bank_statements: number
     budgets: number
     children: number
-    journal_entries: number
     journal_lines: number
   }
 
@@ -14179,7 +14087,6 @@ export namespace Prisma {
     bank_statements?: boolean | ChartOfAccountCountOutputTypeCountBank_statementsArgs
     budgets?: boolean | ChartOfAccountCountOutputTypeCountBudgetsArgs
     children?: boolean | ChartOfAccountCountOutputTypeCountChildrenArgs
-    journal_entries?: boolean | ChartOfAccountCountOutputTypeCountJournal_entriesArgs
     journal_lines?: boolean | ChartOfAccountCountOutputTypeCountJournal_linesArgs
   }
 
@@ -14218,13 +14125,6 @@ export namespace Prisma {
   /**
    * ChartOfAccountCountOutputType without action
    */
-  export type ChartOfAccountCountOutputTypeCountJournal_entriesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    where?: JournalEntryWhereInput
-  }
-
-  /**
-   * ChartOfAccountCountOutputType without action
-   */
   export type ChartOfAccountCountOutputTypeCountJournal_linesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: JournalLineWhereInput
   }
@@ -14235,12 +14135,10 @@ export namespace Prisma {
    */
 
   export type JournalCountOutputType = {
-    entries: number
     headers: number
   }
 
   export type JournalCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    entries?: boolean | JournalCountOutputTypeCountEntriesArgs
     headers?: boolean | JournalCountOutputTypeCountHeadersArgs
   }
 
@@ -14253,13 +14151,6 @@ export namespace Prisma {
      * Select specific fields to fetch from the JournalCountOutputType
      */
     select?: JournalCountOutputTypeSelect<ExtArgs> | null
-  }
-
-  /**
-   * JournalCountOutputType without action
-   */
-  export type JournalCountOutputTypeCountEntriesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    where?: JournalEntryWhereInput
   }
 
   /**
@@ -14306,12 +14197,10 @@ export namespace Prisma {
    */
 
   export type FiscalPeriodCountOutputType = {
-    entries: number
     headers: number
   }
 
   export type FiscalPeriodCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    entries?: boolean | FiscalPeriodCountOutputTypeCountEntriesArgs
     headers?: boolean | FiscalPeriodCountOutputTypeCountHeadersArgs
   }
 
@@ -14324,13 +14213,6 @@ export namespace Prisma {
      * Select specific fields to fetch from the FiscalPeriodCountOutputType
      */
     select?: FiscalPeriodCountOutputTypeSelect<ExtArgs> | null
-  }
-
-  /**
-   * FiscalPeriodCountOutputType without action
-   */
-  export type FiscalPeriodCountOutputTypeCountEntriesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    where?: JournalEntryWhereInput
   }
 
   /**
@@ -41610,6 +41492,7 @@ export namespace Prisma {
     paymentDate: Date | null
     method: $Enums.PaymentMethod | null
     reference: string | null
+    idempotencyKey: string | null
     createdById: string | null
     notes: string | null
     createdAt: Date | null
@@ -41624,6 +41507,7 @@ export namespace Prisma {
     paymentDate: Date | null
     method: $Enums.PaymentMethod | null
     reference: string | null
+    idempotencyKey: string | null
     createdById: string | null
     notes: string | null
     createdAt: Date | null
@@ -41638,6 +41522,7 @@ export namespace Prisma {
     paymentDate: number
     method: number
     reference: number
+    idempotencyKey: number
     createdById: number
     notes: number
     createdAt: number
@@ -41662,6 +41547,7 @@ export namespace Prisma {
     paymentDate?: true
     method?: true
     reference?: true
+    idempotencyKey?: true
     createdById?: true
     notes?: true
     createdAt?: true
@@ -41676,6 +41562,7 @@ export namespace Prisma {
     paymentDate?: true
     method?: true
     reference?: true
+    idempotencyKey?: true
     createdById?: true
     notes?: true
     createdAt?: true
@@ -41690,6 +41577,7 @@ export namespace Prisma {
     paymentDate?: true
     method?: true
     reference?: true
+    idempotencyKey?: true
     createdById?: true
     notes?: true
     createdAt?: true
@@ -41791,6 +41679,7 @@ export namespace Prisma {
     paymentDate: Date
     method: $Enums.PaymentMethod
     reference: string | null
+    idempotencyKey: string | null
     createdById: string
     notes: string | null
     createdAt: Date
@@ -41824,6 +41713,7 @@ export namespace Prisma {
     paymentDate?: boolean
     method?: boolean
     reference?: boolean
+    idempotencyKey?: boolean
     createdById?: boolean
     notes?: boolean
     createdAt?: boolean
@@ -41841,6 +41731,7 @@ export namespace Prisma {
     paymentDate?: boolean
     method?: boolean
     reference?: boolean
+    idempotencyKey?: boolean
     createdById?: boolean
     notes?: boolean
     createdAt?: boolean
@@ -41858,6 +41749,7 @@ export namespace Prisma {
     paymentDate?: boolean
     method?: boolean
     reference?: boolean
+    idempotencyKey?: boolean
     createdById?: boolean
     notes?: boolean
     createdAt?: boolean
@@ -41875,13 +41767,14 @@ export namespace Prisma {
     paymentDate?: boolean
     method?: boolean
     reference?: boolean
+    idempotencyKey?: boolean
     createdById?: boolean
     notes?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type PaymentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "salesDocumentId" | "customerId" | "amount" | "paymentDate" | "method" | "reference" | "createdById" | "notes" | "createdAt" | "updatedAt", ExtArgs["result"]["payment"]>
+  export type PaymentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "salesDocumentId" | "customerId" | "amount" | "paymentDate" | "method" | "reference" | "idempotencyKey" | "createdById" | "notes" | "createdAt" | "updatedAt", ExtArgs["result"]["payment"]>
   export type PaymentInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     createdBy?: boolean | UserDefaultArgs<ExtArgs>
     customer?: boolean | Payment$customerArgs<ExtArgs>
@@ -41913,6 +41806,7 @@ export namespace Prisma {
       paymentDate: Date
       method: $Enums.PaymentMethod
       reference: string | null
+      idempotencyKey: string | null
       createdById: string
       notes: string | null
       createdAt: Date
@@ -42350,6 +42244,7 @@ export namespace Prisma {
     readonly paymentDate: FieldRef<"Payment", 'DateTime'>
     readonly method: FieldRef<"Payment", 'PaymentMethod'>
     readonly reference: FieldRef<"Payment", 'String'>
+    readonly idempotencyKey: FieldRef<"Payment", 'String'>
     readonly createdById: FieldRef<"Payment", 'String'>
     readonly notes: FieldRef<"Payment", 'String'>
     readonly createdAt: FieldRef<"Payment", 'DateTime'>
@@ -74839,7 +74734,6 @@ export namespace Prisma {
     budgets?: boolean | ChartOfAccount$budgetsArgs<ExtArgs>
     parent?: boolean | ChartOfAccount$parentArgs<ExtArgs>
     children?: boolean | ChartOfAccount$childrenArgs<ExtArgs>
-    journal_entries?: boolean | ChartOfAccount$journal_entriesArgs<ExtArgs>
     journal_lines?: boolean | ChartOfAccount$journal_linesArgs<ExtArgs>
     _count?: boolean | ChartOfAccountCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["chartOfAccount"]>
@@ -74900,7 +74794,6 @@ export namespace Prisma {
     budgets?: boolean | ChartOfAccount$budgetsArgs<ExtArgs>
     parent?: boolean | ChartOfAccount$parentArgs<ExtArgs>
     children?: boolean | ChartOfAccount$childrenArgs<ExtArgs>
-    journal_entries?: boolean | ChartOfAccount$journal_entriesArgs<ExtArgs>
     journal_lines?: boolean | ChartOfAccount$journal_linesArgs<ExtArgs>
     _count?: boolean | ChartOfAccountCountOutputTypeDefaultArgs<ExtArgs>
   }
@@ -74918,7 +74811,6 @@ export namespace Prisma {
       budgets: Prisma.$BudgetPayload<ExtArgs>[]
       parent: Prisma.$ChartOfAccountPayload<ExtArgs> | null
       children: Prisma.$ChartOfAccountPayload<ExtArgs>[]
-      journal_entries: Prisma.$JournalEntryPayload<ExtArgs>[]
       journal_lines: Prisma.$JournalLinePayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
@@ -75333,7 +75225,6 @@ export namespace Prisma {
     budgets<T extends ChartOfAccount$budgetsArgs<ExtArgs> = {}>(args?: Subset<T, ChartOfAccount$budgetsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$BudgetPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     parent<T extends ChartOfAccount$parentArgs<ExtArgs> = {}>(args?: Subset<T, ChartOfAccount$parentArgs<ExtArgs>>): Prisma__ChartOfAccountClient<$Result.GetResult<Prisma.$ChartOfAccountPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     children<T extends ChartOfAccount$childrenArgs<ExtArgs> = {}>(args?: Subset<T, ChartOfAccount$childrenArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$ChartOfAccountPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
-    journal_entries<T extends ChartOfAccount$journal_entriesArgs<ExtArgs> = {}>(args?: Subset<T, ChartOfAccount$journal_entriesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$JournalEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     journal_lines<T extends ChartOfAccount$journal_linesArgs<ExtArgs> = {}>(args?: Subset<T, ChartOfAccount$journal_linesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$JournalLinePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -75869,30 +75760,6 @@ export namespace Prisma {
   }
 
   /**
-   * ChartOfAccount.journal_entries
-   */
-  export type ChartOfAccount$journal_entriesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the JournalEntry
-     */
-    select?: JournalEntrySelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the JournalEntry
-     */
-    omit?: JournalEntryOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: JournalEntryInclude<ExtArgs> | null
-    where?: JournalEntryWhereInput
-    orderBy?: JournalEntryOrderByWithRelationInput | JournalEntryOrderByWithRelationInput[]
-    cursor?: JournalEntryWhereUniqueInput
-    take?: number
-    skip?: number
-    distinct?: JournalEntryScalarFieldEnum | JournalEntryScalarFieldEnum[]
-  }
-
-  /**
    * ChartOfAccount.journal_lines
    */
   export type ChartOfAccount$journal_linesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -76115,7 +75982,6 @@ export namespace Prisma {
     isActive?: boolean
     createdAt?: boolean
     updatedAt?: boolean
-    entries?: boolean | Journal$entriesArgs<ExtArgs>
     headers?: boolean | Journal$headersArgs<ExtArgs>
     _count?: boolean | JournalCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["journal"]>
@@ -76152,7 +76018,6 @@ export namespace Prisma {
 
   export type JournalOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "code" | "name" | "type" | "isActive" | "createdAt" | "updatedAt", ExtArgs["result"]["journal"]>
   export type JournalInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    entries?: boolean | Journal$entriesArgs<ExtArgs>
     headers?: boolean | Journal$headersArgs<ExtArgs>
     _count?: boolean | JournalCountOutputTypeDefaultArgs<ExtArgs>
   }
@@ -76162,7 +76027,6 @@ export namespace Prisma {
   export type $JournalPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "Journal"
     objects: {
-      entries: Prisma.$JournalEntryPayload<ExtArgs>[]
       headers: Prisma.$JournalHeaderPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
@@ -76567,7 +76431,6 @@ export namespace Prisma {
    */
   export interface Prisma__JournalClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
-    entries<T extends Journal$entriesArgs<ExtArgs> = {}>(args?: Subset<T, Journal$entriesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$JournalEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     headers<T extends Journal$headersArgs<ExtArgs> = {}>(args?: Subset<T, Journal$headersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$JournalHeaderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -76995,30 +76858,6 @@ export namespace Prisma {
      * Limit how many Journals to delete.
      */
     limit?: number
-  }
-
-  /**
-   * Journal.entries
-   */
-  export type Journal$entriesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the JournalEntry
-     */
-    select?: JournalEntrySelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the JournalEntry
-     */
-    omit?: JournalEntryOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: JournalEntryInclude<ExtArgs> | null
-    where?: JournalEntryWhereInput
-    orderBy?: JournalEntryOrderByWithRelationInput | JournalEntryOrderByWithRelationInput[]
-    cursor?: JournalEntryWhereUniqueInput
-    take?: number
-    skip?: number
-    distinct?: JournalEntryScalarFieldEnum | JournalEntryScalarFieldEnum[]
   }
 
   /**
@@ -78379,7 +78218,6 @@ export namespace Prisma {
     lockedById?: boolean
     fiscalYear?: boolean | FiscalYearDefaultArgs<ExtArgs>
     lockedBy?: boolean | FiscalPeriod$lockedByArgs<ExtArgs>
-    entries?: boolean | FiscalPeriod$entriesArgs<ExtArgs>
     headers?: boolean | FiscalPeriod$headersArgs<ExtArgs>
     _count?: boolean | FiscalPeriodCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["fiscalPeriod"]>
@@ -78434,7 +78272,6 @@ export namespace Prisma {
   export type FiscalPeriodInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     fiscalYear?: boolean | FiscalYearDefaultArgs<ExtArgs>
     lockedBy?: boolean | FiscalPeriod$lockedByArgs<ExtArgs>
-    entries?: boolean | FiscalPeriod$entriesArgs<ExtArgs>
     headers?: boolean | FiscalPeriod$headersArgs<ExtArgs>
     _count?: boolean | FiscalPeriodCountOutputTypeDefaultArgs<ExtArgs>
   }
@@ -78452,7 +78289,6 @@ export namespace Prisma {
     objects: {
       fiscalYear: Prisma.$FiscalYearPayload<ExtArgs>
       lockedBy: Prisma.$UserPayload<ExtArgs> | null
-      entries: Prisma.$JournalEntryPayload<ExtArgs>[]
       headers: Prisma.$JournalHeaderPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
@@ -78863,7 +78699,6 @@ export namespace Prisma {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     fiscalYear<T extends FiscalYearDefaultArgs<ExtArgs> = {}>(args?: Subset<T, FiscalYearDefaultArgs<ExtArgs>>): Prisma__FiscalYearClient<$Result.GetResult<Prisma.$FiscalYearPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     lockedBy<T extends FiscalPeriod$lockedByArgs<ExtArgs> = {}>(args?: Subset<T, FiscalPeriod$lockedByArgs<ExtArgs>>): Prisma__UserClient<$Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-    entries<T extends FiscalPeriod$entriesArgs<ExtArgs> = {}>(args?: Subset<T, FiscalPeriod$entriesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$JournalEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     headers<T extends FiscalPeriod$headersArgs<ExtArgs> = {}>(args?: Subset<T, FiscalPeriod$headersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$JournalHeaderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -79325,30 +79160,6 @@ export namespace Prisma {
   }
 
   /**
-   * FiscalPeriod.entries
-   */
-  export type FiscalPeriod$entriesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the JournalEntry
-     */
-    select?: JournalEntrySelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the JournalEntry
-     */
-    omit?: JournalEntryOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: JournalEntryInclude<ExtArgs> | null
-    where?: JournalEntryWhereInput
-    orderBy?: JournalEntryOrderByWithRelationInput | JournalEntryOrderByWithRelationInput[]
-    cursor?: JournalEntryWhereUniqueInput
-    take?: number
-    skip?: number
-    distinct?: JournalEntryScalarFieldEnum | JournalEntryScalarFieldEnum[]
-  }
-
-  /**
    * FiscalPeriod.headers
    */
   export type FiscalPeriod$headersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -79388,1379 +79199,6 @@ export namespace Prisma {
      * Choose, which related nodes to fetch as well
      */
     include?: FiscalPeriodInclude<ExtArgs> | null
-  }
-
-
-  /**
-   * Model JournalEntry
-   */
-
-  export type AggregateJournalEntry = {
-    _count: JournalEntryCountAggregateOutputType | null
-    _avg: JournalEntryAvgAggregateOutputType | null
-    _sum: JournalEntrySumAggregateOutputType | null
-    _min: JournalEntryMinAggregateOutputType | null
-    _max: JournalEntryMaxAggregateOutputType | null
-  }
-
-  export type JournalEntryAvgAggregateOutputType = {
-    debit: number | null
-    credit: number | null
-  }
-
-  export type JournalEntrySumAggregateOutputType = {
-    debit: number | null
-    credit: number | null
-  }
-
-  export type JournalEntryMinAggregateOutputType = {
-    id: string | null
-    entry_no: string | null
-    entry_date: Date | null
-    account_id: string | null
-    debit: number | null
-    credit: number | null
-    reference_type: string | null
-    reference_id: string | null
-    batch_id: string | null
-    description: string | null
-    notes: string | null
-    is_reconciled: boolean | null
-    reconciled_date: Date | null
-    created_by: string | null
-    approved_by: string | null
-    approved_date: Date | null
-    createdAt: Date | null
-    updatedAt: Date | null
-    journal_id: string | null
-    period_id: string | null
-  }
-
-  export type JournalEntryMaxAggregateOutputType = {
-    id: string | null
-    entry_no: string | null
-    entry_date: Date | null
-    account_id: string | null
-    debit: number | null
-    credit: number | null
-    reference_type: string | null
-    reference_id: string | null
-    batch_id: string | null
-    description: string | null
-    notes: string | null
-    is_reconciled: boolean | null
-    reconciled_date: Date | null
-    created_by: string | null
-    approved_by: string | null
-    approved_date: Date | null
-    createdAt: Date | null
-    updatedAt: Date | null
-    journal_id: string | null
-    period_id: string | null
-  }
-
-  export type JournalEntryCountAggregateOutputType = {
-    id: number
-    entry_no: number
-    entry_date: number
-    account_id: number
-    debit: number
-    credit: number
-    reference_type: number
-    reference_id: number
-    batch_id: number
-    description: number
-    notes: number
-    is_reconciled: number
-    reconciled_date: number
-    created_by: number
-    approved_by: number
-    approved_date: number
-    createdAt: number
-    updatedAt: number
-    journal_id: number
-    period_id: number
-    _all: number
-  }
-
-
-  export type JournalEntryAvgAggregateInputType = {
-    debit?: true
-    credit?: true
-  }
-
-  export type JournalEntrySumAggregateInputType = {
-    debit?: true
-    credit?: true
-  }
-
-  export type JournalEntryMinAggregateInputType = {
-    id?: true
-    entry_no?: true
-    entry_date?: true
-    account_id?: true
-    debit?: true
-    credit?: true
-    reference_type?: true
-    reference_id?: true
-    batch_id?: true
-    description?: true
-    notes?: true
-    is_reconciled?: true
-    reconciled_date?: true
-    created_by?: true
-    approved_by?: true
-    approved_date?: true
-    createdAt?: true
-    updatedAt?: true
-    journal_id?: true
-    period_id?: true
-  }
-
-  export type JournalEntryMaxAggregateInputType = {
-    id?: true
-    entry_no?: true
-    entry_date?: true
-    account_id?: true
-    debit?: true
-    credit?: true
-    reference_type?: true
-    reference_id?: true
-    batch_id?: true
-    description?: true
-    notes?: true
-    is_reconciled?: true
-    reconciled_date?: true
-    created_by?: true
-    approved_by?: true
-    approved_date?: true
-    createdAt?: true
-    updatedAt?: true
-    journal_id?: true
-    period_id?: true
-  }
-
-  export type JournalEntryCountAggregateInputType = {
-    id?: true
-    entry_no?: true
-    entry_date?: true
-    account_id?: true
-    debit?: true
-    credit?: true
-    reference_type?: true
-    reference_id?: true
-    batch_id?: true
-    description?: true
-    notes?: true
-    is_reconciled?: true
-    reconciled_date?: true
-    created_by?: true
-    approved_by?: true
-    approved_date?: true
-    createdAt?: true
-    updatedAt?: true
-    journal_id?: true
-    period_id?: true
-    _all?: true
-  }
-
-  export type JournalEntryAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Filter which JournalEntry to aggregate.
-     */
-    where?: JournalEntryWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of JournalEntries to fetch.
-     */
-    orderBy?: JournalEntryOrderByWithRelationInput | JournalEntryOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the start position
-     */
-    cursor?: JournalEntryWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` JournalEntries from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` JournalEntries.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Count returned JournalEntries
-    **/
-    _count?: true | JournalEntryCountAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to average
-    **/
-    _avg?: JournalEntryAvgAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to sum
-    **/
-    _sum?: JournalEntrySumAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to find the minimum value
-    **/
-    _min?: JournalEntryMinAggregateInputType
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-     * 
-     * Select which fields to find the maximum value
-    **/
-    _max?: JournalEntryMaxAggregateInputType
-  }
-
-  export type GetJournalEntryAggregateType<T extends JournalEntryAggregateArgs> = {
-        [P in keyof T & keyof AggregateJournalEntry]: P extends '_count' | 'count'
-      ? T[P] extends true
-        ? number
-        : GetScalarType<T[P], AggregateJournalEntry[P]>
-      : GetScalarType<T[P], AggregateJournalEntry[P]>
-  }
-
-
-
-
-  export type JournalEntryGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    where?: JournalEntryWhereInput
-    orderBy?: JournalEntryOrderByWithAggregationInput | JournalEntryOrderByWithAggregationInput[]
-    by: JournalEntryScalarFieldEnum[] | JournalEntryScalarFieldEnum
-    having?: JournalEntryScalarWhereWithAggregatesInput
-    take?: number
-    skip?: number
-    _count?: JournalEntryCountAggregateInputType | true
-    _avg?: JournalEntryAvgAggregateInputType
-    _sum?: JournalEntrySumAggregateInputType
-    _min?: JournalEntryMinAggregateInputType
-    _max?: JournalEntryMaxAggregateInputType
-  }
-
-  export type JournalEntryGroupByOutputType = {
-    id: string
-    entry_no: string
-    entry_date: Date
-    account_id: string
-    debit: number
-    credit: number
-    reference_type: string | null
-    reference_id: string | null
-    batch_id: string | null
-    description: string
-    notes: string | null
-    is_reconciled: boolean
-    reconciled_date: Date | null
-    created_by: string
-    approved_by: string | null
-    approved_date: Date | null
-    createdAt: Date
-    updatedAt: Date
-    journal_id: string | null
-    period_id: string | null
-    _count: JournalEntryCountAggregateOutputType | null
-    _avg: JournalEntryAvgAggregateOutputType | null
-    _sum: JournalEntrySumAggregateOutputType | null
-    _min: JournalEntryMinAggregateOutputType | null
-    _max: JournalEntryMaxAggregateOutputType | null
-  }
-
-  type GetJournalEntryGroupByPayload<T extends JournalEntryGroupByArgs> = Prisma.PrismaPromise<
-    Array<
-      PickEnumerable<JournalEntryGroupByOutputType, T['by']> &
-        {
-          [P in ((keyof T) & (keyof JournalEntryGroupByOutputType))]: P extends '_count'
-            ? T[P] extends boolean
-              ? number
-              : GetScalarType<T[P], JournalEntryGroupByOutputType[P]>
-            : GetScalarType<T[P], JournalEntryGroupByOutputType[P]>
-        }
-      >
-    >
-
-
-  export type JournalEntrySelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
-    id?: boolean
-    entry_no?: boolean
-    entry_date?: boolean
-    account_id?: boolean
-    debit?: boolean
-    credit?: boolean
-    reference_type?: boolean
-    reference_id?: boolean
-    batch_id?: boolean
-    description?: boolean
-    notes?: boolean
-    is_reconciled?: boolean
-    reconciled_date?: boolean
-    created_by?: boolean
-    approved_by?: boolean
-    approved_date?: boolean
-    createdAt?: boolean
-    updatedAt?: boolean
-    journal_id?: boolean
-    period_id?: boolean
-    statement_line?: boolean | JournalEntry$statement_lineArgs<ExtArgs>
-    account?: boolean | ChartOfAccountDefaultArgs<ExtArgs>
-    journal?: boolean | JournalEntry$journalArgs<ExtArgs>
-    period?: boolean | JournalEntry$periodArgs<ExtArgs>
-  }, ExtArgs["result"]["journalEntry"]>
-
-  export type JournalEntrySelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
-    id?: boolean
-    entry_no?: boolean
-    entry_date?: boolean
-    account_id?: boolean
-    debit?: boolean
-    credit?: boolean
-    reference_type?: boolean
-    reference_id?: boolean
-    batch_id?: boolean
-    description?: boolean
-    notes?: boolean
-    is_reconciled?: boolean
-    reconciled_date?: boolean
-    created_by?: boolean
-    approved_by?: boolean
-    approved_date?: boolean
-    createdAt?: boolean
-    updatedAt?: boolean
-    journal_id?: boolean
-    period_id?: boolean
-    account?: boolean | ChartOfAccountDefaultArgs<ExtArgs>
-    journal?: boolean | JournalEntry$journalArgs<ExtArgs>
-    period?: boolean | JournalEntry$periodArgs<ExtArgs>
-  }, ExtArgs["result"]["journalEntry"]>
-
-  export type JournalEntrySelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
-    id?: boolean
-    entry_no?: boolean
-    entry_date?: boolean
-    account_id?: boolean
-    debit?: boolean
-    credit?: boolean
-    reference_type?: boolean
-    reference_id?: boolean
-    batch_id?: boolean
-    description?: boolean
-    notes?: boolean
-    is_reconciled?: boolean
-    reconciled_date?: boolean
-    created_by?: boolean
-    approved_by?: boolean
-    approved_date?: boolean
-    createdAt?: boolean
-    updatedAt?: boolean
-    journal_id?: boolean
-    period_id?: boolean
-    account?: boolean | ChartOfAccountDefaultArgs<ExtArgs>
-    journal?: boolean | JournalEntry$journalArgs<ExtArgs>
-    period?: boolean | JournalEntry$periodArgs<ExtArgs>
-  }, ExtArgs["result"]["journalEntry"]>
-
-  export type JournalEntrySelectScalar = {
-    id?: boolean
-    entry_no?: boolean
-    entry_date?: boolean
-    account_id?: boolean
-    debit?: boolean
-    credit?: boolean
-    reference_type?: boolean
-    reference_id?: boolean
-    batch_id?: boolean
-    description?: boolean
-    notes?: boolean
-    is_reconciled?: boolean
-    reconciled_date?: boolean
-    created_by?: boolean
-    approved_by?: boolean
-    approved_date?: boolean
-    createdAt?: boolean
-    updatedAt?: boolean
-    journal_id?: boolean
-    period_id?: boolean
-  }
-
-  export type JournalEntryOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "entry_no" | "entry_date" | "account_id" | "debit" | "credit" | "reference_type" | "reference_id" | "batch_id" | "description" | "notes" | "is_reconciled" | "reconciled_date" | "created_by" | "approved_by" | "approved_date" | "createdAt" | "updatedAt" | "journal_id" | "period_id", ExtArgs["result"]["journalEntry"]>
-  export type JournalEntryInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    statement_line?: boolean | JournalEntry$statement_lineArgs<ExtArgs>
-    account?: boolean | ChartOfAccountDefaultArgs<ExtArgs>
-    journal?: boolean | JournalEntry$journalArgs<ExtArgs>
-    period?: boolean | JournalEntry$periodArgs<ExtArgs>
-  }
-  export type JournalEntryIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    account?: boolean | ChartOfAccountDefaultArgs<ExtArgs>
-    journal?: boolean | JournalEntry$journalArgs<ExtArgs>
-    period?: boolean | JournalEntry$periodArgs<ExtArgs>
-  }
-  export type JournalEntryIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    account?: boolean | ChartOfAccountDefaultArgs<ExtArgs>
-    journal?: boolean | JournalEntry$journalArgs<ExtArgs>
-    period?: boolean | JournalEntry$periodArgs<ExtArgs>
-  }
-
-  export type $JournalEntryPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    name: "JournalEntry"
-    objects: {
-      statement_line: Prisma.$BankStatementLinePayload<ExtArgs> | null
-      account: Prisma.$ChartOfAccountPayload<ExtArgs>
-      journal: Prisma.$JournalPayload<ExtArgs> | null
-      period: Prisma.$FiscalPeriodPayload<ExtArgs> | null
-    }
-    scalars: $Extensions.GetPayloadResult<{
-      id: string
-      entry_no: string
-      entry_date: Date
-      account_id: string
-      debit: number
-      credit: number
-      reference_type: string | null
-      reference_id: string | null
-      batch_id: string | null
-      description: string
-      notes: string | null
-      is_reconciled: boolean
-      reconciled_date: Date | null
-      created_by: string
-      approved_by: string | null
-      approved_date: Date | null
-      createdAt: Date
-      updatedAt: Date
-      journal_id: string | null
-      period_id: string | null
-    }, ExtArgs["result"]["journalEntry"]>
-    composites: {}
-  }
-
-  type JournalEntryGetPayload<S extends boolean | null | undefined | JournalEntryDefaultArgs> = $Result.GetResult<Prisma.$JournalEntryPayload, S>
-
-  type JournalEntryCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
-    Omit<JournalEntryFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
-      select?: JournalEntryCountAggregateInputType | true
-    }
-
-  export interface JournalEntryDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
-    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['JournalEntry'], meta: { name: 'JournalEntry' } }
-    /**
-     * Find zero or one JournalEntry that matches the filter.
-     * @param {JournalEntryFindUniqueArgs} args - Arguments to find a JournalEntry
-     * @example
-     * // Get one JournalEntry
-     * const journalEntry = await prisma.journalEntry.findUnique({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findUnique<T extends JournalEntryFindUniqueArgs>(args: SelectSubset<T, JournalEntryFindUniqueArgs<ExtArgs>>): Prisma__JournalEntryClient<$Result.GetResult<Prisma.$JournalEntryPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find one JournalEntry that matches the filter or throw an error with `error.code='P2025'`
-     * if no matches were found.
-     * @param {JournalEntryFindUniqueOrThrowArgs} args - Arguments to find a JournalEntry
-     * @example
-     * // Get one JournalEntry
-     * const journalEntry = await prisma.journalEntry.findUniqueOrThrow({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findUniqueOrThrow<T extends JournalEntryFindUniqueOrThrowArgs>(args: SelectSubset<T, JournalEntryFindUniqueOrThrowArgs<ExtArgs>>): Prisma__JournalEntryClient<$Result.GetResult<Prisma.$JournalEntryPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find the first JournalEntry that matches the filter.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {JournalEntryFindFirstArgs} args - Arguments to find a JournalEntry
-     * @example
-     * // Get one JournalEntry
-     * const journalEntry = await prisma.journalEntry.findFirst({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findFirst<T extends JournalEntryFindFirstArgs>(args?: SelectSubset<T, JournalEntryFindFirstArgs<ExtArgs>>): Prisma__JournalEntryClient<$Result.GetResult<Prisma.$JournalEntryPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find the first JournalEntry that matches the filter or
-     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {JournalEntryFindFirstOrThrowArgs} args - Arguments to find a JournalEntry
-     * @example
-     * // Get one JournalEntry
-     * const journalEntry = await prisma.journalEntry.findFirstOrThrow({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     */
-    findFirstOrThrow<T extends JournalEntryFindFirstOrThrowArgs>(args?: SelectSubset<T, JournalEntryFindFirstOrThrowArgs<ExtArgs>>): Prisma__JournalEntryClient<$Result.GetResult<Prisma.$JournalEntryPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Find zero or more JournalEntries that matches the filter.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {JournalEntryFindManyArgs} args - Arguments to filter and select certain fields only.
-     * @example
-     * // Get all JournalEntries
-     * const journalEntries = await prisma.journalEntry.findMany()
-     * 
-     * // Get first 10 JournalEntries
-     * const journalEntries = await prisma.journalEntry.findMany({ take: 10 })
-     * 
-     * // Only select the `id`
-     * const journalEntryWithIdOnly = await prisma.journalEntry.findMany({ select: { id: true } })
-     * 
-     */
-    findMany<T extends JournalEntryFindManyArgs>(args?: SelectSubset<T, JournalEntryFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$JournalEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
-
-    /**
-     * Create a JournalEntry.
-     * @param {JournalEntryCreateArgs} args - Arguments to create a JournalEntry.
-     * @example
-     * // Create one JournalEntry
-     * const JournalEntry = await prisma.journalEntry.create({
-     *   data: {
-     *     // ... data to create a JournalEntry
-     *   }
-     * })
-     * 
-     */
-    create<T extends JournalEntryCreateArgs>(args: SelectSubset<T, JournalEntryCreateArgs<ExtArgs>>): Prisma__JournalEntryClient<$Result.GetResult<Prisma.$JournalEntryPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Create many JournalEntries.
-     * @param {JournalEntryCreateManyArgs} args - Arguments to create many JournalEntries.
-     * @example
-     * // Create many JournalEntries
-     * const journalEntry = await prisma.journalEntry.createMany({
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     *     
-     */
-    createMany<T extends JournalEntryCreateManyArgs>(args?: SelectSubset<T, JournalEntryCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
-
-    /**
-     * Create many JournalEntries and returns the data saved in the database.
-     * @param {JournalEntryCreateManyAndReturnArgs} args - Arguments to create many JournalEntries.
-     * @example
-     * // Create many JournalEntries
-     * const journalEntry = await prisma.journalEntry.createManyAndReturn({
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     * 
-     * // Create many JournalEntries and only return the `id`
-     * const journalEntryWithIdOnly = await prisma.journalEntry.createManyAndReturn({
-     *   select: { id: true },
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * 
-     */
-    createManyAndReturn<T extends JournalEntryCreateManyAndReturnArgs>(args?: SelectSubset<T, JournalEntryCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$JournalEntryPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
-
-    /**
-     * Delete a JournalEntry.
-     * @param {JournalEntryDeleteArgs} args - Arguments to delete one JournalEntry.
-     * @example
-     * // Delete one JournalEntry
-     * const JournalEntry = await prisma.journalEntry.delete({
-     *   where: {
-     *     // ... filter to delete one JournalEntry
-     *   }
-     * })
-     * 
-     */
-    delete<T extends JournalEntryDeleteArgs>(args: SelectSubset<T, JournalEntryDeleteArgs<ExtArgs>>): Prisma__JournalEntryClient<$Result.GetResult<Prisma.$JournalEntryPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Update one JournalEntry.
-     * @param {JournalEntryUpdateArgs} args - Arguments to update one JournalEntry.
-     * @example
-     * // Update one JournalEntry
-     * const journalEntry = await prisma.journalEntry.update({
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: {
-     *     // ... provide data here
-     *   }
-     * })
-     * 
-     */
-    update<T extends JournalEntryUpdateArgs>(args: SelectSubset<T, JournalEntryUpdateArgs<ExtArgs>>): Prisma__JournalEntryClient<$Result.GetResult<Prisma.$JournalEntryPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-    /**
-     * Delete zero or more JournalEntries.
-     * @param {JournalEntryDeleteManyArgs} args - Arguments to filter JournalEntries to delete.
-     * @example
-     * // Delete a few JournalEntries
-     * const { count } = await prisma.journalEntry.deleteMany({
-     *   where: {
-     *     // ... provide filter here
-     *   }
-     * })
-     * 
-     */
-    deleteMany<T extends JournalEntryDeleteManyArgs>(args?: SelectSubset<T, JournalEntryDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
-
-    /**
-     * Update zero or more JournalEntries.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {JournalEntryUpdateManyArgs} args - Arguments to update one or more rows.
-     * @example
-     * // Update many JournalEntries
-     * const journalEntry = await prisma.journalEntry.updateMany({
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: {
-     *     // ... provide data here
-     *   }
-     * })
-     * 
-     */
-    updateMany<T extends JournalEntryUpdateManyArgs>(args: SelectSubset<T, JournalEntryUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
-
-    /**
-     * Update zero or more JournalEntries and returns the data updated in the database.
-     * @param {JournalEntryUpdateManyAndReturnArgs} args - Arguments to update many JournalEntries.
-     * @example
-     * // Update many JournalEntries
-     * const journalEntry = await prisma.journalEntry.updateManyAndReturn({
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     * 
-     * // Update zero or more JournalEntries and only return the `id`
-     * const journalEntryWithIdOnly = await prisma.journalEntry.updateManyAndReturn({
-     *   select: { id: true },
-     *   where: {
-     *     // ... provide filter here
-     *   },
-     *   data: [
-     *     // ... provide data here
-     *   ]
-     * })
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * 
-     */
-    updateManyAndReturn<T extends JournalEntryUpdateManyAndReturnArgs>(args: SelectSubset<T, JournalEntryUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$JournalEntryPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
-
-    /**
-     * Create or update one JournalEntry.
-     * @param {JournalEntryUpsertArgs} args - Arguments to update or create a JournalEntry.
-     * @example
-     * // Update or create a JournalEntry
-     * const journalEntry = await prisma.journalEntry.upsert({
-     *   create: {
-     *     // ... data to create a JournalEntry
-     *   },
-     *   update: {
-     *     // ... in case it already exists, update
-     *   },
-     *   where: {
-     *     // ... the filter for the JournalEntry we want to update
-     *   }
-     * })
-     */
-    upsert<T extends JournalEntryUpsertArgs>(args: SelectSubset<T, JournalEntryUpsertArgs<ExtArgs>>): Prisma__JournalEntryClient<$Result.GetResult<Prisma.$JournalEntryPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
-
-
-    /**
-     * Count the number of JournalEntries.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {JournalEntryCountArgs} args - Arguments to filter JournalEntries to count.
-     * @example
-     * // Count the number of JournalEntries
-     * const count = await prisma.journalEntry.count({
-     *   where: {
-     *     // ... the filter for the JournalEntries we want to count
-     *   }
-     * })
-    **/
-    count<T extends JournalEntryCountArgs>(
-      args?: Subset<T, JournalEntryCountArgs>,
-    ): Prisma.PrismaPromise<
-      T extends $Utils.Record<'select', any>
-        ? T['select'] extends true
-          ? number
-          : GetScalarType<T['select'], JournalEntryCountAggregateOutputType>
-        : number
-    >
-
-    /**
-     * Allows you to perform aggregations operations on a JournalEntry.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {JournalEntryAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
-     * @example
-     * // Ordered by age ascending
-     * // Where email contains prisma.io
-     * // Limited to the 10 users
-     * const aggregations = await prisma.user.aggregate({
-     *   _avg: {
-     *     age: true,
-     *   },
-     *   where: {
-     *     email: {
-     *       contains: "prisma.io",
-     *     },
-     *   },
-     *   orderBy: {
-     *     age: "asc",
-     *   },
-     *   take: 10,
-     * })
-    **/
-    aggregate<T extends JournalEntryAggregateArgs>(args: Subset<T, JournalEntryAggregateArgs>): Prisma.PrismaPromise<GetJournalEntryAggregateType<T>>
-
-    /**
-     * Group by JournalEntry.
-     * Note, that providing `undefined` is treated as the value not being there.
-     * Read more here: https://pris.ly/d/null-undefined
-     * @param {JournalEntryGroupByArgs} args - Group by arguments.
-     * @example
-     * // Group by city, order by createdAt, get count
-     * const result = await prisma.user.groupBy({
-     *   by: ['city', 'createdAt'],
-     *   orderBy: {
-     *     createdAt: true
-     *   },
-     *   _count: {
-     *     _all: true
-     *   },
-     * })
-     * 
-    **/
-    groupBy<
-      T extends JournalEntryGroupByArgs,
-      HasSelectOrTake extends Or<
-        Extends<'skip', Keys<T>>,
-        Extends<'take', Keys<T>>
-      >,
-      OrderByArg extends True extends HasSelectOrTake
-        ? { orderBy: JournalEntryGroupByArgs['orderBy'] }
-        : { orderBy?: JournalEntryGroupByArgs['orderBy'] },
-      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
-      ByFields extends MaybeTupleToUnion<T['by']>,
-      ByValid extends Has<ByFields, OrderFields>,
-      HavingFields extends GetHavingFields<T['having']>,
-      HavingValid extends Has<ByFields, HavingFields>,
-      ByEmpty extends T['by'] extends never[] ? True : False,
-      InputErrors extends ByEmpty extends True
-      ? `Error: "by" must not be empty.`
-      : HavingValid extends False
-      ? {
-          [P in HavingFields]: P extends ByFields
-            ? never
-            : P extends string
-            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
-            : [
-                Error,
-                'Field ',
-                P,
-                ` in "having" needs to be provided in "by"`,
-              ]
-        }[HavingFields]
-      : 'take' extends Keys<T>
-      ? 'orderBy' extends Keys<T>
-        ? ByValid extends True
-          ? {}
-          : {
-              [P in OrderFields]: P extends ByFields
-                ? never
-                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
-            }[OrderFields]
-        : 'Error: If you provide "take", you also need to provide "orderBy"'
-      : 'skip' extends Keys<T>
-      ? 'orderBy' extends Keys<T>
-        ? ByValid extends True
-          ? {}
-          : {
-              [P in OrderFields]: P extends ByFields
-                ? never
-                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
-            }[OrderFields]
-        : 'Error: If you provide "skip", you also need to provide "orderBy"'
-      : ByValid extends True
-      ? {}
-      : {
-          [P in OrderFields]: P extends ByFields
-            ? never
-            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
-        }[OrderFields]
-    >(args: SubsetIntersection<T, JournalEntryGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetJournalEntryGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
-  /**
-   * Fields of the JournalEntry model
-   */
-  readonly fields: JournalEntryFieldRefs;
-  }
-
-  /**
-   * The delegate class that acts as a "Promise-like" for JournalEntry.
-   * Why is this prefixed with `Prisma__`?
-   * Because we want to prevent naming conflicts as mentioned in
-   * https://github.com/prisma/prisma-client-js/issues/707
-   */
-  export interface Prisma__JournalEntryClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
-    readonly [Symbol.toStringTag]: "PrismaPromise"
-    statement_line<T extends JournalEntry$statement_lineArgs<ExtArgs> = {}>(args?: Subset<T, JournalEntry$statement_lineArgs<ExtArgs>>): Prisma__BankStatementLineClient<$Result.GetResult<Prisma.$BankStatementLinePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-    account<T extends ChartOfAccountDefaultArgs<ExtArgs> = {}>(args?: Subset<T, ChartOfAccountDefaultArgs<ExtArgs>>): Prisma__ChartOfAccountClient<$Result.GetResult<Prisma.$ChartOfAccountPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
-    journal<T extends JournalEntry$journalArgs<ExtArgs> = {}>(args?: Subset<T, JournalEntry$journalArgs<ExtArgs>>): Prisma__JournalClient<$Result.GetResult<Prisma.$JournalPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-    period<T extends JournalEntry$periodArgs<ExtArgs> = {}>(args?: Subset<T, JournalEntry$periodArgs<ExtArgs>>): Prisma__FiscalPeriodClient<$Result.GetResult<Prisma.$FiscalPeriodPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
-    /**
-     * Attaches callbacks for the resolution and/or rejection of the Promise.
-     * @param onfulfilled The callback to execute when the Promise is resolved.
-     * @param onrejected The callback to execute when the Promise is rejected.
-     * @returns A Promise for the completion of which ever callback is executed.
-     */
-    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
-    /**
-     * Attaches a callback for only the rejection of the Promise.
-     * @param onrejected The callback to execute when the Promise is rejected.
-     * @returns A Promise for the completion of the callback.
-     */
-    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
-    /**
-     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
-     * resolved value cannot be modified from the callback.
-     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
-     * @returns A Promise for the completion of the callback.
-     */
-    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
-  }
-
-
-
-
-  /**
-   * Fields of the JournalEntry model
-   */
-  interface JournalEntryFieldRefs {
-    readonly id: FieldRef<"JournalEntry", 'String'>
-    readonly entry_no: FieldRef<"JournalEntry", 'String'>
-    readonly entry_date: FieldRef<"JournalEntry", 'DateTime'>
-    readonly account_id: FieldRef<"JournalEntry", 'String'>
-    readonly debit: FieldRef<"JournalEntry", 'Float'>
-    readonly credit: FieldRef<"JournalEntry", 'Float'>
-    readonly reference_type: FieldRef<"JournalEntry", 'String'>
-    readonly reference_id: FieldRef<"JournalEntry", 'String'>
-    readonly batch_id: FieldRef<"JournalEntry", 'String'>
-    readonly description: FieldRef<"JournalEntry", 'String'>
-    readonly notes: FieldRef<"JournalEntry", 'String'>
-    readonly is_reconciled: FieldRef<"JournalEntry", 'Boolean'>
-    readonly reconciled_date: FieldRef<"JournalEntry", 'DateTime'>
-    readonly created_by: FieldRef<"JournalEntry", 'String'>
-    readonly approved_by: FieldRef<"JournalEntry", 'String'>
-    readonly approved_date: FieldRef<"JournalEntry", 'DateTime'>
-    readonly createdAt: FieldRef<"JournalEntry", 'DateTime'>
-    readonly updatedAt: FieldRef<"JournalEntry", 'DateTime'>
-    readonly journal_id: FieldRef<"JournalEntry", 'String'>
-    readonly period_id: FieldRef<"JournalEntry", 'String'>
-  }
-    
-
-  // Custom InputTypes
-  /**
-   * JournalEntry findUnique
-   */
-  export type JournalEntryFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the JournalEntry
-     */
-    select?: JournalEntrySelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the JournalEntry
-     */
-    omit?: JournalEntryOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: JournalEntryInclude<ExtArgs> | null
-    /**
-     * Filter, which JournalEntry to fetch.
-     */
-    where: JournalEntryWhereUniqueInput
-  }
-
-  /**
-   * JournalEntry findUniqueOrThrow
-   */
-  export type JournalEntryFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the JournalEntry
-     */
-    select?: JournalEntrySelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the JournalEntry
-     */
-    omit?: JournalEntryOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: JournalEntryInclude<ExtArgs> | null
-    /**
-     * Filter, which JournalEntry to fetch.
-     */
-    where: JournalEntryWhereUniqueInput
-  }
-
-  /**
-   * JournalEntry findFirst
-   */
-  export type JournalEntryFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the JournalEntry
-     */
-    select?: JournalEntrySelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the JournalEntry
-     */
-    omit?: JournalEntryOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: JournalEntryInclude<ExtArgs> | null
-    /**
-     * Filter, which JournalEntry to fetch.
-     */
-    where?: JournalEntryWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of JournalEntries to fetch.
-     */
-    orderBy?: JournalEntryOrderByWithRelationInput | JournalEntryOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the position for searching for JournalEntries.
-     */
-    cursor?: JournalEntryWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` JournalEntries from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` JournalEntries.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     * 
-     * Filter by unique combinations of JournalEntries.
-     */
-    distinct?: JournalEntryScalarFieldEnum | JournalEntryScalarFieldEnum[]
-  }
-
-  /**
-   * JournalEntry findFirstOrThrow
-   */
-  export type JournalEntryFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the JournalEntry
-     */
-    select?: JournalEntrySelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the JournalEntry
-     */
-    omit?: JournalEntryOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: JournalEntryInclude<ExtArgs> | null
-    /**
-     * Filter, which JournalEntry to fetch.
-     */
-    where?: JournalEntryWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of JournalEntries to fetch.
-     */
-    orderBy?: JournalEntryOrderByWithRelationInput | JournalEntryOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the position for searching for JournalEntries.
-     */
-    cursor?: JournalEntryWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` JournalEntries from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` JournalEntries.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     * 
-     * Filter by unique combinations of JournalEntries.
-     */
-    distinct?: JournalEntryScalarFieldEnum | JournalEntryScalarFieldEnum[]
-  }
-
-  /**
-   * JournalEntry findMany
-   */
-  export type JournalEntryFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the JournalEntry
-     */
-    select?: JournalEntrySelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the JournalEntry
-     */
-    omit?: JournalEntryOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: JournalEntryInclude<ExtArgs> | null
-    /**
-     * Filter, which JournalEntries to fetch.
-     */
-    where?: JournalEntryWhereInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
-     * 
-     * Determine the order of JournalEntries to fetch.
-     */
-    orderBy?: JournalEntryOrderByWithRelationInput | JournalEntryOrderByWithRelationInput[]
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
-     * 
-     * Sets the position for listing JournalEntries.
-     */
-    cursor?: JournalEntryWhereUniqueInput
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Take `±n` JournalEntries from the position of the cursor.
-     */
-    take?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
-     * 
-     * Skip the first `n` JournalEntries.
-     */
-    skip?: number
-    /**
-     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
-     * 
-     * Filter by unique combinations of JournalEntries.
-     */
-    distinct?: JournalEntryScalarFieldEnum | JournalEntryScalarFieldEnum[]
-  }
-
-  /**
-   * JournalEntry create
-   */
-  export type JournalEntryCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the JournalEntry
-     */
-    select?: JournalEntrySelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the JournalEntry
-     */
-    omit?: JournalEntryOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: JournalEntryInclude<ExtArgs> | null
-    /**
-     * The data needed to create a JournalEntry.
-     */
-    data: XOR<JournalEntryCreateInput, JournalEntryUncheckedCreateInput>
-  }
-
-  /**
-   * JournalEntry createMany
-   */
-  export type JournalEntryCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * The data used to create many JournalEntries.
-     */
-    data: JournalEntryCreateManyInput | JournalEntryCreateManyInput[]
-    skipDuplicates?: boolean
-  }
-
-  /**
-   * JournalEntry createManyAndReturn
-   */
-  export type JournalEntryCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the JournalEntry
-     */
-    select?: JournalEntrySelectCreateManyAndReturn<ExtArgs> | null
-    /**
-     * Omit specific fields from the JournalEntry
-     */
-    omit?: JournalEntryOmit<ExtArgs> | null
-    /**
-     * The data used to create many JournalEntries.
-     */
-    data: JournalEntryCreateManyInput | JournalEntryCreateManyInput[]
-    skipDuplicates?: boolean
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: JournalEntryIncludeCreateManyAndReturn<ExtArgs> | null
-  }
-
-  /**
-   * JournalEntry update
-   */
-  export type JournalEntryUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the JournalEntry
-     */
-    select?: JournalEntrySelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the JournalEntry
-     */
-    omit?: JournalEntryOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: JournalEntryInclude<ExtArgs> | null
-    /**
-     * The data needed to update a JournalEntry.
-     */
-    data: XOR<JournalEntryUpdateInput, JournalEntryUncheckedUpdateInput>
-    /**
-     * Choose, which JournalEntry to update.
-     */
-    where: JournalEntryWhereUniqueInput
-  }
-
-  /**
-   * JournalEntry updateMany
-   */
-  export type JournalEntryUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * The data used to update JournalEntries.
-     */
-    data: XOR<JournalEntryUpdateManyMutationInput, JournalEntryUncheckedUpdateManyInput>
-    /**
-     * Filter which JournalEntries to update
-     */
-    where?: JournalEntryWhereInput
-    /**
-     * Limit how many JournalEntries to update.
-     */
-    limit?: number
-  }
-
-  /**
-   * JournalEntry updateManyAndReturn
-   */
-  export type JournalEntryUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the JournalEntry
-     */
-    select?: JournalEntrySelectUpdateManyAndReturn<ExtArgs> | null
-    /**
-     * Omit specific fields from the JournalEntry
-     */
-    omit?: JournalEntryOmit<ExtArgs> | null
-    /**
-     * The data used to update JournalEntries.
-     */
-    data: XOR<JournalEntryUpdateManyMutationInput, JournalEntryUncheckedUpdateManyInput>
-    /**
-     * Filter which JournalEntries to update
-     */
-    where?: JournalEntryWhereInput
-    /**
-     * Limit how many JournalEntries to update.
-     */
-    limit?: number
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: JournalEntryIncludeUpdateManyAndReturn<ExtArgs> | null
-  }
-
-  /**
-   * JournalEntry upsert
-   */
-  export type JournalEntryUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the JournalEntry
-     */
-    select?: JournalEntrySelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the JournalEntry
-     */
-    omit?: JournalEntryOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: JournalEntryInclude<ExtArgs> | null
-    /**
-     * The filter to search for the JournalEntry to update in case it exists.
-     */
-    where: JournalEntryWhereUniqueInput
-    /**
-     * In case the JournalEntry found by the `where` argument doesn't exist, create a new JournalEntry with this data.
-     */
-    create: XOR<JournalEntryCreateInput, JournalEntryUncheckedCreateInput>
-    /**
-     * In case the JournalEntry was found with the provided `where` argument, update it with this data.
-     */
-    update: XOR<JournalEntryUpdateInput, JournalEntryUncheckedUpdateInput>
-  }
-
-  /**
-   * JournalEntry delete
-   */
-  export type JournalEntryDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the JournalEntry
-     */
-    select?: JournalEntrySelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the JournalEntry
-     */
-    omit?: JournalEntryOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: JournalEntryInclude<ExtArgs> | null
-    /**
-     * Filter which JournalEntry to delete.
-     */
-    where: JournalEntryWhereUniqueInput
-  }
-
-  /**
-   * JournalEntry deleteMany
-   */
-  export type JournalEntryDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Filter which JournalEntries to delete
-     */
-    where?: JournalEntryWhereInput
-    /**
-     * Limit how many JournalEntries to delete.
-     */
-    limit?: number
-  }
-
-  /**
-   * JournalEntry.statement_line
-   */
-  export type JournalEntry$statement_lineArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the BankStatementLine
-     */
-    select?: BankStatementLineSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the BankStatementLine
-     */
-    omit?: BankStatementLineOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: BankStatementLineInclude<ExtArgs> | null
-    where?: BankStatementLineWhereInput
-  }
-
-  /**
-   * JournalEntry.journal
-   */
-  export type JournalEntry$journalArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the Journal
-     */
-    select?: JournalSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the Journal
-     */
-    omit?: JournalOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: JournalInclude<ExtArgs> | null
-    where?: JournalWhereInput
-  }
-
-  /**
-   * JournalEntry.period
-   */
-  export type JournalEntry$periodArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the FiscalPeriod
-     */
-    select?: FiscalPeriodSelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the FiscalPeriod
-     */
-    omit?: FiscalPeriodOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: FiscalPeriodInclude<ExtArgs> | null
-    where?: FiscalPeriodWhereInput
-  }
-
-  /**
-   * JournalEntry without action
-   */
-  export type JournalEntryDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the JournalEntry
-     */
-    select?: JournalEntrySelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the JournalEntry
-     */
-    omit?: JournalEntryOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: JournalEntryInclude<ExtArgs> | null
   }
 
 
@@ -83273,7 +81711,6 @@ export namespace Prisma {
     reference: string | null
     is_reconciled: boolean | null
     reconciled_date: Date | null
-    journal_entry_id: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -83287,7 +81724,6 @@ export namespace Prisma {
     reference: string | null
     is_reconciled: boolean | null
     reconciled_date: Date | null
-    journal_entry_id: string | null
     createdAt: Date | null
     updatedAt: Date | null
   }
@@ -83301,7 +81737,6 @@ export namespace Prisma {
     reference: number
     is_reconciled: number
     reconciled_date: number
-    journal_entry_id: number
     createdAt: number
     updatedAt: number
     _all: number
@@ -83325,7 +81760,6 @@ export namespace Prisma {
     reference?: true
     is_reconciled?: true
     reconciled_date?: true
-    journal_entry_id?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -83339,7 +81773,6 @@ export namespace Prisma {
     reference?: true
     is_reconciled?: true
     reconciled_date?: true
-    journal_entry_id?: true
     createdAt?: true
     updatedAt?: true
   }
@@ -83353,7 +81786,6 @@ export namespace Prisma {
     reference?: true
     is_reconciled?: true
     reconciled_date?: true
-    journal_entry_id?: true
     createdAt?: true
     updatedAt?: true
     _all?: true
@@ -83454,7 +81886,6 @@ export namespace Prisma {
     reference: string | null
     is_reconciled: boolean
     reconciled_date: Date | null
-    journal_entry_id: string | null
     createdAt: Date
     updatedAt: Date
     _count: BankStatementLineCountAggregateOutputType | null
@@ -83487,10 +81918,8 @@ export namespace Prisma {
     reference?: boolean
     is_reconciled?: boolean
     reconciled_date?: boolean
-    journal_entry_id?: boolean
     createdAt?: boolean
     updatedAt?: boolean
-    journal_entry?: boolean | BankStatementLine$journal_entryArgs<ExtArgs>
     statement?: boolean | BankStatementDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["bankStatementLine"]>
 
@@ -83503,10 +81932,8 @@ export namespace Prisma {
     reference?: boolean
     is_reconciled?: boolean
     reconciled_date?: boolean
-    journal_entry_id?: boolean
     createdAt?: boolean
     updatedAt?: boolean
-    journal_entry?: boolean | BankStatementLine$journal_entryArgs<ExtArgs>
     statement?: boolean | BankStatementDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["bankStatementLine"]>
 
@@ -83519,10 +81946,8 @@ export namespace Prisma {
     reference?: boolean
     is_reconciled?: boolean
     reconciled_date?: boolean
-    journal_entry_id?: boolean
     createdAt?: boolean
     updatedAt?: boolean
-    journal_entry?: boolean | BankStatementLine$journal_entryArgs<ExtArgs>
     statement?: boolean | BankStatementDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["bankStatementLine"]>
 
@@ -83535,29 +81960,24 @@ export namespace Prisma {
     reference?: boolean
     is_reconciled?: boolean
     reconciled_date?: boolean
-    journal_entry_id?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type BankStatementLineOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "statement_id" | "date" | "description" | "amount" | "reference" | "is_reconciled" | "reconciled_date" | "journal_entry_id" | "createdAt" | "updatedAt", ExtArgs["result"]["bankStatementLine"]>
+  export type BankStatementLineOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "statement_id" | "date" | "description" | "amount" | "reference" | "is_reconciled" | "reconciled_date" | "createdAt" | "updatedAt", ExtArgs["result"]["bankStatementLine"]>
   export type BankStatementLineInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    journal_entry?: boolean | BankStatementLine$journal_entryArgs<ExtArgs>
     statement?: boolean | BankStatementDefaultArgs<ExtArgs>
   }
   export type BankStatementLineIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    journal_entry?: boolean | BankStatementLine$journal_entryArgs<ExtArgs>
     statement?: boolean | BankStatementDefaultArgs<ExtArgs>
   }
   export type BankStatementLineIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    journal_entry?: boolean | BankStatementLine$journal_entryArgs<ExtArgs>
     statement?: boolean | BankStatementDefaultArgs<ExtArgs>
   }
 
   export type $BankStatementLinePayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     name: "BankStatementLine"
     objects: {
-      journal_entry: Prisma.$JournalEntryPayload<ExtArgs> | null
       statement: Prisma.$BankStatementPayload<ExtArgs>
     }
     scalars: $Extensions.GetPayloadResult<{
@@ -83569,7 +81989,6 @@ export namespace Prisma {
       reference: string | null
       is_reconciled: boolean
       reconciled_date: Date | null
-      journal_entry_id: string | null
       createdAt: Date
       updatedAt: Date
     }, ExtArgs["result"]["bankStatementLine"]>
@@ -83966,7 +82385,6 @@ export namespace Prisma {
    */
   export interface Prisma__BankStatementLineClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
-    journal_entry<T extends BankStatementLine$journal_entryArgs<ExtArgs> = {}>(args?: Subset<T, BankStatementLine$journal_entryArgs<ExtArgs>>): Prisma__JournalEntryClient<$Result.GetResult<Prisma.$JournalEntryPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
     statement<T extends BankStatementDefaultArgs<ExtArgs> = {}>(args?: Subset<T, BankStatementDefaultArgs<ExtArgs>>): Prisma__BankStatementClient<$Result.GetResult<Prisma.$BankStatementPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -84005,7 +82423,6 @@ export namespace Prisma {
     readonly reference: FieldRef<"BankStatementLine", 'String'>
     readonly is_reconciled: FieldRef<"BankStatementLine", 'Boolean'>
     readonly reconciled_date: FieldRef<"BankStatementLine", 'DateTime'>
-    readonly journal_entry_id: FieldRef<"BankStatementLine", 'String'>
     readonly createdAt: FieldRef<"BankStatementLine", 'DateTime'>
     readonly updatedAt: FieldRef<"BankStatementLine", 'DateTime'>
   }
@@ -84406,25 +82823,6 @@ export namespace Prisma {
      * Limit how many BankStatementLines to delete.
      */
     limit?: number
-  }
-
-  /**
-   * BankStatementLine.journal_entry
-   */
-  export type BankStatementLine$journal_entryArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
-    /**
-     * Select specific fields to fetch from the JournalEntry
-     */
-    select?: JournalEntrySelect<ExtArgs> | null
-    /**
-     * Omit specific fields from the JournalEntry
-     */
-    omit?: JournalEntryOmit<ExtArgs> | null
-    /**
-     * Choose, which related nodes to fetch as well
-     */
-    include?: JournalEntryInclude<ExtArgs> | null
-    where?: JournalEntryWhereInput
   }
 
   /**
@@ -85790,6 +84188,7 @@ export namespace Prisma {
     bank_name: string | null
     check_no: string | null
     transaction_id: string | null
+    idempotencyKey: string | null
     notes: string | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -85805,6 +84204,7 @@ export namespace Prisma {
     bank_name: string | null
     check_no: string | null
     transaction_id: string | null
+    idempotencyKey: string | null
     notes: string | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -85820,6 +84220,7 @@ export namespace Prisma {
     bank_name: number
     check_no: number
     transaction_id: number
+    idempotencyKey: number
     notes: number
     createdAt: number
     updatedAt: number
@@ -85845,6 +84246,7 @@ export namespace Prisma {
     bank_name?: true
     check_no?: true
     transaction_id?: true
+    idempotencyKey?: true
     notes?: true
     createdAt?: true
     updatedAt?: true
@@ -85860,6 +84262,7 @@ export namespace Prisma {
     bank_name?: true
     check_no?: true
     transaction_id?: true
+    idempotencyKey?: true
     notes?: true
     createdAt?: true
     updatedAt?: true
@@ -85875,6 +84278,7 @@ export namespace Prisma {
     bank_name?: true
     check_no?: true
     transaction_id?: true
+    idempotencyKey?: true
     notes?: true
     createdAt?: true
     updatedAt?: true
@@ -85977,6 +84381,7 @@ export namespace Prisma {
     bank_name: string | null
     check_no: string | null
     transaction_id: string | null
+    idempotencyKey: string | null
     notes: string | null
     createdAt: Date
     updatedAt: Date
@@ -86011,6 +84416,7 @@ export namespace Prisma {
     bank_name?: boolean
     check_no?: boolean
     transaction_id?: boolean
+    idempotencyKey?: boolean
     notes?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -86027,6 +84433,7 @@ export namespace Prisma {
     bank_name?: boolean
     check_no?: boolean
     transaction_id?: boolean
+    idempotencyKey?: boolean
     notes?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -86043,6 +84450,7 @@ export namespace Prisma {
     bank_name?: boolean
     check_no?: boolean
     transaction_id?: boolean
+    idempotencyKey?: boolean
     notes?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -86059,12 +84467,13 @@ export namespace Prisma {
     bank_name?: boolean
     check_no?: boolean
     transaction_id?: boolean
+    idempotencyKey?: boolean
     notes?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type ARPaymentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "payment_no" | "ar_id" | "amount" | "payment_method" | "payment_date" | "bank_name" | "check_no" | "transaction_id" | "notes" | "createdAt" | "updatedAt", ExtArgs["result"]["aRPayment"]>
+  export type ARPaymentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "payment_no" | "ar_id" | "amount" | "payment_method" | "payment_date" | "bank_name" | "check_no" | "transaction_id" | "idempotencyKey" | "notes" | "createdAt" | "updatedAt", ExtArgs["result"]["aRPayment"]>
   export type ARPaymentInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     account_receivable?: boolean | AccountReceivableDefaultArgs<ExtArgs>
   }
@@ -86090,6 +84499,7 @@ export namespace Prisma {
       bank_name: string | null
       check_no: string | null
       transaction_id: string | null
+      idempotencyKey: string | null
       notes: string | null
       createdAt: Date
       updatedAt: Date
@@ -86526,6 +84936,7 @@ export namespace Prisma {
     readonly bank_name: FieldRef<"ARPayment", 'String'>
     readonly check_no: FieldRef<"ARPayment", 'String'>
     readonly transaction_id: FieldRef<"ARPayment", 'String'>
+    readonly idempotencyKey: FieldRef<"ARPayment", 'String'>
     readonly notes: FieldRef<"ARPayment", 'String'>
     readonly createdAt: FieldRef<"ARPayment", 'DateTime'>
     readonly updatedAt: FieldRef<"ARPayment", 'DateTime'>
@@ -88353,6 +86764,7 @@ export namespace Prisma {
     bank_name: string | null
     check_no: string | null
     transaction_id: string | null
+    idempotencyKey: string | null
     notes: string | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -88368,6 +86780,7 @@ export namespace Prisma {
     bank_name: string | null
     check_no: string | null
     transaction_id: string | null
+    idempotencyKey: string | null
     notes: string | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -88383,6 +86796,7 @@ export namespace Prisma {
     bank_name: number
     check_no: number
     transaction_id: number
+    idempotencyKey: number
     notes: number
     createdAt: number
     updatedAt: number
@@ -88408,6 +86822,7 @@ export namespace Prisma {
     bank_name?: true
     check_no?: true
     transaction_id?: true
+    idempotencyKey?: true
     notes?: true
     createdAt?: true
     updatedAt?: true
@@ -88423,6 +86838,7 @@ export namespace Prisma {
     bank_name?: true
     check_no?: true
     transaction_id?: true
+    idempotencyKey?: true
     notes?: true
     createdAt?: true
     updatedAt?: true
@@ -88438,6 +86854,7 @@ export namespace Prisma {
     bank_name?: true
     check_no?: true
     transaction_id?: true
+    idempotencyKey?: true
     notes?: true
     createdAt?: true
     updatedAt?: true
@@ -88540,6 +86957,7 @@ export namespace Prisma {
     bank_name: string | null
     check_no: string | null
     transaction_id: string | null
+    idempotencyKey: string | null
     notes: string | null
     createdAt: Date
     updatedAt: Date
@@ -88574,6 +86992,7 @@ export namespace Prisma {
     bank_name?: boolean
     check_no?: boolean
     transaction_id?: boolean
+    idempotencyKey?: boolean
     notes?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -88590,6 +87009,7 @@ export namespace Prisma {
     bank_name?: boolean
     check_no?: boolean
     transaction_id?: boolean
+    idempotencyKey?: boolean
     notes?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -88606,6 +87026,7 @@ export namespace Prisma {
     bank_name?: boolean
     check_no?: boolean
     transaction_id?: boolean
+    idempotencyKey?: boolean
     notes?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -88622,12 +87043,13 @@ export namespace Prisma {
     bank_name?: boolean
     check_no?: boolean
     transaction_id?: boolean
+    idempotencyKey?: boolean
     notes?: boolean
     createdAt?: boolean
     updatedAt?: boolean
   }
 
-  export type APPaymentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "payment_no" | "ap_id" | "amount" | "payment_method" | "payment_date" | "bank_name" | "check_no" | "transaction_id" | "notes" | "createdAt" | "updatedAt", ExtArgs["result"]["aPPayment"]>
+  export type APPaymentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "payment_no" | "ap_id" | "amount" | "payment_method" | "payment_date" | "bank_name" | "check_no" | "transaction_id" | "idempotencyKey" | "notes" | "createdAt" | "updatedAt", ExtArgs["result"]["aPPayment"]>
   export type APPaymentInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     account_payable?: boolean | AccountPayableDefaultArgs<ExtArgs>
   }
@@ -88653,6 +87075,7 @@ export namespace Prisma {
       bank_name: string | null
       check_no: string | null
       transaction_id: string | null
+      idempotencyKey: string | null
       notes: string | null
       createdAt: Date
       updatedAt: Date
@@ -89089,6 +87512,7 @@ export namespace Prisma {
     readonly bank_name: FieldRef<"APPayment", 'String'>
     readonly check_no: FieldRef<"APPayment", 'String'>
     readonly transaction_id: FieldRef<"APPayment", 'String'>
+    readonly idempotencyKey: FieldRef<"APPayment", 'String'>
     readonly notes: FieldRef<"APPayment", 'String'>
     readonly createdAt: FieldRef<"APPayment", 'DateTime'>
     readonly updatedAt: FieldRef<"APPayment", 'DateTime'>
@@ -114689,6 +113113,7 @@ export namespace Prisma {
     total_credit: Decimal | null
     source_type: string | null
     source_id: string | null
+    idempotencyKey: string | null
     created_by: string | null
     created_at: Date | null
   }
@@ -114705,6 +113130,7 @@ export namespace Prisma {
     total_credit: Decimal | null
     source_type: string | null
     source_id: string | null
+    idempotencyKey: string | null
     created_by: string | null
     created_at: Date | null
   }
@@ -114721,6 +113147,7 @@ export namespace Prisma {
     total_credit: number
     source_type: number
     source_id: number
+    idempotencyKey: number
     created_by: number
     created_at: number
     _all: number
@@ -114749,6 +113176,7 @@ export namespace Prisma {
     total_credit?: true
     source_type?: true
     source_id?: true
+    idempotencyKey?: true
     created_by?: true
     created_at?: true
   }
@@ -114765,6 +113193,7 @@ export namespace Prisma {
     total_credit?: true
     source_type?: true
     source_id?: true
+    idempotencyKey?: true
     created_by?: true
     created_at?: true
   }
@@ -114781,6 +113210,7 @@ export namespace Prisma {
     total_credit?: true
     source_type?: true
     source_id?: true
+    idempotencyKey?: true
     created_by?: true
     created_at?: true
     _all?: true
@@ -114884,6 +113314,7 @@ export namespace Prisma {
     total_credit: Decimal
     source_type: string | null
     source_id: string | null
+    idempotencyKey: string | null
     created_by: string
     created_at: Date
     _count: JournalHeaderCountAggregateOutputType | null
@@ -114919,6 +113350,7 @@ export namespace Prisma {
     total_credit?: boolean
     source_type?: boolean
     source_id?: boolean
+    idempotencyKey?: boolean
     created_by?: boolean
     created_at?: boolean
     branch?: boolean | JournalHeader$branchArgs<ExtArgs>
@@ -114940,6 +113372,7 @@ export namespace Prisma {
     total_credit?: boolean
     source_type?: boolean
     source_id?: boolean
+    idempotencyKey?: boolean
     created_by?: boolean
     created_at?: boolean
     branch?: boolean | JournalHeader$branchArgs<ExtArgs>
@@ -114959,6 +113392,7 @@ export namespace Prisma {
     total_credit?: boolean
     source_type?: boolean
     source_id?: boolean
+    idempotencyKey?: boolean
     created_by?: boolean
     created_at?: boolean
     branch?: boolean | JournalHeader$branchArgs<ExtArgs>
@@ -114978,11 +113412,12 @@ export namespace Prisma {
     total_credit?: boolean
     source_type?: boolean
     source_id?: boolean
+    idempotencyKey?: boolean
     created_by?: boolean
     created_at?: boolean
   }
 
-  export type JournalHeaderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "entry_no" | "entry_date" | "period_id" | "journal_id" | "branch_id" | "description" | "total_debit" | "total_credit" | "source_type" | "source_id" | "created_by" | "created_at", ExtArgs["result"]["journalHeader"]>
+  export type JournalHeaderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "entry_no" | "entry_date" | "period_id" | "journal_id" | "branch_id" | "description" | "total_debit" | "total_credit" | "source_type" | "source_id" | "idempotencyKey" | "created_by" | "created_at", ExtArgs["result"]["journalHeader"]>
   export type JournalHeaderInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     branch?: boolean | JournalHeader$branchArgs<ExtArgs>
     journal?: boolean | JournalHeader$journalArgs<ExtArgs>
@@ -115021,6 +113456,7 @@ export namespace Prisma {
       total_credit: Prisma.Decimal
       source_type: string | null
       source_id: string | null
+      idempotencyKey: string | null
       created_by: string
       created_at: Date
     }, ExtArgs["result"]["journalHeader"]>
@@ -115461,6 +113897,7 @@ export namespace Prisma {
     readonly total_credit: FieldRef<"JournalHeader", 'Decimal'>
     readonly source_type: FieldRef<"JournalHeader", 'String'>
     readonly source_id: FieldRef<"JournalHeader", 'String'>
+    readonly idempotencyKey: FieldRef<"JournalHeader", 'String'>
     readonly created_by: FieldRef<"JournalHeader", 'String'>
     readonly created_at: FieldRef<"JournalHeader", 'DateTime'>
   }
@@ -161537,6 +159974,7 @@ export namespace Prisma {
     paymentDate: 'paymentDate',
     method: 'method',
     reference: 'reference',
+    idempotencyKey: 'idempotencyKey',
     createdById: 'createdById',
     notes: 'notes',
     createdAt: 'createdAt',
@@ -162072,32 +160510,6 @@ export namespace Prisma {
   export type FiscalPeriodScalarFieldEnum = (typeof FiscalPeriodScalarFieldEnum)[keyof typeof FiscalPeriodScalarFieldEnum]
 
 
-  export const JournalEntryScalarFieldEnum: {
-    id: 'id',
-    entry_no: 'entry_no',
-    entry_date: 'entry_date',
-    account_id: 'account_id',
-    debit: 'debit',
-    credit: 'credit',
-    reference_type: 'reference_type',
-    reference_id: 'reference_id',
-    batch_id: 'batch_id',
-    description: 'description',
-    notes: 'notes',
-    is_reconciled: 'is_reconciled',
-    reconciled_date: 'reconciled_date',
-    created_by: 'created_by',
-    approved_by: 'approved_by',
-    approved_date: 'approved_date',
-    createdAt: 'createdAt',
-    updatedAt: 'updatedAt',
-    journal_id: 'journal_id',
-    period_id: 'period_id'
-  };
-
-  export type JournalEntryScalarFieldEnum = (typeof JournalEntryScalarFieldEnum)[keyof typeof JournalEntryScalarFieldEnum]
-
-
   export const BudgetScalarFieldEnum: {
     id: 'id',
     budget_name: 'budget_name',
@@ -162148,7 +160560,6 @@ export namespace Prisma {
     reference: 'reference',
     is_reconciled: 'is_reconciled',
     reconciled_date: 'reconciled_date',
-    journal_entry_id: 'journal_entry_id',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
   };
@@ -162189,6 +160600,7 @@ export namespace Prisma {
     bank_name: 'bank_name',
     check_no: 'check_no',
     transaction_id: 'transaction_id',
+    idempotencyKey: 'idempotencyKey',
     notes: 'notes',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
@@ -162232,6 +160644,7 @@ export namespace Prisma {
     bank_name: 'bank_name',
     check_no: 'check_no',
     transaction_id: 'transaction_id',
+    idempotencyKey: 'idempotencyKey',
     notes: 'notes',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt'
@@ -162587,6 +161000,7 @@ export namespace Prisma {
     total_credit: 'total_credit',
     source_type: 'source_type',
     source_id: 'source_id',
+    idempotencyKey: 'idempotencyKey',
     created_by: 'created_by',
     created_at: 'created_at'
   };
@@ -166419,6 +164833,7 @@ export namespace Prisma {
     paymentDate?: DateTimeFilter<"Payment"> | Date | string
     method?: EnumPaymentMethodFilter<"Payment"> | $Enums.PaymentMethod
     reference?: StringNullableFilter<"Payment"> | string | null
+    idempotencyKey?: StringNullableFilter<"Payment"> | string | null
     createdById?: StringFilter<"Payment"> | string
     notes?: StringNullableFilter<"Payment"> | string | null
     createdAt?: DateTimeFilter<"Payment"> | Date | string
@@ -166436,6 +164851,7 @@ export namespace Prisma {
     paymentDate?: SortOrder
     method?: SortOrder
     reference?: SortOrderInput | SortOrder
+    idempotencyKey?: SortOrderInput | SortOrder
     createdById?: SortOrder
     notes?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -166447,6 +164863,7 @@ export namespace Prisma {
 
   export type PaymentWhereUniqueInput = Prisma.AtLeast<{
     id?: string
+    idempotencyKey?: string
     AND?: PaymentWhereInput | PaymentWhereInput[]
     OR?: PaymentWhereInput[]
     NOT?: PaymentWhereInput | PaymentWhereInput[]
@@ -166463,7 +164880,7 @@ export namespace Prisma {
     createdBy?: XOR<UserScalarRelationFilter, UserWhereInput>
     customer?: XOR<CustomerNullableScalarRelationFilter, CustomerWhereInput> | null
     salesDocument?: XOR<SalesDocumentScalarRelationFilter, SalesDocumentWhereInput>
-  }, "id">
+  }, "id" | "idempotencyKey">
 
   export type PaymentOrderByWithAggregationInput = {
     id?: SortOrder
@@ -166473,6 +164890,7 @@ export namespace Prisma {
     paymentDate?: SortOrder
     method?: SortOrder
     reference?: SortOrderInput | SortOrder
+    idempotencyKey?: SortOrderInput | SortOrder
     createdById?: SortOrder
     notes?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -166495,6 +164913,7 @@ export namespace Prisma {
     paymentDate?: DateTimeWithAggregatesFilter<"Payment"> | Date | string
     method?: EnumPaymentMethodWithAggregatesFilter<"Payment"> | $Enums.PaymentMethod
     reference?: StringNullableWithAggregatesFilter<"Payment"> | string | null
+    idempotencyKey?: StringNullableWithAggregatesFilter<"Payment"> | string | null
     createdById?: StringWithAggregatesFilter<"Payment"> | string
     notes?: StringNullableWithAggregatesFilter<"Payment"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"Payment"> | Date | string
@@ -169027,7 +167446,6 @@ export namespace Prisma {
     budgets?: BudgetListRelationFilter
     parent?: XOR<ChartOfAccountNullableScalarRelationFilter, ChartOfAccountWhereInput> | null
     children?: ChartOfAccountListRelationFilter
-    journal_entries?: JournalEntryListRelationFilter
     journal_lines?: JournalLineListRelationFilter
   }
 
@@ -169049,7 +167467,6 @@ export namespace Prisma {
     budgets?: BudgetOrderByRelationAggregateInput
     parent?: ChartOfAccountOrderByWithRelationInput
     children?: ChartOfAccountOrderByRelationAggregateInput
-    journal_entries?: JournalEntryOrderByRelationAggregateInput
     journal_lines?: JournalLineOrderByRelationAggregateInput
   }
 
@@ -169074,7 +167491,6 @@ export namespace Prisma {
     budgets?: BudgetListRelationFilter
     parent?: XOR<ChartOfAccountNullableScalarRelationFilter, ChartOfAccountWhereInput> | null
     children?: ChartOfAccountListRelationFilter
-    journal_entries?: JournalEntryListRelationFilter
     journal_lines?: JournalLineListRelationFilter
   }, "id" | "account_code">
 
@@ -169129,7 +167545,6 @@ export namespace Prisma {
     isActive?: BoolFilter<"Journal"> | boolean
     createdAt?: DateTimeFilter<"Journal"> | Date | string
     updatedAt?: DateTimeFilter<"Journal"> | Date | string
-    entries?: JournalEntryListRelationFilter
     headers?: JournalHeaderListRelationFilter
   }
 
@@ -169141,7 +167556,6 @@ export namespace Prisma {
     isActive?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
-    entries?: JournalEntryOrderByRelationAggregateInput
     headers?: JournalHeaderOrderByRelationAggregateInput
   }
 
@@ -169156,7 +167570,6 @@ export namespace Prisma {
     isActive?: BoolFilter<"Journal"> | boolean
     createdAt?: DateTimeFilter<"Journal"> | Date | string
     updatedAt?: DateTimeFilter<"Journal"> | Date | string
-    entries?: JournalEntryListRelationFilter
     headers?: JournalHeaderListRelationFilter
   }, "id" | "code">
 
@@ -169268,7 +167681,6 @@ export namespace Prisma {
     lockedById?: StringNullableFilter<"FiscalPeriod"> | string | null
     fiscalYear?: XOR<FiscalYearScalarRelationFilter, FiscalYearWhereInput>
     lockedBy?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
-    entries?: JournalEntryListRelationFilter
     headers?: JournalHeaderListRelationFilter
   }
 
@@ -169286,7 +167698,6 @@ export namespace Prisma {
     lockedById?: SortOrderInput | SortOrder
     fiscalYear?: FiscalYearOrderByWithRelationInput
     lockedBy?: UserOrderByWithRelationInput
-    entries?: JournalEntryOrderByRelationAggregateInput
     headers?: JournalHeaderOrderByRelationAggregateInput
   }
 
@@ -169307,7 +167718,6 @@ export namespace Prisma {
     lockedById?: StringNullableFilter<"FiscalPeriod"> | string | null
     fiscalYear?: XOR<FiscalYearScalarRelationFilter, FiscalYearWhereInput>
     lockedBy?: XOR<UserNullableScalarRelationFilter, UserWhereInput> | null
-    entries?: JournalEntryListRelationFilter
     headers?: JournalHeaderListRelationFilter
   }, "id">
 
@@ -169343,147 +167753,6 @@ export namespace Prisma {
     isLocked?: BoolWithAggregatesFilter<"FiscalPeriod"> | boolean
     lockedAt?: DateTimeNullableWithAggregatesFilter<"FiscalPeriod"> | Date | string | null
     lockedById?: StringNullableWithAggregatesFilter<"FiscalPeriod"> | string | null
-  }
-
-  export type JournalEntryWhereInput = {
-    AND?: JournalEntryWhereInput | JournalEntryWhereInput[]
-    OR?: JournalEntryWhereInput[]
-    NOT?: JournalEntryWhereInput | JournalEntryWhereInput[]
-    id?: StringFilter<"JournalEntry"> | string
-    entry_no?: StringFilter<"JournalEntry"> | string
-    entry_date?: DateTimeFilter<"JournalEntry"> | Date | string
-    account_id?: StringFilter<"JournalEntry"> | string
-    debit?: FloatFilter<"JournalEntry"> | number
-    credit?: FloatFilter<"JournalEntry"> | number
-    reference_type?: StringNullableFilter<"JournalEntry"> | string | null
-    reference_id?: StringNullableFilter<"JournalEntry"> | string | null
-    batch_id?: StringNullableFilter<"JournalEntry"> | string | null
-    description?: StringFilter<"JournalEntry"> | string
-    notes?: StringNullableFilter<"JournalEntry"> | string | null
-    is_reconciled?: BoolFilter<"JournalEntry"> | boolean
-    reconciled_date?: DateTimeNullableFilter<"JournalEntry"> | Date | string | null
-    created_by?: StringFilter<"JournalEntry"> | string
-    approved_by?: StringNullableFilter<"JournalEntry"> | string | null
-    approved_date?: DateTimeNullableFilter<"JournalEntry"> | Date | string | null
-    createdAt?: DateTimeFilter<"JournalEntry"> | Date | string
-    updatedAt?: DateTimeFilter<"JournalEntry"> | Date | string
-    journal_id?: StringNullableFilter<"JournalEntry"> | string | null
-    period_id?: StringNullableFilter<"JournalEntry"> | string | null
-    statement_line?: XOR<BankStatementLineNullableScalarRelationFilter, BankStatementLineWhereInput> | null
-    account?: XOR<ChartOfAccountScalarRelationFilter, ChartOfAccountWhereInput>
-    journal?: XOR<JournalNullableScalarRelationFilter, JournalWhereInput> | null
-    period?: XOR<FiscalPeriodNullableScalarRelationFilter, FiscalPeriodWhereInput> | null
-  }
-
-  export type JournalEntryOrderByWithRelationInput = {
-    id?: SortOrder
-    entry_no?: SortOrder
-    entry_date?: SortOrder
-    account_id?: SortOrder
-    debit?: SortOrder
-    credit?: SortOrder
-    reference_type?: SortOrderInput | SortOrder
-    reference_id?: SortOrderInput | SortOrder
-    batch_id?: SortOrderInput | SortOrder
-    description?: SortOrder
-    notes?: SortOrderInput | SortOrder
-    is_reconciled?: SortOrder
-    reconciled_date?: SortOrderInput | SortOrder
-    created_by?: SortOrder
-    approved_by?: SortOrderInput | SortOrder
-    approved_date?: SortOrderInput | SortOrder
-    createdAt?: SortOrder
-    updatedAt?: SortOrder
-    journal_id?: SortOrderInput | SortOrder
-    period_id?: SortOrderInput | SortOrder
-    statement_line?: BankStatementLineOrderByWithRelationInput
-    account?: ChartOfAccountOrderByWithRelationInput
-    journal?: JournalOrderByWithRelationInput
-    period?: FiscalPeriodOrderByWithRelationInput
-  }
-
-  export type JournalEntryWhereUniqueInput = Prisma.AtLeast<{
-    id?: string
-    entry_no?: string
-    AND?: JournalEntryWhereInput | JournalEntryWhereInput[]
-    OR?: JournalEntryWhereInput[]
-    NOT?: JournalEntryWhereInput | JournalEntryWhereInput[]
-    entry_date?: DateTimeFilter<"JournalEntry"> | Date | string
-    account_id?: StringFilter<"JournalEntry"> | string
-    debit?: FloatFilter<"JournalEntry"> | number
-    credit?: FloatFilter<"JournalEntry"> | number
-    reference_type?: StringNullableFilter<"JournalEntry"> | string | null
-    reference_id?: StringNullableFilter<"JournalEntry"> | string | null
-    batch_id?: StringNullableFilter<"JournalEntry"> | string | null
-    description?: StringFilter<"JournalEntry"> | string
-    notes?: StringNullableFilter<"JournalEntry"> | string | null
-    is_reconciled?: BoolFilter<"JournalEntry"> | boolean
-    reconciled_date?: DateTimeNullableFilter<"JournalEntry"> | Date | string | null
-    created_by?: StringFilter<"JournalEntry"> | string
-    approved_by?: StringNullableFilter<"JournalEntry"> | string | null
-    approved_date?: DateTimeNullableFilter<"JournalEntry"> | Date | string | null
-    createdAt?: DateTimeFilter<"JournalEntry"> | Date | string
-    updatedAt?: DateTimeFilter<"JournalEntry"> | Date | string
-    journal_id?: StringNullableFilter<"JournalEntry"> | string | null
-    period_id?: StringNullableFilter<"JournalEntry"> | string | null
-    statement_line?: XOR<BankStatementLineNullableScalarRelationFilter, BankStatementLineWhereInput> | null
-    account?: XOR<ChartOfAccountScalarRelationFilter, ChartOfAccountWhereInput>
-    journal?: XOR<JournalNullableScalarRelationFilter, JournalWhereInput> | null
-    period?: XOR<FiscalPeriodNullableScalarRelationFilter, FiscalPeriodWhereInput> | null
-  }, "id" | "entry_no">
-
-  export type JournalEntryOrderByWithAggregationInput = {
-    id?: SortOrder
-    entry_no?: SortOrder
-    entry_date?: SortOrder
-    account_id?: SortOrder
-    debit?: SortOrder
-    credit?: SortOrder
-    reference_type?: SortOrderInput | SortOrder
-    reference_id?: SortOrderInput | SortOrder
-    batch_id?: SortOrderInput | SortOrder
-    description?: SortOrder
-    notes?: SortOrderInput | SortOrder
-    is_reconciled?: SortOrder
-    reconciled_date?: SortOrderInput | SortOrder
-    created_by?: SortOrder
-    approved_by?: SortOrderInput | SortOrder
-    approved_date?: SortOrderInput | SortOrder
-    createdAt?: SortOrder
-    updatedAt?: SortOrder
-    journal_id?: SortOrderInput | SortOrder
-    period_id?: SortOrderInput | SortOrder
-    _count?: JournalEntryCountOrderByAggregateInput
-    _avg?: JournalEntryAvgOrderByAggregateInput
-    _max?: JournalEntryMaxOrderByAggregateInput
-    _min?: JournalEntryMinOrderByAggregateInput
-    _sum?: JournalEntrySumOrderByAggregateInput
-  }
-
-  export type JournalEntryScalarWhereWithAggregatesInput = {
-    AND?: JournalEntryScalarWhereWithAggregatesInput | JournalEntryScalarWhereWithAggregatesInput[]
-    OR?: JournalEntryScalarWhereWithAggregatesInput[]
-    NOT?: JournalEntryScalarWhereWithAggregatesInput | JournalEntryScalarWhereWithAggregatesInput[]
-    id?: StringWithAggregatesFilter<"JournalEntry"> | string
-    entry_no?: StringWithAggregatesFilter<"JournalEntry"> | string
-    entry_date?: DateTimeWithAggregatesFilter<"JournalEntry"> | Date | string
-    account_id?: StringWithAggregatesFilter<"JournalEntry"> | string
-    debit?: FloatWithAggregatesFilter<"JournalEntry"> | number
-    credit?: FloatWithAggregatesFilter<"JournalEntry"> | number
-    reference_type?: StringNullableWithAggregatesFilter<"JournalEntry"> | string | null
-    reference_id?: StringNullableWithAggregatesFilter<"JournalEntry"> | string | null
-    batch_id?: StringNullableWithAggregatesFilter<"JournalEntry"> | string | null
-    description?: StringWithAggregatesFilter<"JournalEntry"> | string
-    notes?: StringNullableWithAggregatesFilter<"JournalEntry"> | string | null
-    is_reconciled?: BoolWithAggregatesFilter<"JournalEntry"> | boolean
-    reconciled_date?: DateTimeNullableWithAggregatesFilter<"JournalEntry"> | Date | string | null
-    created_by?: StringWithAggregatesFilter<"JournalEntry"> | string
-    approved_by?: StringNullableWithAggregatesFilter<"JournalEntry"> | string | null
-    approved_date?: DateTimeNullableWithAggregatesFilter<"JournalEntry"> | Date | string | null
-    createdAt?: DateTimeWithAggregatesFilter<"JournalEntry"> | Date | string
-    updatedAt?: DateTimeWithAggregatesFilter<"JournalEntry"> | Date | string
-    journal_id?: StringNullableWithAggregatesFilter<"JournalEntry"> | string | null
-    period_id?: StringNullableWithAggregatesFilter<"JournalEntry"> | string | null
   }
 
   export type BudgetWhereInput = {
@@ -169712,10 +167981,8 @@ export namespace Prisma {
     reference?: StringNullableFilter<"BankStatementLine"> | string | null
     is_reconciled?: BoolFilter<"BankStatementLine"> | boolean
     reconciled_date?: DateTimeNullableFilter<"BankStatementLine"> | Date | string | null
-    journal_entry_id?: StringNullableFilter<"BankStatementLine"> | string | null
     createdAt?: DateTimeFilter<"BankStatementLine"> | Date | string
     updatedAt?: DateTimeFilter<"BankStatementLine"> | Date | string
-    journal_entry?: XOR<JournalEntryNullableScalarRelationFilter, JournalEntryWhereInput> | null
     statement?: XOR<BankStatementScalarRelationFilter, BankStatementWhereInput>
   }
 
@@ -169728,16 +167995,13 @@ export namespace Prisma {
     reference?: SortOrderInput | SortOrder
     is_reconciled?: SortOrder
     reconciled_date?: SortOrderInput | SortOrder
-    journal_entry_id?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
-    journal_entry?: JournalEntryOrderByWithRelationInput
     statement?: BankStatementOrderByWithRelationInput
   }
 
   export type BankStatementLineWhereUniqueInput = Prisma.AtLeast<{
     id?: string
-    journal_entry_id?: string
     AND?: BankStatementLineWhereInput | BankStatementLineWhereInput[]
     OR?: BankStatementLineWhereInput[]
     NOT?: BankStatementLineWhereInput | BankStatementLineWhereInput[]
@@ -169750,9 +168014,8 @@ export namespace Prisma {
     reconciled_date?: DateTimeNullableFilter<"BankStatementLine"> | Date | string | null
     createdAt?: DateTimeFilter<"BankStatementLine"> | Date | string
     updatedAt?: DateTimeFilter<"BankStatementLine"> | Date | string
-    journal_entry?: XOR<JournalEntryNullableScalarRelationFilter, JournalEntryWhereInput> | null
     statement?: XOR<BankStatementScalarRelationFilter, BankStatementWhereInput>
-  }, "id" | "journal_entry_id">
+  }, "id">
 
   export type BankStatementLineOrderByWithAggregationInput = {
     id?: SortOrder
@@ -169763,7 +168026,6 @@ export namespace Prisma {
     reference?: SortOrderInput | SortOrder
     is_reconciled?: SortOrder
     reconciled_date?: SortOrderInput | SortOrder
-    journal_entry_id?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     _count?: BankStatementLineCountOrderByAggregateInput
@@ -169785,7 +168047,6 @@ export namespace Prisma {
     reference?: StringNullableWithAggregatesFilter<"BankStatementLine"> | string | null
     is_reconciled?: BoolWithAggregatesFilter<"BankStatementLine"> | boolean
     reconciled_date?: DateTimeNullableWithAggregatesFilter<"BankStatementLine"> | Date | string | null
-    journal_entry_id?: StringNullableWithAggregatesFilter<"BankStatementLine"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"BankStatementLine"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"BankStatementLine"> | Date | string
   }
@@ -169923,6 +168184,7 @@ export namespace Prisma {
     bank_name?: StringNullableFilter<"ARPayment"> | string | null
     check_no?: StringNullableFilter<"ARPayment"> | string | null
     transaction_id?: StringNullableFilter<"ARPayment"> | string | null
+    idempotencyKey?: StringNullableFilter<"ARPayment"> | string | null
     notes?: StringNullableFilter<"ARPayment"> | string | null
     createdAt?: DateTimeFilter<"ARPayment"> | Date | string
     updatedAt?: DateTimeFilter<"ARPayment"> | Date | string
@@ -169939,6 +168201,7 @@ export namespace Prisma {
     bank_name?: SortOrderInput | SortOrder
     check_no?: SortOrderInput | SortOrder
     transaction_id?: SortOrderInput | SortOrder
+    idempotencyKey?: SortOrderInput | SortOrder
     notes?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -169948,6 +168211,7 @@ export namespace Prisma {
   export type ARPaymentWhereUniqueInput = Prisma.AtLeast<{
     id?: string
     payment_no?: string
+    idempotencyKey?: string
     AND?: ARPaymentWhereInput | ARPaymentWhereInput[]
     OR?: ARPaymentWhereInput[]
     NOT?: ARPaymentWhereInput | ARPaymentWhereInput[]
@@ -169962,7 +168226,7 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"ARPayment"> | Date | string
     updatedAt?: DateTimeFilter<"ARPayment"> | Date | string
     account_receivable?: XOR<AccountReceivableScalarRelationFilter, AccountReceivableWhereInput>
-  }, "id" | "payment_no">
+  }, "id" | "payment_no" | "idempotencyKey">
 
   export type ARPaymentOrderByWithAggregationInput = {
     id?: SortOrder
@@ -169974,6 +168238,7 @@ export namespace Prisma {
     bank_name?: SortOrderInput | SortOrder
     check_no?: SortOrderInput | SortOrder
     transaction_id?: SortOrderInput | SortOrder
+    idempotencyKey?: SortOrderInput | SortOrder
     notes?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -169997,6 +168262,7 @@ export namespace Prisma {
     bank_name?: StringNullableWithAggregatesFilter<"ARPayment"> | string | null
     check_no?: StringNullableWithAggregatesFilter<"ARPayment"> | string | null
     transaction_id?: StringNullableWithAggregatesFilter<"ARPayment"> | string | null
+    idempotencyKey?: StringNullableWithAggregatesFilter<"ARPayment"> | string | null
     notes?: StringNullableWithAggregatesFilter<"ARPayment"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"ARPayment"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"ARPayment"> | Date | string
@@ -170151,6 +168417,7 @@ export namespace Prisma {
     bank_name?: StringNullableFilter<"APPayment"> | string | null
     check_no?: StringNullableFilter<"APPayment"> | string | null
     transaction_id?: StringNullableFilter<"APPayment"> | string | null
+    idempotencyKey?: StringNullableFilter<"APPayment"> | string | null
     notes?: StringNullableFilter<"APPayment"> | string | null
     createdAt?: DateTimeFilter<"APPayment"> | Date | string
     updatedAt?: DateTimeFilter<"APPayment"> | Date | string
@@ -170167,6 +168434,7 @@ export namespace Prisma {
     bank_name?: SortOrderInput | SortOrder
     check_no?: SortOrderInput | SortOrder
     transaction_id?: SortOrderInput | SortOrder
+    idempotencyKey?: SortOrderInput | SortOrder
     notes?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -170176,6 +168444,7 @@ export namespace Prisma {
   export type APPaymentWhereUniqueInput = Prisma.AtLeast<{
     id?: string
     payment_no?: string
+    idempotencyKey?: string
     AND?: APPaymentWhereInput | APPaymentWhereInput[]
     OR?: APPaymentWhereInput[]
     NOT?: APPaymentWhereInput | APPaymentWhereInput[]
@@ -170190,7 +168459,7 @@ export namespace Prisma {
     createdAt?: DateTimeFilter<"APPayment"> | Date | string
     updatedAt?: DateTimeFilter<"APPayment"> | Date | string
     account_payable?: XOR<AccountPayableScalarRelationFilter, AccountPayableWhereInput>
-  }, "id" | "payment_no">
+  }, "id" | "payment_no" | "idempotencyKey">
 
   export type APPaymentOrderByWithAggregationInput = {
     id?: SortOrder
@@ -170202,6 +168471,7 @@ export namespace Prisma {
     bank_name?: SortOrderInput | SortOrder
     check_no?: SortOrderInput | SortOrder
     transaction_id?: SortOrderInput | SortOrder
+    idempotencyKey?: SortOrderInput | SortOrder
     notes?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -170225,6 +168495,7 @@ export namespace Prisma {
     bank_name?: StringNullableWithAggregatesFilter<"APPayment"> | string | null
     check_no?: StringNullableWithAggregatesFilter<"APPayment"> | string | null
     transaction_id?: StringNullableWithAggregatesFilter<"APPayment"> | string | null
+    idempotencyKey?: StringNullableWithAggregatesFilter<"APPayment"> | string | null
     notes?: StringNullableWithAggregatesFilter<"APPayment"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"APPayment"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"APPayment"> | Date | string
@@ -171975,6 +170246,7 @@ export namespace Prisma {
     total_credit?: DecimalFilter<"JournalHeader"> | Decimal | DecimalJsLike | number | string
     source_type?: StringNullableFilter<"JournalHeader"> | string | null
     source_id?: StringNullableFilter<"JournalHeader"> | string | null
+    idempotencyKey?: StringNullableFilter<"JournalHeader"> | string | null
     created_by?: StringFilter<"JournalHeader"> | string
     created_at?: DateTimeFilter<"JournalHeader"> | Date | string
     branch?: XOR<BranchNullableScalarRelationFilter, BranchWhereInput> | null
@@ -171995,6 +170267,7 @@ export namespace Prisma {
     total_credit?: SortOrder
     source_type?: SortOrderInput | SortOrder
     source_id?: SortOrderInput | SortOrder
+    idempotencyKey?: SortOrderInput | SortOrder
     created_by?: SortOrder
     created_at?: SortOrder
     branch?: BranchOrderByWithRelationInput
@@ -172006,6 +170279,7 @@ export namespace Prisma {
   export type JournalHeaderWhereUniqueInput = Prisma.AtLeast<{
     id?: string
     entry_no?: string
+    idempotencyKey?: string
     AND?: JournalHeaderWhereInput | JournalHeaderWhereInput[]
     OR?: JournalHeaderWhereInput[]
     NOT?: JournalHeaderWhereInput | JournalHeaderWhereInput[]
@@ -172024,7 +170298,7 @@ export namespace Prisma {
     journal?: XOR<JournalNullableScalarRelationFilter, JournalWhereInput> | null
     period?: XOR<FiscalPeriodScalarRelationFilter, FiscalPeriodWhereInput>
     lines?: JournalLineListRelationFilter
-  }, "id" | "entry_no">
+  }, "id" | "entry_no" | "idempotencyKey">
 
   export type JournalHeaderOrderByWithAggregationInput = {
     id?: SortOrder
@@ -172038,6 +170312,7 @@ export namespace Prisma {
     total_credit?: SortOrder
     source_type?: SortOrderInput | SortOrder
     source_id?: SortOrderInput | SortOrder
+    idempotencyKey?: SortOrderInput | SortOrder
     created_by?: SortOrder
     created_at?: SortOrder
     _count?: JournalHeaderCountOrderByAggregateInput
@@ -172062,6 +170337,7 @@ export namespace Prisma {
     total_credit?: DecimalWithAggregatesFilter<"JournalHeader"> | Decimal | DecimalJsLike | number | string
     source_type?: StringNullableWithAggregatesFilter<"JournalHeader"> | string | null
     source_id?: StringNullableWithAggregatesFilter<"JournalHeader"> | string | null
+    idempotencyKey?: StringNullableWithAggregatesFilter<"JournalHeader"> | string | null
     created_by?: StringWithAggregatesFilter<"JournalHeader"> | string
     created_at?: DateTimeWithAggregatesFilter<"JournalHeader"> | Date | string
   }
@@ -178210,6 +176486,7 @@ export namespace Prisma {
     paymentDate?: Date | string
     method: $Enums.PaymentMethod
     reference?: string | null
+    idempotencyKey?: string | null
     notes?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -178226,6 +176503,7 @@ export namespace Prisma {
     paymentDate?: Date | string
     method: $Enums.PaymentMethod
     reference?: string | null
+    idempotencyKey?: string | null
     createdById: string
     notes?: string | null
     createdAt?: Date | string
@@ -178238,6 +176516,7 @@ export namespace Prisma {
     paymentDate?: DateTimeFieldUpdateOperationsInput | Date | string
     method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
     reference?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -178254,6 +176533,7 @@ export namespace Prisma {
     paymentDate?: DateTimeFieldUpdateOperationsInput | Date | string
     method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
     reference?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     createdById?: StringFieldUpdateOperationsInput | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -178268,6 +176548,7 @@ export namespace Prisma {
     paymentDate?: Date | string
     method: $Enums.PaymentMethod
     reference?: string | null
+    idempotencyKey?: string | null
     createdById: string
     notes?: string | null
     createdAt?: Date | string
@@ -178280,6 +176561,7 @@ export namespace Prisma {
     paymentDate?: DateTimeFieldUpdateOperationsInput | Date | string
     method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
     reference?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -178293,6 +176575,7 @@ export namespace Prisma {
     paymentDate?: DateTimeFieldUpdateOperationsInput | Date | string
     method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
     reference?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     createdById?: StringFieldUpdateOperationsInput | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -181061,7 +179344,6 @@ export namespace Prisma {
     budgets?: BudgetCreateNestedManyWithoutAccountInput
     parent?: ChartOfAccountCreateNestedOneWithoutChildrenInput
     children?: ChartOfAccountCreateNestedManyWithoutParentInput
-    journal_entries?: JournalEntryCreateNestedManyWithoutAccountInput
     journal_lines?: JournalLineCreateNestedManyWithoutAccountInput
   }
 
@@ -181082,7 +179364,6 @@ export namespace Prisma {
     bank_statements?: BankStatementUncheckedCreateNestedManyWithoutAccountInput
     budgets?: BudgetUncheckedCreateNestedManyWithoutAccountInput
     children?: ChartOfAccountUncheckedCreateNestedManyWithoutParentInput
-    journal_entries?: JournalEntryUncheckedCreateNestedManyWithoutAccountInput
     journal_lines?: JournalLineUncheckedCreateNestedManyWithoutAccountInput
   }
 
@@ -181103,7 +179384,6 @@ export namespace Prisma {
     budgets?: BudgetUpdateManyWithoutAccountNestedInput
     parent?: ChartOfAccountUpdateOneWithoutChildrenNestedInput
     children?: ChartOfAccountUpdateManyWithoutParentNestedInput
-    journal_entries?: JournalEntryUpdateManyWithoutAccountNestedInput
     journal_lines?: JournalLineUpdateManyWithoutAccountNestedInput
   }
 
@@ -181124,7 +179404,6 @@ export namespace Prisma {
     bank_statements?: BankStatementUncheckedUpdateManyWithoutAccountNestedInput
     budgets?: BudgetUncheckedUpdateManyWithoutAccountNestedInput
     children?: ChartOfAccountUncheckedUpdateManyWithoutParentNestedInput
-    journal_entries?: JournalEntryUncheckedUpdateManyWithoutAccountNestedInput
     journal_lines?: JournalLineUncheckedUpdateManyWithoutAccountNestedInput
   }
 
@@ -181183,7 +179462,6 @@ export namespace Prisma {
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
-    entries?: JournalEntryCreateNestedManyWithoutJournalInput
     headers?: JournalHeaderCreateNestedManyWithoutJournalInput
   }
 
@@ -181195,7 +179473,6 @@ export namespace Prisma {
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
-    entries?: JournalEntryUncheckedCreateNestedManyWithoutJournalInput
     headers?: JournalHeaderUncheckedCreateNestedManyWithoutJournalInput
   }
 
@@ -181207,7 +179484,6 @@ export namespace Prisma {
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    entries?: JournalEntryUpdateManyWithoutJournalNestedInput
     headers?: JournalHeaderUpdateManyWithoutJournalNestedInput
   }
 
@@ -181219,7 +179495,6 @@ export namespace Prisma {
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    entries?: JournalEntryUncheckedUpdateManyWithoutJournalNestedInput
     headers?: JournalHeaderUncheckedUpdateManyWithoutJournalNestedInput
   }
 
@@ -181339,7 +179614,6 @@ export namespace Prisma {
     lockedAt?: Date | string | null
     fiscalYear: FiscalYearCreateNestedOneWithoutPeriodsInput
     lockedBy?: UserCreateNestedOneWithoutLockedPeriodsInput
-    entries?: JournalEntryCreateNestedManyWithoutPeriodInput
     headers?: JournalHeaderCreateNestedManyWithoutPeriodInput
   }
 
@@ -181355,7 +179629,6 @@ export namespace Prisma {
     isLocked?: boolean
     lockedAt?: Date | string | null
     lockedById?: string | null
-    entries?: JournalEntryUncheckedCreateNestedManyWithoutPeriodInput
     headers?: JournalHeaderUncheckedCreateNestedManyWithoutPeriodInput
   }
 
@@ -181371,7 +179644,6 @@ export namespace Prisma {
     lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fiscalYear?: FiscalYearUpdateOneRequiredWithoutPeriodsNestedInput
     lockedBy?: UserUpdateOneWithoutLockedPeriodsNestedInput
-    entries?: JournalEntryUpdateManyWithoutPeriodNestedInput
     headers?: JournalHeaderUpdateManyWithoutPeriodNestedInput
   }
 
@@ -181387,7 +179659,6 @@ export namespace Prisma {
     isLocked?: BoolFieldUpdateOperationsInput | boolean
     lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     lockedById?: NullableStringFieldUpdateOperationsInput | string | null
-    entries?: JournalEntryUncheckedUpdateManyWithoutPeriodNestedInput
     headers?: JournalHeaderUncheckedUpdateManyWithoutPeriodNestedInput
   }
 
@@ -181429,168 +179700,6 @@ export namespace Prisma {
     isLocked?: BoolFieldUpdateOperationsInput | boolean
     lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     lockedById?: NullableStringFieldUpdateOperationsInput | string | null
-  }
-
-  export type JournalEntryCreateInput = {
-    id?: string
-    entry_no: string
-    entry_date?: Date | string
-    debit?: number
-    credit?: number
-    reference_type?: string | null
-    reference_id?: string | null
-    batch_id?: string | null
-    description: string
-    notes?: string | null
-    is_reconciled?: boolean
-    reconciled_date?: Date | string | null
-    created_by: string
-    approved_by?: string | null
-    approved_date?: Date | string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    statement_line?: BankStatementLineCreateNestedOneWithoutJournal_entryInput
-    account: ChartOfAccountCreateNestedOneWithoutJournal_entriesInput
-    journal?: JournalCreateNestedOneWithoutEntriesInput
-    period?: FiscalPeriodCreateNestedOneWithoutEntriesInput
-  }
-
-  export type JournalEntryUncheckedCreateInput = {
-    id?: string
-    entry_no: string
-    entry_date?: Date | string
-    account_id: string
-    debit?: number
-    credit?: number
-    reference_type?: string | null
-    reference_id?: string | null
-    batch_id?: string | null
-    description: string
-    notes?: string | null
-    is_reconciled?: boolean
-    reconciled_date?: Date | string | null
-    created_by: string
-    approved_by?: string | null
-    approved_date?: Date | string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    journal_id?: string | null
-    period_id?: string | null
-    statement_line?: BankStatementLineUncheckedCreateNestedOneWithoutJournal_entryInput
-  }
-
-  export type JournalEntryUpdateInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    entry_no?: StringFieldUpdateOperationsInput | string
-    entry_date?: DateTimeFieldUpdateOperationsInput | Date | string
-    debit?: FloatFieldUpdateOperationsInput | number
-    credit?: FloatFieldUpdateOperationsInput | number
-    reference_type?: NullableStringFieldUpdateOperationsInput | string | null
-    reference_id?: NullableStringFieldUpdateOperationsInput | string | null
-    batch_id?: NullableStringFieldUpdateOperationsInput | string | null
-    description?: StringFieldUpdateOperationsInput | string
-    notes?: NullableStringFieldUpdateOperationsInput | string | null
-    is_reconciled?: BoolFieldUpdateOperationsInput | boolean
-    reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    created_by?: StringFieldUpdateOperationsInput | string
-    approved_by?: NullableStringFieldUpdateOperationsInput | string | null
-    approved_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    statement_line?: BankStatementLineUpdateOneWithoutJournal_entryNestedInput
-    account?: ChartOfAccountUpdateOneRequiredWithoutJournal_entriesNestedInput
-    journal?: JournalUpdateOneWithoutEntriesNestedInput
-    period?: FiscalPeriodUpdateOneWithoutEntriesNestedInput
-  }
-
-  export type JournalEntryUncheckedUpdateInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    entry_no?: StringFieldUpdateOperationsInput | string
-    entry_date?: DateTimeFieldUpdateOperationsInput | Date | string
-    account_id?: StringFieldUpdateOperationsInput | string
-    debit?: FloatFieldUpdateOperationsInput | number
-    credit?: FloatFieldUpdateOperationsInput | number
-    reference_type?: NullableStringFieldUpdateOperationsInput | string | null
-    reference_id?: NullableStringFieldUpdateOperationsInput | string | null
-    batch_id?: NullableStringFieldUpdateOperationsInput | string | null
-    description?: StringFieldUpdateOperationsInput | string
-    notes?: NullableStringFieldUpdateOperationsInput | string | null
-    is_reconciled?: BoolFieldUpdateOperationsInput | boolean
-    reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    created_by?: StringFieldUpdateOperationsInput | string
-    approved_by?: NullableStringFieldUpdateOperationsInput | string | null
-    approved_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    journal_id?: NullableStringFieldUpdateOperationsInput | string | null
-    period_id?: NullableStringFieldUpdateOperationsInput | string | null
-    statement_line?: BankStatementLineUncheckedUpdateOneWithoutJournal_entryNestedInput
-  }
-
-  export type JournalEntryCreateManyInput = {
-    id?: string
-    entry_no: string
-    entry_date?: Date | string
-    account_id: string
-    debit?: number
-    credit?: number
-    reference_type?: string | null
-    reference_id?: string | null
-    batch_id?: string | null
-    description: string
-    notes?: string | null
-    is_reconciled?: boolean
-    reconciled_date?: Date | string | null
-    created_by: string
-    approved_by?: string | null
-    approved_date?: Date | string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    journal_id?: string | null
-    period_id?: string | null
-  }
-
-  export type JournalEntryUpdateManyMutationInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    entry_no?: StringFieldUpdateOperationsInput | string
-    entry_date?: DateTimeFieldUpdateOperationsInput | Date | string
-    debit?: FloatFieldUpdateOperationsInput | number
-    credit?: FloatFieldUpdateOperationsInput | number
-    reference_type?: NullableStringFieldUpdateOperationsInput | string | null
-    reference_id?: NullableStringFieldUpdateOperationsInput | string | null
-    batch_id?: NullableStringFieldUpdateOperationsInput | string | null
-    description?: StringFieldUpdateOperationsInput | string
-    notes?: NullableStringFieldUpdateOperationsInput | string | null
-    is_reconciled?: BoolFieldUpdateOperationsInput | boolean
-    reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    created_by?: StringFieldUpdateOperationsInput | string
-    approved_by?: NullableStringFieldUpdateOperationsInput | string | null
-    approved_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-  }
-
-  export type JournalEntryUncheckedUpdateManyInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    entry_no?: StringFieldUpdateOperationsInput | string
-    entry_date?: DateTimeFieldUpdateOperationsInput | Date | string
-    account_id?: StringFieldUpdateOperationsInput | string
-    debit?: FloatFieldUpdateOperationsInput | number
-    credit?: FloatFieldUpdateOperationsInput | number
-    reference_type?: NullableStringFieldUpdateOperationsInput | string | null
-    reference_id?: NullableStringFieldUpdateOperationsInput | string | null
-    batch_id?: NullableStringFieldUpdateOperationsInput | string | null
-    description?: StringFieldUpdateOperationsInput | string
-    notes?: NullableStringFieldUpdateOperationsInput | string | null
-    is_reconciled?: BoolFieldUpdateOperationsInput | boolean
-    reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    created_by?: StringFieldUpdateOperationsInput | string
-    approved_by?: NullableStringFieldUpdateOperationsInput | string | null
-    approved_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    journal_id?: NullableStringFieldUpdateOperationsInput | string | null
-    period_id?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type BudgetCreateInput = {
@@ -181849,7 +179958,6 @@ export namespace Prisma {
     reconciled_date?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
-    journal_entry?: JournalEntryCreateNestedOneWithoutStatement_lineInput
     statement: BankStatementCreateNestedOneWithoutTransactionsInput
   }
 
@@ -181862,7 +179970,6 @@ export namespace Prisma {
     reference?: string | null
     is_reconciled?: boolean
     reconciled_date?: Date | string | null
-    journal_entry_id?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -181877,7 +179984,6 @@ export namespace Prisma {
     reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    journal_entry?: JournalEntryUpdateOneWithoutStatement_lineNestedInput
     statement?: BankStatementUpdateOneRequiredWithoutTransactionsNestedInput
   }
 
@@ -181890,7 +179996,6 @@ export namespace Prisma {
     reference?: NullableStringFieldUpdateOperationsInput | string | null
     is_reconciled?: BoolFieldUpdateOperationsInput | boolean
     reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    journal_entry_id?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -181904,7 +180009,6 @@ export namespace Prisma {
     reference?: string | null
     is_reconciled?: boolean
     reconciled_date?: Date | string | null
-    journal_entry_id?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -181930,7 +180034,6 @@ export namespace Prisma {
     reference?: NullableStringFieldUpdateOperationsInput | string | null
     is_reconciled?: BoolFieldUpdateOperationsInput | boolean
     reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    journal_entry_id?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -182087,6 +180190,7 @@ export namespace Prisma {
     bank_name?: string | null
     check_no?: string | null
     transaction_id?: string | null
+    idempotencyKey?: string | null
     notes?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -182103,6 +180207,7 @@ export namespace Prisma {
     bank_name?: string | null
     check_no?: string | null
     transaction_id?: string | null
+    idempotencyKey?: string | null
     notes?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -182117,6 +180222,7 @@ export namespace Prisma {
     bank_name?: NullableStringFieldUpdateOperationsInput | string | null
     check_no?: NullableStringFieldUpdateOperationsInput | string | null
     transaction_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -182133,6 +180239,7 @@ export namespace Prisma {
     bank_name?: NullableStringFieldUpdateOperationsInput | string | null
     check_no?: NullableStringFieldUpdateOperationsInput | string | null
     transaction_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -182148,6 +180255,7 @@ export namespace Prisma {
     bank_name?: string | null
     check_no?: string | null
     transaction_id?: string | null
+    idempotencyKey?: string | null
     notes?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -182162,6 +180270,7 @@ export namespace Prisma {
     bank_name?: NullableStringFieldUpdateOperationsInput | string | null
     check_no?: NullableStringFieldUpdateOperationsInput | string | null
     transaction_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -182177,6 +180286,7 @@ export namespace Prisma {
     bank_name?: NullableStringFieldUpdateOperationsInput | string | null
     check_no?: NullableStringFieldUpdateOperationsInput | string | null
     transaction_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -182346,6 +180456,7 @@ export namespace Prisma {
     bank_name?: string | null
     check_no?: string | null
     transaction_id?: string | null
+    idempotencyKey?: string | null
     notes?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -182362,6 +180473,7 @@ export namespace Prisma {
     bank_name?: string | null
     check_no?: string | null
     transaction_id?: string | null
+    idempotencyKey?: string | null
     notes?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -182376,6 +180488,7 @@ export namespace Prisma {
     bank_name?: NullableStringFieldUpdateOperationsInput | string | null
     check_no?: NullableStringFieldUpdateOperationsInput | string | null
     transaction_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -182392,6 +180505,7 @@ export namespace Prisma {
     bank_name?: NullableStringFieldUpdateOperationsInput | string | null
     check_no?: NullableStringFieldUpdateOperationsInput | string | null
     transaction_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -182407,6 +180521,7 @@ export namespace Prisma {
     bank_name?: string | null
     check_no?: string | null
     transaction_id?: string | null
+    idempotencyKey?: string | null
     notes?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -182421,6 +180536,7 @@ export namespace Prisma {
     bank_name?: NullableStringFieldUpdateOperationsInput | string | null
     check_no?: NullableStringFieldUpdateOperationsInput | string | null
     transaction_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -182436,6 +180552,7 @@ export namespace Prisma {
     bank_name?: NullableStringFieldUpdateOperationsInput | string | null
     check_no?: NullableStringFieldUpdateOperationsInput | string | null
     transaction_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -184352,6 +182469,7 @@ export namespace Prisma {
     total_credit: Decimal | DecimalJsLike | number | string
     source_type?: string | null
     source_id?: string | null
+    idempotencyKey?: string | null
     created_by: string
     created_at?: Date | string
     branch?: BranchCreateNestedOneWithoutJournal_headersInput
@@ -184372,6 +182490,7 @@ export namespace Prisma {
     total_credit: Decimal | DecimalJsLike | number | string
     source_type?: string | null
     source_id?: string | null
+    idempotencyKey?: string | null
     created_by: string
     created_at?: Date | string
     lines?: JournalLineUncheckedCreateNestedManyWithoutHeaderInput
@@ -184386,6 +182505,7 @@ export namespace Prisma {
     total_credit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     source_type?: NullableStringFieldUpdateOperationsInput | string | null
     source_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     created_by?: StringFieldUpdateOperationsInput | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     branch?: BranchUpdateOneWithoutJournal_headersNestedInput
@@ -184406,6 +182526,7 @@ export namespace Prisma {
     total_credit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     source_type?: NullableStringFieldUpdateOperationsInput | string | null
     source_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     created_by?: StringFieldUpdateOperationsInput | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     lines?: JournalLineUncheckedUpdateManyWithoutHeaderNestedInput
@@ -184423,6 +182544,7 @@ export namespace Prisma {
     total_credit: Decimal | DecimalJsLike | number | string
     source_type?: string | null
     source_id?: string | null
+    idempotencyKey?: string | null
     created_by: string
     created_at?: Date | string
   }
@@ -184436,6 +182558,7 @@ export namespace Prisma {
     total_credit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     source_type?: NullableStringFieldUpdateOperationsInput | string | null
     source_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     created_by?: StringFieldUpdateOperationsInput | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -184452,6 +182575,7 @@ export namespace Prisma {
     total_credit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     source_type?: NullableStringFieldUpdateOperationsInput | string | null
     source_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     created_by?: StringFieldUpdateOperationsInput | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -191018,6 +189142,7 @@ export namespace Prisma {
     paymentDate?: SortOrder
     method?: SortOrder
     reference?: SortOrder
+    idempotencyKey?: SortOrder
     createdById?: SortOrder
     notes?: SortOrder
     createdAt?: SortOrder
@@ -191036,6 +189161,7 @@ export namespace Prisma {
     paymentDate?: SortOrder
     method?: SortOrder
     reference?: SortOrder
+    idempotencyKey?: SortOrder
     createdById?: SortOrder
     notes?: SortOrder
     createdAt?: SortOrder
@@ -191050,6 +189176,7 @@ export namespace Prisma {
     paymentDate?: SortOrder
     method?: SortOrder
     reference?: SortOrder
+    idempotencyKey?: SortOrder
     createdById?: SortOrder
     notes?: SortOrder
     createdAt?: SortOrder
@@ -192927,12 +191054,6 @@ export namespace Prisma {
     none?: ChartOfAccountWhereInput
   }
 
-  export type JournalEntryListRelationFilter = {
-    every?: JournalEntryWhereInput
-    some?: JournalEntryWhereInput
-    none?: JournalEntryWhereInput
-  }
-
   export type JournalLineListRelationFilter = {
     every?: JournalLineWhereInput
     some?: JournalLineWhereInput
@@ -192944,10 +191065,6 @@ export namespace Prisma {
   }
 
   export type ChartOfAccountOrderByRelationAggregateInput = {
-    _count?: SortOrder
-  }
-
-  export type JournalEntryOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -193162,105 +191279,6 @@ export namespace Prisma {
     lockedById?: SortOrder
   }
 
-  export type BankStatementLineNullableScalarRelationFilter = {
-    is?: BankStatementLineWhereInput | null
-    isNot?: BankStatementLineWhereInput | null
-  }
-
-  export type ChartOfAccountScalarRelationFilter = {
-    is?: ChartOfAccountWhereInput
-    isNot?: ChartOfAccountWhereInput
-  }
-
-  export type JournalNullableScalarRelationFilter = {
-    is?: JournalWhereInput | null
-    isNot?: JournalWhereInput | null
-  }
-
-  export type FiscalPeriodNullableScalarRelationFilter = {
-    is?: FiscalPeriodWhereInput | null
-    isNot?: FiscalPeriodWhereInput | null
-  }
-
-  export type JournalEntryCountOrderByAggregateInput = {
-    id?: SortOrder
-    entry_no?: SortOrder
-    entry_date?: SortOrder
-    account_id?: SortOrder
-    debit?: SortOrder
-    credit?: SortOrder
-    reference_type?: SortOrder
-    reference_id?: SortOrder
-    batch_id?: SortOrder
-    description?: SortOrder
-    notes?: SortOrder
-    is_reconciled?: SortOrder
-    reconciled_date?: SortOrder
-    created_by?: SortOrder
-    approved_by?: SortOrder
-    approved_date?: SortOrder
-    createdAt?: SortOrder
-    updatedAt?: SortOrder
-    journal_id?: SortOrder
-    period_id?: SortOrder
-  }
-
-  export type JournalEntryAvgOrderByAggregateInput = {
-    debit?: SortOrder
-    credit?: SortOrder
-  }
-
-  export type JournalEntryMaxOrderByAggregateInput = {
-    id?: SortOrder
-    entry_no?: SortOrder
-    entry_date?: SortOrder
-    account_id?: SortOrder
-    debit?: SortOrder
-    credit?: SortOrder
-    reference_type?: SortOrder
-    reference_id?: SortOrder
-    batch_id?: SortOrder
-    description?: SortOrder
-    notes?: SortOrder
-    is_reconciled?: SortOrder
-    reconciled_date?: SortOrder
-    created_by?: SortOrder
-    approved_by?: SortOrder
-    approved_date?: SortOrder
-    createdAt?: SortOrder
-    updatedAt?: SortOrder
-    journal_id?: SortOrder
-    period_id?: SortOrder
-  }
-
-  export type JournalEntryMinOrderByAggregateInput = {
-    id?: SortOrder
-    entry_no?: SortOrder
-    entry_date?: SortOrder
-    account_id?: SortOrder
-    debit?: SortOrder
-    credit?: SortOrder
-    reference_type?: SortOrder
-    reference_id?: SortOrder
-    batch_id?: SortOrder
-    description?: SortOrder
-    notes?: SortOrder
-    is_reconciled?: SortOrder
-    reconciled_date?: SortOrder
-    created_by?: SortOrder
-    approved_by?: SortOrder
-    approved_date?: SortOrder
-    createdAt?: SortOrder
-    updatedAt?: SortOrder
-    journal_id?: SortOrder
-    period_id?: SortOrder
-  }
-
-  export type JournalEntrySumOrderByAggregateInput = {
-    debit?: SortOrder
-    credit?: SortOrder
-  }
-
   export type EnumPeriodTypeFilter<$PrismaModel = never> = {
     equals?: $Enums.PeriodType | EnumPeriodTypeFieldRefInput<$PrismaModel>
     in?: $Enums.PeriodType[] | ListEnumPeriodTypeFieldRefInput<$PrismaModel>
@@ -193273,6 +191291,11 @@ export namespace Prisma {
     in?: $Enums.BudgetStatus[] | ListEnumBudgetStatusFieldRefInput<$PrismaModel>
     notIn?: $Enums.BudgetStatus[] | ListEnumBudgetStatusFieldRefInput<$PrismaModel>
     not?: NestedEnumBudgetStatusFilter<$PrismaModel> | $Enums.BudgetStatus
+  }
+
+  export type ChartOfAccountScalarRelationFilter = {
+    is?: ChartOfAccountWhereInput
+    isNot?: ChartOfAccountWhereInput
   }
 
   export type BudgetAccount_idFiscal_yearPeriod_startCompoundUniqueInput = {
@@ -193432,11 +191455,6 @@ export namespace Prisma {
     updatedAt?: SortOrder
   }
 
-  export type JournalEntryNullableScalarRelationFilter = {
-    is?: JournalEntryWhereInput | null
-    isNot?: JournalEntryWhereInput | null
-  }
-
   export type BankStatementScalarRelationFilter = {
     is?: BankStatementWhereInput
     isNot?: BankStatementWhereInput
@@ -193451,7 +191469,6 @@ export namespace Prisma {
     reference?: SortOrder
     is_reconciled?: SortOrder
     reconciled_date?: SortOrder
-    journal_entry_id?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -193469,7 +191486,6 @@ export namespace Prisma {
     reference?: SortOrder
     is_reconciled?: SortOrder
     reconciled_date?: SortOrder
-    journal_entry_id?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -193483,7 +191499,6 @@ export namespace Prisma {
     reference?: SortOrder
     is_reconciled?: SortOrder
     reconciled_date?: SortOrder
-    journal_entry_id?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
   }
@@ -193608,6 +191623,7 @@ export namespace Prisma {
     bank_name?: SortOrder
     check_no?: SortOrder
     transaction_id?: SortOrder
+    idempotencyKey?: SortOrder
     notes?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -193627,6 +191643,7 @@ export namespace Prisma {
     bank_name?: SortOrder
     check_no?: SortOrder
     transaction_id?: SortOrder
+    idempotencyKey?: SortOrder
     notes?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -193642,6 +191659,7 @@ export namespace Prisma {
     bank_name?: SortOrder
     check_no?: SortOrder
     transaction_id?: SortOrder
+    idempotencyKey?: SortOrder
     notes?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -193778,6 +191796,7 @@ export namespace Prisma {
     bank_name?: SortOrder
     check_no?: SortOrder
     transaction_id?: SortOrder
+    idempotencyKey?: SortOrder
     notes?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -193797,6 +191816,7 @@ export namespace Prisma {
     bank_name?: SortOrder
     check_no?: SortOrder
     transaction_id?: SortOrder
+    idempotencyKey?: SortOrder
     notes?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -193812,6 +191832,7 @@ export namespace Prisma {
     bank_name?: SortOrder
     check_no?: SortOrder
     transaction_id?: SortOrder
+    idempotencyKey?: SortOrder
     notes?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -195077,6 +193098,11 @@ export namespace Prisma {
     _max?: NestedEnumAuditActionFilter<$PrismaModel>
   }
 
+  export type JournalNullableScalarRelationFilter = {
+    is?: JournalWhereInput | null
+    isNot?: JournalWhereInput | null
+  }
+
   export type FiscalPeriodScalarRelationFilter = {
     is?: FiscalPeriodWhereInput
     isNot?: FiscalPeriodWhereInput
@@ -195094,6 +193120,7 @@ export namespace Prisma {
     total_credit?: SortOrder
     source_type?: SortOrder
     source_id?: SortOrder
+    idempotencyKey?: SortOrder
     created_by?: SortOrder
     created_at?: SortOrder
   }
@@ -195115,6 +193142,7 @@ export namespace Prisma {
     total_credit?: SortOrder
     source_type?: SortOrder
     source_id?: SortOrder
+    idempotencyKey?: SortOrder
     created_by?: SortOrder
     created_at?: SortOrder
   }
@@ -195131,6 +193159,7 @@ export namespace Prisma {
     total_credit?: SortOrder
     source_type?: SortOrder
     source_id?: SortOrder
+    idempotencyKey?: SortOrder
     created_by?: SortOrder
     created_at?: SortOrder
   }
@@ -203681,13 +201710,6 @@ export namespace Prisma {
     connect?: ChartOfAccountWhereUniqueInput | ChartOfAccountWhereUniqueInput[]
   }
 
-  export type JournalEntryCreateNestedManyWithoutAccountInput = {
-    create?: XOR<JournalEntryCreateWithoutAccountInput, JournalEntryUncheckedCreateWithoutAccountInput> | JournalEntryCreateWithoutAccountInput[] | JournalEntryUncheckedCreateWithoutAccountInput[]
-    connectOrCreate?: JournalEntryCreateOrConnectWithoutAccountInput | JournalEntryCreateOrConnectWithoutAccountInput[]
-    createMany?: JournalEntryCreateManyAccountInputEnvelope
-    connect?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-  }
-
   export type JournalLineCreateNestedManyWithoutAccountInput = {
     create?: XOR<JournalLineCreateWithoutAccountInput, JournalLineUncheckedCreateWithoutAccountInput> | JournalLineCreateWithoutAccountInput[] | JournalLineUncheckedCreateWithoutAccountInput[]
     connectOrCreate?: JournalLineCreateOrConnectWithoutAccountInput | JournalLineCreateOrConnectWithoutAccountInput[]
@@ -203714,13 +201736,6 @@ export namespace Prisma {
     connectOrCreate?: ChartOfAccountCreateOrConnectWithoutParentInput | ChartOfAccountCreateOrConnectWithoutParentInput[]
     createMany?: ChartOfAccountCreateManyParentInputEnvelope
     connect?: ChartOfAccountWhereUniqueInput | ChartOfAccountWhereUniqueInput[]
-  }
-
-  export type JournalEntryUncheckedCreateNestedManyWithoutAccountInput = {
-    create?: XOR<JournalEntryCreateWithoutAccountInput, JournalEntryUncheckedCreateWithoutAccountInput> | JournalEntryCreateWithoutAccountInput[] | JournalEntryUncheckedCreateWithoutAccountInput[]
-    connectOrCreate?: JournalEntryCreateOrConnectWithoutAccountInput | JournalEntryCreateOrConnectWithoutAccountInput[]
-    createMany?: JournalEntryCreateManyAccountInputEnvelope
-    connect?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
   }
 
   export type JournalLineUncheckedCreateNestedManyWithoutAccountInput = {
@@ -203786,20 +201801,6 @@ export namespace Prisma {
     deleteMany?: ChartOfAccountScalarWhereInput | ChartOfAccountScalarWhereInput[]
   }
 
-  export type JournalEntryUpdateManyWithoutAccountNestedInput = {
-    create?: XOR<JournalEntryCreateWithoutAccountInput, JournalEntryUncheckedCreateWithoutAccountInput> | JournalEntryCreateWithoutAccountInput[] | JournalEntryUncheckedCreateWithoutAccountInput[]
-    connectOrCreate?: JournalEntryCreateOrConnectWithoutAccountInput | JournalEntryCreateOrConnectWithoutAccountInput[]
-    upsert?: JournalEntryUpsertWithWhereUniqueWithoutAccountInput | JournalEntryUpsertWithWhereUniqueWithoutAccountInput[]
-    createMany?: JournalEntryCreateManyAccountInputEnvelope
-    set?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    disconnect?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    delete?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    connect?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    update?: JournalEntryUpdateWithWhereUniqueWithoutAccountInput | JournalEntryUpdateWithWhereUniqueWithoutAccountInput[]
-    updateMany?: JournalEntryUpdateManyWithWhereWithoutAccountInput | JournalEntryUpdateManyWithWhereWithoutAccountInput[]
-    deleteMany?: JournalEntryScalarWhereInput | JournalEntryScalarWhereInput[]
-  }
-
   export type JournalLineUpdateManyWithoutAccountNestedInput = {
     create?: XOR<JournalLineCreateWithoutAccountInput, JournalLineUncheckedCreateWithoutAccountInput> | JournalLineCreateWithoutAccountInput[] | JournalLineUncheckedCreateWithoutAccountInput[]
     connectOrCreate?: JournalLineCreateOrConnectWithoutAccountInput | JournalLineCreateOrConnectWithoutAccountInput[]
@@ -203856,20 +201857,6 @@ export namespace Prisma {
     deleteMany?: ChartOfAccountScalarWhereInput | ChartOfAccountScalarWhereInput[]
   }
 
-  export type JournalEntryUncheckedUpdateManyWithoutAccountNestedInput = {
-    create?: XOR<JournalEntryCreateWithoutAccountInput, JournalEntryUncheckedCreateWithoutAccountInput> | JournalEntryCreateWithoutAccountInput[] | JournalEntryUncheckedCreateWithoutAccountInput[]
-    connectOrCreate?: JournalEntryCreateOrConnectWithoutAccountInput | JournalEntryCreateOrConnectWithoutAccountInput[]
-    upsert?: JournalEntryUpsertWithWhereUniqueWithoutAccountInput | JournalEntryUpsertWithWhereUniqueWithoutAccountInput[]
-    createMany?: JournalEntryCreateManyAccountInputEnvelope
-    set?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    disconnect?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    delete?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    connect?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    update?: JournalEntryUpdateWithWhereUniqueWithoutAccountInput | JournalEntryUpdateWithWhereUniqueWithoutAccountInput[]
-    updateMany?: JournalEntryUpdateManyWithWhereWithoutAccountInput | JournalEntryUpdateManyWithWhereWithoutAccountInput[]
-    deleteMany?: JournalEntryScalarWhereInput | JournalEntryScalarWhereInput[]
-  }
-
   export type JournalLineUncheckedUpdateManyWithoutAccountNestedInput = {
     create?: XOR<JournalLineCreateWithoutAccountInput, JournalLineUncheckedCreateWithoutAccountInput> | JournalLineCreateWithoutAccountInput[] | JournalLineUncheckedCreateWithoutAccountInput[]
     connectOrCreate?: JournalLineCreateOrConnectWithoutAccountInput | JournalLineCreateOrConnectWithoutAccountInput[]
@@ -203884,25 +201871,11 @@ export namespace Prisma {
     deleteMany?: JournalLineScalarWhereInput | JournalLineScalarWhereInput[]
   }
 
-  export type JournalEntryCreateNestedManyWithoutJournalInput = {
-    create?: XOR<JournalEntryCreateWithoutJournalInput, JournalEntryUncheckedCreateWithoutJournalInput> | JournalEntryCreateWithoutJournalInput[] | JournalEntryUncheckedCreateWithoutJournalInput[]
-    connectOrCreate?: JournalEntryCreateOrConnectWithoutJournalInput | JournalEntryCreateOrConnectWithoutJournalInput[]
-    createMany?: JournalEntryCreateManyJournalInputEnvelope
-    connect?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-  }
-
   export type JournalHeaderCreateNestedManyWithoutJournalInput = {
     create?: XOR<JournalHeaderCreateWithoutJournalInput, JournalHeaderUncheckedCreateWithoutJournalInput> | JournalHeaderCreateWithoutJournalInput[] | JournalHeaderUncheckedCreateWithoutJournalInput[]
     connectOrCreate?: JournalHeaderCreateOrConnectWithoutJournalInput | JournalHeaderCreateOrConnectWithoutJournalInput[]
     createMany?: JournalHeaderCreateManyJournalInputEnvelope
     connect?: JournalHeaderWhereUniqueInput | JournalHeaderWhereUniqueInput[]
-  }
-
-  export type JournalEntryUncheckedCreateNestedManyWithoutJournalInput = {
-    create?: XOR<JournalEntryCreateWithoutJournalInput, JournalEntryUncheckedCreateWithoutJournalInput> | JournalEntryCreateWithoutJournalInput[] | JournalEntryUncheckedCreateWithoutJournalInput[]
-    connectOrCreate?: JournalEntryCreateOrConnectWithoutJournalInput | JournalEntryCreateOrConnectWithoutJournalInput[]
-    createMany?: JournalEntryCreateManyJournalInputEnvelope
-    connect?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
   }
 
   export type JournalHeaderUncheckedCreateNestedManyWithoutJournalInput = {
@@ -203914,20 +201887,6 @@ export namespace Prisma {
 
   export type EnumJournalTypeFieldUpdateOperationsInput = {
     set?: $Enums.JournalType
-  }
-
-  export type JournalEntryUpdateManyWithoutJournalNestedInput = {
-    create?: XOR<JournalEntryCreateWithoutJournalInput, JournalEntryUncheckedCreateWithoutJournalInput> | JournalEntryCreateWithoutJournalInput[] | JournalEntryUncheckedCreateWithoutJournalInput[]
-    connectOrCreate?: JournalEntryCreateOrConnectWithoutJournalInput | JournalEntryCreateOrConnectWithoutJournalInput[]
-    upsert?: JournalEntryUpsertWithWhereUniqueWithoutJournalInput | JournalEntryUpsertWithWhereUniqueWithoutJournalInput[]
-    createMany?: JournalEntryCreateManyJournalInputEnvelope
-    set?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    disconnect?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    delete?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    connect?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    update?: JournalEntryUpdateWithWhereUniqueWithoutJournalInput | JournalEntryUpdateWithWhereUniqueWithoutJournalInput[]
-    updateMany?: JournalEntryUpdateManyWithWhereWithoutJournalInput | JournalEntryUpdateManyWithWhereWithoutJournalInput[]
-    deleteMany?: JournalEntryScalarWhereInput | JournalEntryScalarWhereInput[]
   }
 
   export type JournalHeaderUpdateManyWithoutJournalNestedInput = {
@@ -203942,20 +201901,6 @@ export namespace Prisma {
     update?: JournalHeaderUpdateWithWhereUniqueWithoutJournalInput | JournalHeaderUpdateWithWhereUniqueWithoutJournalInput[]
     updateMany?: JournalHeaderUpdateManyWithWhereWithoutJournalInput | JournalHeaderUpdateManyWithWhereWithoutJournalInput[]
     deleteMany?: JournalHeaderScalarWhereInput | JournalHeaderScalarWhereInput[]
-  }
-
-  export type JournalEntryUncheckedUpdateManyWithoutJournalNestedInput = {
-    create?: XOR<JournalEntryCreateWithoutJournalInput, JournalEntryUncheckedCreateWithoutJournalInput> | JournalEntryCreateWithoutJournalInput[] | JournalEntryUncheckedCreateWithoutJournalInput[]
-    connectOrCreate?: JournalEntryCreateOrConnectWithoutJournalInput | JournalEntryCreateOrConnectWithoutJournalInput[]
-    upsert?: JournalEntryUpsertWithWhereUniqueWithoutJournalInput | JournalEntryUpsertWithWhereUniqueWithoutJournalInput[]
-    createMany?: JournalEntryCreateManyJournalInputEnvelope
-    set?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    disconnect?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    delete?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    connect?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    update?: JournalEntryUpdateWithWhereUniqueWithoutJournalInput | JournalEntryUpdateWithWhereUniqueWithoutJournalInput[]
-    updateMany?: JournalEntryUpdateManyWithWhereWithoutJournalInput | JournalEntryUpdateManyWithWhereWithoutJournalInput[]
-    deleteMany?: JournalEntryScalarWhereInput | JournalEntryScalarWhereInput[]
   }
 
   export type JournalHeaderUncheckedUpdateManyWithoutJournalNestedInput = {
@@ -204030,25 +201975,11 @@ export namespace Prisma {
     connect?: UserWhereUniqueInput
   }
 
-  export type JournalEntryCreateNestedManyWithoutPeriodInput = {
-    create?: XOR<JournalEntryCreateWithoutPeriodInput, JournalEntryUncheckedCreateWithoutPeriodInput> | JournalEntryCreateWithoutPeriodInput[] | JournalEntryUncheckedCreateWithoutPeriodInput[]
-    connectOrCreate?: JournalEntryCreateOrConnectWithoutPeriodInput | JournalEntryCreateOrConnectWithoutPeriodInput[]
-    createMany?: JournalEntryCreateManyPeriodInputEnvelope
-    connect?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-  }
-
   export type JournalHeaderCreateNestedManyWithoutPeriodInput = {
     create?: XOR<JournalHeaderCreateWithoutPeriodInput, JournalHeaderUncheckedCreateWithoutPeriodInput> | JournalHeaderCreateWithoutPeriodInput[] | JournalHeaderUncheckedCreateWithoutPeriodInput[]
     connectOrCreate?: JournalHeaderCreateOrConnectWithoutPeriodInput | JournalHeaderCreateOrConnectWithoutPeriodInput[]
     createMany?: JournalHeaderCreateManyPeriodInputEnvelope
     connect?: JournalHeaderWhereUniqueInput | JournalHeaderWhereUniqueInput[]
-  }
-
-  export type JournalEntryUncheckedCreateNestedManyWithoutPeriodInput = {
-    create?: XOR<JournalEntryCreateWithoutPeriodInput, JournalEntryUncheckedCreateWithoutPeriodInput> | JournalEntryCreateWithoutPeriodInput[] | JournalEntryUncheckedCreateWithoutPeriodInput[]
-    connectOrCreate?: JournalEntryCreateOrConnectWithoutPeriodInput | JournalEntryCreateOrConnectWithoutPeriodInput[]
-    createMany?: JournalEntryCreateManyPeriodInputEnvelope
-    connect?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
   }
 
   export type JournalHeaderUncheckedCreateNestedManyWithoutPeriodInput = {
@@ -204076,20 +202007,6 @@ export namespace Prisma {
     update?: XOR<XOR<UserUpdateToOneWithWhereWithoutLockedPeriodsInput, UserUpdateWithoutLockedPeriodsInput>, UserUncheckedUpdateWithoutLockedPeriodsInput>
   }
 
-  export type JournalEntryUpdateManyWithoutPeriodNestedInput = {
-    create?: XOR<JournalEntryCreateWithoutPeriodInput, JournalEntryUncheckedCreateWithoutPeriodInput> | JournalEntryCreateWithoutPeriodInput[] | JournalEntryUncheckedCreateWithoutPeriodInput[]
-    connectOrCreate?: JournalEntryCreateOrConnectWithoutPeriodInput | JournalEntryCreateOrConnectWithoutPeriodInput[]
-    upsert?: JournalEntryUpsertWithWhereUniqueWithoutPeriodInput | JournalEntryUpsertWithWhereUniqueWithoutPeriodInput[]
-    createMany?: JournalEntryCreateManyPeriodInputEnvelope
-    set?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    disconnect?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    delete?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    connect?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    update?: JournalEntryUpdateWithWhereUniqueWithoutPeriodInput | JournalEntryUpdateWithWhereUniqueWithoutPeriodInput[]
-    updateMany?: JournalEntryUpdateManyWithWhereWithoutPeriodInput | JournalEntryUpdateManyWithWhereWithoutPeriodInput[]
-    deleteMany?: JournalEntryScalarWhereInput | JournalEntryScalarWhereInput[]
-  }
-
   export type JournalHeaderUpdateManyWithoutPeriodNestedInput = {
     create?: XOR<JournalHeaderCreateWithoutPeriodInput, JournalHeaderUncheckedCreateWithoutPeriodInput> | JournalHeaderCreateWithoutPeriodInput[] | JournalHeaderUncheckedCreateWithoutPeriodInput[]
     connectOrCreate?: JournalHeaderCreateOrConnectWithoutPeriodInput | JournalHeaderCreateOrConnectWithoutPeriodInput[]
@@ -204104,20 +202021,6 @@ export namespace Prisma {
     deleteMany?: JournalHeaderScalarWhereInput | JournalHeaderScalarWhereInput[]
   }
 
-  export type JournalEntryUncheckedUpdateManyWithoutPeriodNestedInput = {
-    create?: XOR<JournalEntryCreateWithoutPeriodInput, JournalEntryUncheckedCreateWithoutPeriodInput> | JournalEntryCreateWithoutPeriodInput[] | JournalEntryUncheckedCreateWithoutPeriodInput[]
-    connectOrCreate?: JournalEntryCreateOrConnectWithoutPeriodInput | JournalEntryCreateOrConnectWithoutPeriodInput[]
-    upsert?: JournalEntryUpsertWithWhereUniqueWithoutPeriodInput | JournalEntryUpsertWithWhereUniqueWithoutPeriodInput[]
-    createMany?: JournalEntryCreateManyPeriodInputEnvelope
-    set?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    disconnect?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    delete?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    connect?: JournalEntryWhereUniqueInput | JournalEntryWhereUniqueInput[]
-    update?: JournalEntryUpdateWithWhereUniqueWithoutPeriodInput | JournalEntryUpdateWithWhereUniqueWithoutPeriodInput[]
-    updateMany?: JournalEntryUpdateManyWithWhereWithoutPeriodInput | JournalEntryUpdateManyWithWhereWithoutPeriodInput[]
-    deleteMany?: JournalEntryScalarWhereInput | JournalEntryScalarWhereInput[]
-  }
-
   export type JournalHeaderUncheckedUpdateManyWithoutPeriodNestedInput = {
     create?: XOR<JournalHeaderCreateWithoutPeriodInput, JournalHeaderUncheckedCreateWithoutPeriodInput> | JournalHeaderCreateWithoutPeriodInput[] | JournalHeaderUncheckedCreateWithoutPeriodInput[]
     connectOrCreate?: JournalHeaderCreateOrConnectWithoutPeriodInput | JournalHeaderCreateOrConnectWithoutPeriodInput[]
@@ -204130,84 +202033,6 @@ export namespace Prisma {
     update?: JournalHeaderUpdateWithWhereUniqueWithoutPeriodInput | JournalHeaderUpdateWithWhereUniqueWithoutPeriodInput[]
     updateMany?: JournalHeaderUpdateManyWithWhereWithoutPeriodInput | JournalHeaderUpdateManyWithWhereWithoutPeriodInput[]
     deleteMany?: JournalHeaderScalarWhereInput | JournalHeaderScalarWhereInput[]
-  }
-
-  export type BankStatementLineCreateNestedOneWithoutJournal_entryInput = {
-    create?: XOR<BankStatementLineCreateWithoutJournal_entryInput, BankStatementLineUncheckedCreateWithoutJournal_entryInput>
-    connectOrCreate?: BankStatementLineCreateOrConnectWithoutJournal_entryInput
-    connect?: BankStatementLineWhereUniqueInput
-  }
-
-  export type ChartOfAccountCreateNestedOneWithoutJournal_entriesInput = {
-    create?: XOR<ChartOfAccountCreateWithoutJournal_entriesInput, ChartOfAccountUncheckedCreateWithoutJournal_entriesInput>
-    connectOrCreate?: ChartOfAccountCreateOrConnectWithoutJournal_entriesInput
-    connect?: ChartOfAccountWhereUniqueInput
-  }
-
-  export type JournalCreateNestedOneWithoutEntriesInput = {
-    create?: XOR<JournalCreateWithoutEntriesInput, JournalUncheckedCreateWithoutEntriesInput>
-    connectOrCreate?: JournalCreateOrConnectWithoutEntriesInput
-    connect?: JournalWhereUniqueInput
-  }
-
-  export type FiscalPeriodCreateNestedOneWithoutEntriesInput = {
-    create?: XOR<FiscalPeriodCreateWithoutEntriesInput, FiscalPeriodUncheckedCreateWithoutEntriesInput>
-    connectOrCreate?: FiscalPeriodCreateOrConnectWithoutEntriesInput
-    connect?: FiscalPeriodWhereUniqueInput
-  }
-
-  export type BankStatementLineUncheckedCreateNestedOneWithoutJournal_entryInput = {
-    create?: XOR<BankStatementLineCreateWithoutJournal_entryInput, BankStatementLineUncheckedCreateWithoutJournal_entryInput>
-    connectOrCreate?: BankStatementLineCreateOrConnectWithoutJournal_entryInput
-    connect?: BankStatementLineWhereUniqueInput
-  }
-
-  export type BankStatementLineUpdateOneWithoutJournal_entryNestedInput = {
-    create?: XOR<BankStatementLineCreateWithoutJournal_entryInput, BankStatementLineUncheckedCreateWithoutJournal_entryInput>
-    connectOrCreate?: BankStatementLineCreateOrConnectWithoutJournal_entryInput
-    upsert?: BankStatementLineUpsertWithoutJournal_entryInput
-    disconnect?: BankStatementLineWhereInput | boolean
-    delete?: BankStatementLineWhereInput | boolean
-    connect?: BankStatementLineWhereUniqueInput
-    update?: XOR<XOR<BankStatementLineUpdateToOneWithWhereWithoutJournal_entryInput, BankStatementLineUpdateWithoutJournal_entryInput>, BankStatementLineUncheckedUpdateWithoutJournal_entryInput>
-  }
-
-  export type ChartOfAccountUpdateOneRequiredWithoutJournal_entriesNestedInput = {
-    create?: XOR<ChartOfAccountCreateWithoutJournal_entriesInput, ChartOfAccountUncheckedCreateWithoutJournal_entriesInput>
-    connectOrCreate?: ChartOfAccountCreateOrConnectWithoutJournal_entriesInput
-    upsert?: ChartOfAccountUpsertWithoutJournal_entriesInput
-    connect?: ChartOfAccountWhereUniqueInput
-    update?: XOR<XOR<ChartOfAccountUpdateToOneWithWhereWithoutJournal_entriesInput, ChartOfAccountUpdateWithoutJournal_entriesInput>, ChartOfAccountUncheckedUpdateWithoutJournal_entriesInput>
-  }
-
-  export type JournalUpdateOneWithoutEntriesNestedInput = {
-    create?: XOR<JournalCreateWithoutEntriesInput, JournalUncheckedCreateWithoutEntriesInput>
-    connectOrCreate?: JournalCreateOrConnectWithoutEntriesInput
-    upsert?: JournalUpsertWithoutEntriesInput
-    disconnect?: JournalWhereInput | boolean
-    delete?: JournalWhereInput | boolean
-    connect?: JournalWhereUniqueInput
-    update?: XOR<XOR<JournalUpdateToOneWithWhereWithoutEntriesInput, JournalUpdateWithoutEntriesInput>, JournalUncheckedUpdateWithoutEntriesInput>
-  }
-
-  export type FiscalPeriodUpdateOneWithoutEntriesNestedInput = {
-    create?: XOR<FiscalPeriodCreateWithoutEntriesInput, FiscalPeriodUncheckedCreateWithoutEntriesInput>
-    connectOrCreate?: FiscalPeriodCreateOrConnectWithoutEntriesInput
-    upsert?: FiscalPeriodUpsertWithoutEntriesInput
-    disconnect?: FiscalPeriodWhereInput | boolean
-    delete?: FiscalPeriodWhereInput | boolean
-    connect?: FiscalPeriodWhereUniqueInput
-    update?: XOR<XOR<FiscalPeriodUpdateToOneWithWhereWithoutEntriesInput, FiscalPeriodUpdateWithoutEntriesInput>, FiscalPeriodUncheckedUpdateWithoutEntriesInput>
-  }
-
-  export type BankStatementLineUncheckedUpdateOneWithoutJournal_entryNestedInput = {
-    create?: XOR<BankStatementLineCreateWithoutJournal_entryInput, BankStatementLineUncheckedCreateWithoutJournal_entryInput>
-    connectOrCreate?: BankStatementLineCreateOrConnectWithoutJournal_entryInput
-    upsert?: BankStatementLineUpsertWithoutJournal_entryInput
-    disconnect?: BankStatementLineWhereInput | boolean
-    delete?: BankStatementLineWhereInput | boolean
-    connect?: BankStatementLineWhereUniqueInput
-    update?: XOR<XOR<BankStatementLineUpdateToOneWithWhereWithoutJournal_entryInput, BankStatementLineUpdateWithoutJournal_entryInput>, BankStatementLineUncheckedUpdateWithoutJournal_entryInput>
   }
 
   export type ChartOfAccountCreateNestedOneWithoutBudgetsInput = {
@@ -204304,26 +202129,10 @@ export namespace Prisma {
     deleteMany?: BankStatementLineScalarWhereInput | BankStatementLineScalarWhereInput[]
   }
 
-  export type JournalEntryCreateNestedOneWithoutStatement_lineInput = {
-    create?: XOR<JournalEntryCreateWithoutStatement_lineInput, JournalEntryUncheckedCreateWithoutStatement_lineInput>
-    connectOrCreate?: JournalEntryCreateOrConnectWithoutStatement_lineInput
-    connect?: JournalEntryWhereUniqueInput
-  }
-
   export type BankStatementCreateNestedOneWithoutTransactionsInput = {
     create?: XOR<BankStatementCreateWithoutTransactionsInput, BankStatementUncheckedCreateWithoutTransactionsInput>
     connectOrCreate?: BankStatementCreateOrConnectWithoutTransactionsInput
     connect?: BankStatementWhereUniqueInput
-  }
-
-  export type JournalEntryUpdateOneWithoutStatement_lineNestedInput = {
-    create?: XOR<JournalEntryCreateWithoutStatement_lineInput, JournalEntryUncheckedCreateWithoutStatement_lineInput>
-    connectOrCreate?: JournalEntryCreateOrConnectWithoutStatement_lineInput
-    upsert?: JournalEntryUpsertWithoutStatement_lineInput
-    disconnect?: JournalEntryWhereInput | boolean
-    delete?: JournalEntryWhereInput | boolean
-    connect?: JournalEntryWhereUniqueInput
-    update?: XOR<XOR<JournalEntryUpdateToOneWithWhereWithoutStatement_lineInput, JournalEntryUpdateWithoutStatement_lineInput>, JournalEntryUncheckedUpdateWithoutStatement_lineInput>
   }
 
   export type BankStatementUpdateOneRequiredWithoutTransactionsNestedInput = {
@@ -207222,7 +205031,6 @@ export namespace Prisma {
     isLocked?: boolean
     lockedAt?: Date | string | null
     fiscalYear: FiscalYearCreateNestedOneWithoutPeriodsInput
-    entries?: JournalEntryCreateNestedManyWithoutPeriodInput
     headers?: JournalHeaderCreateNestedManyWithoutPeriodInput
   }
 
@@ -207237,7 +205045,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     isLocked?: boolean
     lockedAt?: Date | string | null
-    entries?: JournalEntryUncheckedCreateNestedManyWithoutPeriodInput
     headers?: JournalHeaderUncheckedCreateNestedManyWithoutPeriodInput
   }
 
@@ -207423,6 +205230,7 @@ export namespace Prisma {
     paymentDate?: Date | string
     method: $Enums.PaymentMethod
     reference?: string | null
+    idempotencyKey?: string | null
     notes?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -207438,6 +205246,7 @@ export namespace Prisma {
     paymentDate?: Date | string
     method: $Enums.PaymentMethod
     reference?: string | null
+    idempotencyKey?: string | null
     notes?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -209471,6 +207280,7 @@ export namespace Prisma {
     paymentDate?: DateTimeFilter<"Payment"> | Date | string
     method?: EnumPaymentMethodFilter<"Payment"> | $Enums.PaymentMethod
     reference?: StringNullableFilter<"Payment"> | string | null
+    idempotencyKey?: StringNullableFilter<"Payment"> | string | null
     createdById?: StringFilter<"Payment"> | string
     notes?: StringNullableFilter<"Payment"> | string | null
     createdAt?: DateTimeFilter<"Payment"> | Date | string
@@ -210763,6 +208573,7 @@ export namespace Prisma {
     total_credit: Decimal | DecimalJsLike | number | string
     source_type?: string | null
     source_id?: string | null
+    idempotencyKey?: string | null
     created_by: string
     created_at?: Date | string
     journal?: JournalCreateNestedOneWithoutHeadersInput
@@ -210781,6 +208592,7 @@ export namespace Prisma {
     total_credit: Decimal | DecimalJsLike | number | string
     source_type?: string | null
     source_id?: string | null
+    idempotencyKey?: string | null
     created_by: string
     created_at?: Date | string
     lines?: JournalLineUncheckedCreateNestedManyWithoutHeaderInput
@@ -211684,6 +209496,7 @@ export namespace Prisma {
     total_credit?: DecimalFilter<"JournalHeader"> | Decimal | DecimalJsLike | number | string
     source_type?: StringNullableFilter<"JournalHeader"> | string | null
     source_id?: StringNullableFilter<"JournalHeader"> | string | null
+    idempotencyKey?: StringNullableFilter<"JournalHeader"> | string | null
     created_by?: StringFilter<"JournalHeader"> | string
     created_at?: DateTimeFilter<"JournalHeader"> | Date | string
   }
@@ -218429,6 +216242,7 @@ export namespace Prisma {
     paymentDate?: Date | string
     method: $Enums.PaymentMethod
     reference?: string | null
+    idempotencyKey?: string | null
     notes?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -218443,6 +216257,7 @@ export namespace Prisma {
     paymentDate?: Date | string
     method: $Enums.PaymentMethod
     reference?: string | null
+    idempotencyKey?: string | null
     createdById: string
     notes?: string | null
     createdAt?: Date | string
@@ -218637,6 +216452,7 @@ export namespace Prisma {
     paymentDate?: Date | string
     method: $Enums.PaymentMethod
     reference?: string | null
+    idempotencyKey?: string | null
     notes?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -218651,6 +216467,7 @@ export namespace Prisma {
     paymentDate?: Date | string
     method: $Enums.PaymentMethod
     reference?: string | null
+    idempotencyKey?: string | null
     createdById: string
     notes?: string | null
     createdAt?: Date | string
@@ -230431,7 +228248,6 @@ export namespace Prisma {
     bank_statements?: BankStatementCreateNestedManyWithoutAccountInput
     budgets?: BudgetCreateNestedManyWithoutAccountInput
     parent?: ChartOfAccountCreateNestedOneWithoutChildrenInput
-    journal_entries?: JournalEntryCreateNestedManyWithoutAccountInput
     journal_lines?: JournalLineCreateNestedManyWithoutAccountInput
   }
 
@@ -230451,7 +228267,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     bank_statements?: BankStatementUncheckedCreateNestedManyWithoutAccountInput
     budgets?: BudgetUncheckedCreateNestedManyWithoutAccountInput
-    journal_entries?: JournalEntryUncheckedCreateNestedManyWithoutAccountInput
     journal_lines?: JournalLineUncheckedCreateNestedManyWithoutAccountInput
   }
 
@@ -230476,7 +228291,6 @@ export namespace Prisma {
     bank_statements?: BankStatementCreateNestedManyWithoutAccountInput
     budgets?: BudgetCreateNestedManyWithoutAccountInput
     children?: ChartOfAccountCreateNestedManyWithoutParentInput
-    journal_entries?: JournalEntryCreateNestedManyWithoutAccountInput
     journal_lines?: JournalLineCreateNestedManyWithoutAccountInput
   }
 
@@ -230496,7 +228310,6 @@ export namespace Prisma {
     bank_statements?: BankStatementUncheckedCreateNestedManyWithoutAccountInput
     budgets?: BudgetUncheckedCreateNestedManyWithoutAccountInput
     children?: ChartOfAccountUncheckedCreateNestedManyWithoutParentInput
-    journal_entries?: JournalEntryUncheckedCreateNestedManyWithoutAccountInput
     journal_lines?: JournalLineUncheckedCreateNestedManyWithoutAccountInput
   }
 
@@ -230507,62 +228320,6 @@ export namespace Prisma {
 
   export type ChartOfAccountCreateManyParentInputEnvelope = {
     data: ChartOfAccountCreateManyParentInput | ChartOfAccountCreateManyParentInput[]
-    skipDuplicates?: boolean
-  }
-
-  export type JournalEntryCreateWithoutAccountInput = {
-    id?: string
-    entry_no: string
-    entry_date?: Date | string
-    debit?: number
-    credit?: number
-    reference_type?: string | null
-    reference_id?: string | null
-    batch_id?: string | null
-    description: string
-    notes?: string | null
-    is_reconciled?: boolean
-    reconciled_date?: Date | string | null
-    created_by: string
-    approved_by?: string | null
-    approved_date?: Date | string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    statement_line?: BankStatementLineCreateNestedOneWithoutJournal_entryInput
-    journal?: JournalCreateNestedOneWithoutEntriesInput
-    period?: FiscalPeriodCreateNestedOneWithoutEntriesInput
-  }
-
-  export type JournalEntryUncheckedCreateWithoutAccountInput = {
-    id?: string
-    entry_no: string
-    entry_date?: Date | string
-    debit?: number
-    credit?: number
-    reference_type?: string | null
-    reference_id?: string | null
-    batch_id?: string | null
-    description: string
-    notes?: string | null
-    is_reconciled?: boolean
-    reconciled_date?: Date | string | null
-    created_by: string
-    approved_by?: string | null
-    approved_date?: Date | string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    journal_id?: string | null
-    period_id?: string | null
-    statement_line?: BankStatementLineUncheckedCreateNestedOneWithoutJournal_entryInput
-  }
-
-  export type JournalEntryCreateOrConnectWithoutAccountInput = {
-    where: JournalEntryWhereUniqueInput
-    create: XOR<JournalEntryCreateWithoutAccountInput, JournalEntryUncheckedCreateWithoutAccountInput>
-  }
-
-  export type JournalEntryCreateManyAccountInputEnvelope = {
-    data: JournalEntryCreateManyAccountInput | JournalEntryCreateManyAccountInput[]
     skipDuplicates?: boolean
   }
 
@@ -230669,7 +228426,6 @@ export namespace Prisma {
     bank_statements?: BankStatementUpdateManyWithoutAccountNestedInput
     budgets?: BudgetUpdateManyWithoutAccountNestedInput
     parent?: ChartOfAccountUpdateOneWithoutChildrenNestedInput
-    journal_entries?: JournalEntryUpdateManyWithoutAccountNestedInput
     journal_lines?: JournalLineUpdateManyWithoutAccountNestedInput
   }
 
@@ -230689,7 +228445,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     bank_statements?: BankStatementUncheckedUpdateManyWithoutAccountNestedInput
     budgets?: BudgetUncheckedUpdateManyWithoutAccountNestedInput
-    journal_entries?: JournalEntryUncheckedUpdateManyWithoutAccountNestedInput
     journal_lines?: JournalLineUncheckedUpdateManyWithoutAccountNestedInput
   }
 
@@ -230728,48 +228483,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFilter<"ChartOfAccount"> | Date | string
   }
 
-  export type JournalEntryUpsertWithWhereUniqueWithoutAccountInput = {
-    where: JournalEntryWhereUniqueInput
-    update: XOR<JournalEntryUpdateWithoutAccountInput, JournalEntryUncheckedUpdateWithoutAccountInput>
-    create: XOR<JournalEntryCreateWithoutAccountInput, JournalEntryUncheckedCreateWithoutAccountInput>
-  }
-
-  export type JournalEntryUpdateWithWhereUniqueWithoutAccountInput = {
-    where: JournalEntryWhereUniqueInput
-    data: XOR<JournalEntryUpdateWithoutAccountInput, JournalEntryUncheckedUpdateWithoutAccountInput>
-  }
-
-  export type JournalEntryUpdateManyWithWhereWithoutAccountInput = {
-    where: JournalEntryScalarWhereInput
-    data: XOR<JournalEntryUpdateManyMutationInput, JournalEntryUncheckedUpdateManyWithoutAccountInput>
-  }
-
-  export type JournalEntryScalarWhereInput = {
-    AND?: JournalEntryScalarWhereInput | JournalEntryScalarWhereInput[]
-    OR?: JournalEntryScalarWhereInput[]
-    NOT?: JournalEntryScalarWhereInput | JournalEntryScalarWhereInput[]
-    id?: StringFilter<"JournalEntry"> | string
-    entry_no?: StringFilter<"JournalEntry"> | string
-    entry_date?: DateTimeFilter<"JournalEntry"> | Date | string
-    account_id?: StringFilter<"JournalEntry"> | string
-    debit?: FloatFilter<"JournalEntry"> | number
-    credit?: FloatFilter<"JournalEntry"> | number
-    reference_type?: StringNullableFilter<"JournalEntry"> | string | null
-    reference_id?: StringNullableFilter<"JournalEntry"> | string | null
-    batch_id?: StringNullableFilter<"JournalEntry"> | string | null
-    description?: StringFilter<"JournalEntry"> | string
-    notes?: StringNullableFilter<"JournalEntry"> | string | null
-    is_reconciled?: BoolFilter<"JournalEntry"> | boolean
-    reconciled_date?: DateTimeNullableFilter<"JournalEntry"> | Date | string | null
-    created_by?: StringFilter<"JournalEntry"> | string
-    approved_by?: StringNullableFilter<"JournalEntry"> | string | null
-    approved_date?: DateTimeNullableFilter<"JournalEntry"> | Date | string | null
-    createdAt?: DateTimeFilter<"JournalEntry"> | Date | string
-    updatedAt?: DateTimeFilter<"JournalEntry"> | Date | string
-    journal_id?: StringNullableFilter<"JournalEntry"> | string | null
-    period_id?: StringNullableFilter<"JournalEntry"> | string | null
-  }
-
   export type JournalLineUpsertWithWhereUniqueWithoutAccountInput = {
     where: JournalLineWhereUniqueInput
     update: XOR<JournalLineUpdateWithoutAccountInput, JournalLineUncheckedUpdateWithoutAccountInput>
@@ -230799,62 +228512,6 @@ export namespace Prisma {
     credit?: DecimalFilter<"JournalLine"> | Decimal | DecimalJsLike | number | string
   }
 
-  export type JournalEntryCreateWithoutJournalInput = {
-    id?: string
-    entry_no: string
-    entry_date?: Date | string
-    debit?: number
-    credit?: number
-    reference_type?: string | null
-    reference_id?: string | null
-    batch_id?: string | null
-    description: string
-    notes?: string | null
-    is_reconciled?: boolean
-    reconciled_date?: Date | string | null
-    created_by: string
-    approved_by?: string | null
-    approved_date?: Date | string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    statement_line?: BankStatementLineCreateNestedOneWithoutJournal_entryInput
-    account: ChartOfAccountCreateNestedOneWithoutJournal_entriesInput
-    period?: FiscalPeriodCreateNestedOneWithoutEntriesInput
-  }
-
-  export type JournalEntryUncheckedCreateWithoutJournalInput = {
-    id?: string
-    entry_no: string
-    entry_date?: Date | string
-    account_id: string
-    debit?: number
-    credit?: number
-    reference_type?: string | null
-    reference_id?: string | null
-    batch_id?: string | null
-    description: string
-    notes?: string | null
-    is_reconciled?: boolean
-    reconciled_date?: Date | string | null
-    created_by: string
-    approved_by?: string | null
-    approved_date?: Date | string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    period_id?: string | null
-    statement_line?: BankStatementLineUncheckedCreateNestedOneWithoutJournal_entryInput
-  }
-
-  export type JournalEntryCreateOrConnectWithoutJournalInput = {
-    where: JournalEntryWhereUniqueInput
-    create: XOR<JournalEntryCreateWithoutJournalInput, JournalEntryUncheckedCreateWithoutJournalInput>
-  }
-
-  export type JournalEntryCreateManyJournalInputEnvelope = {
-    data: JournalEntryCreateManyJournalInput | JournalEntryCreateManyJournalInput[]
-    skipDuplicates?: boolean
-  }
-
   export type JournalHeaderCreateWithoutJournalInput = {
     id?: string
     entry_no: string
@@ -230864,6 +228521,7 @@ export namespace Prisma {
     total_credit: Decimal | DecimalJsLike | number | string
     source_type?: string | null
     source_id?: string | null
+    idempotencyKey?: string | null
     created_by: string
     created_at?: Date | string
     branch?: BranchCreateNestedOneWithoutJournal_headersInput
@@ -230882,6 +228540,7 @@ export namespace Prisma {
     total_credit: Decimal | DecimalJsLike | number | string
     source_type?: string | null
     source_id?: string | null
+    idempotencyKey?: string | null
     created_by: string
     created_at?: Date | string
     lines?: JournalLineUncheckedCreateNestedManyWithoutHeaderInput
@@ -230895,22 +228554,6 @@ export namespace Prisma {
   export type JournalHeaderCreateManyJournalInputEnvelope = {
     data: JournalHeaderCreateManyJournalInput | JournalHeaderCreateManyJournalInput[]
     skipDuplicates?: boolean
-  }
-
-  export type JournalEntryUpsertWithWhereUniqueWithoutJournalInput = {
-    where: JournalEntryWhereUniqueInput
-    update: XOR<JournalEntryUpdateWithoutJournalInput, JournalEntryUncheckedUpdateWithoutJournalInput>
-    create: XOR<JournalEntryCreateWithoutJournalInput, JournalEntryUncheckedCreateWithoutJournalInput>
-  }
-
-  export type JournalEntryUpdateWithWhereUniqueWithoutJournalInput = {
-    where: JournalEntryWhereUniqueInput
-    data: XOR<JournalEntryUpdateWithoutJournalInput, JournalEntryUncheckedUpdateWithoutJournalInput>
-  }
-
-  export type JournalEntryUpdateManyWithWhereWithoutJournalInput = {
-    where: JournalEntryScalarWhereInput
-    data: XOR<JournalEntryUpdateManyMutationInput, JournalEntryUncheckedUpdateManyWithoutJournalInput>
   }
 
   export type JournalHeaderUpsertWithWhereUniqueWithoutJournalInput = {
@@ -230940,7 +228583,6 @@ export namespace Prisma {
     isLocked?: boolean
     lockedAt?: Date | string | null
     lockedBy?: UserCreateNestedOneWithoutLockedPeriodsInput
-    entries?: JournalEntryCreateNestedManyWithoutPeriodInput
     headers?: JournalHeaderCreateNestedManyWithoutPeriodInput
   }
 
@@ -230955,7 +228597,6 @@ export namespace Prisma {
     isLocked?: boolean
     lockedAt?: Date | string | null
     lockedById?: string | null
-    entries?: JournalEntryUncheckedCreateNestedManyWithoutPeriodInput
     headers?: JournalHeaderUncheckedCreateNestedManyWithoutPeriodInput
   }
 
@@ -231135,62 +228776,6 @@ export namespace Prisma {
     create: XOR<UserCreateWithoutLockedPeriodsInput, UserUncheckedCreateWithoutLockedPeriodsInput>
   }
 
-  export type JournalEntryCreateWithoutPeriodInput = {
-    id?: string
-    entry_no: string
-    entry_date?: Date | string
-    debit?: number
-    credit?: number
-    reference_type?: string | null
-    reference_id?: string | null
-    batch_id?: string | null
-    description: string
-    notes?: string | null
-    is_reconciled?: boolean
-    reconciled_date?: Date | string | null
-    created_by: string
-    approved_by?: string | null
-    approved_date?: Date | string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    statement_line?: BankStatementLineCreateNestedOneWithoutJournal_entryInput
-    account: ChartOfAccountCreateNestedOneWithoutJournal_entriesInput
-    journal?: JournalCreateNestedOneWithoutEntriesInput
-  }
-
-  export type JournalEntryUncheckedCreateWithoutPeriodInput = {
-    id?: string
-    entry_no: string
-    entry_date?: Date | string
-    account_id: string
-    debit?: number
-    credit?: number
-    reference_type?: string | null
-    reference_id?: string | null
-    batch_id?: string | null
-    description: string
-    notes?: string | null
-    is_reconciled?: boolean
-    reconciled_date?: Date | string | null
-    created_by: string
-    approved_by?: string | null
-    approved_date?: Date | string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    journal_id?: string | null
-    statement_line?: BankStatementLineUncheckedCreateNestedOneWithoutJournal_entryInput
-  }
-
-  export type JournalEntryCreateOrConnectWithoutPeriodInput = {
-    where: JournalEntryWhereUniqueInput
-    create: XOR<JournalEntryCreateWithoutPeriodInput, JournalEntryUncheckedCreateWithoutPeriodInput>
-  }
-
-  export type JournalEntryCreateManyPeriodInputEnvelope = {
-    data: JournalEntryCreateManyPeriodInput | JournalEntryCreateManyPeriodInput[]
-    skipDuplicates?: boolean
-  }
-
   export type JournalHeaderCreateWithoutPeriodInput = {
     id?: string
     entry_no: string
@@ -231200,6 +228785,7 @@ export namespace Prisma {
     total_credit: Decimal | DecimalJsLike | number | string
     source_type?: string | null
     source_id?: string | null
+    idempotencyKey?: string | null
     created_by: string
     created_at?: Date | string
     branch?: BranchCreateNestedOneWithoutJournal_headersInput
@@ -231218,6 +228804,7 @@ export namespace Prisma {
     total_credit: Decimal | DecimalJsLike | number | string
     source_type?: string | null
     source_id?: string | null
+    idempotencyKey?: string | null
     created_by: string
     created_at?: Date | string
     lines?: JournalLineUncheckedCreateNestedManyWithoutHeaderInput
@@ -231395,22 +228982,6 @@ export namespace Prisma {
     roles?: RoleAssignmentUncheckedUpdateManyWithoutUserNestedInput
   }
 
-  export type JournalEntryUpsertWithWhereUniqueWithoutPeriodInput = {
-    where: JournalEntryWhereUniqueInput
-    update: XOR<JournalEntryUpdateWithoutPeriodInput, JournalEntryUncheckedUpdateWithoutPeriodInput>
-    create: XOR<JournalEntryCreateWithoutPeriodInput, JournalEntryUncheckedCreateWithoutPeriodInput>
-  }
-
-  export type JournalEntryUpdateWithWhereUniqueWithoutPeriodInput = {
-    where: JournalEntryWhereUniqueInput
-    data: XOR<JournalEntryUpdateWithoutPeriodInput, JournalEntryUncheckedUpdateWithoutPeriodInput>
-  }
-
-  export type JournalEntryUpdateManyWithWhereWithoutPeriodInput = {
-    where: JournalEntryScalarWhereInput
-    data: XOR<JournalEntryUpdateManyMutationInput, JournalEntryUncheckedUpdateManyWithoutPeriodInput>
-  }
-
   export type JournalHeaderUpsertWithWhereUniqueWithoutPeriodInput = {
     where: JournalHeaderWhereUniqueInput
     update: XOR<JournalHeaderUpdateWithoutPeriodInput, JournalHeaderUncheckedUpdateWithoutPeriodInput>
@@ -231425,306 +228996,6 @@ export namespace Prisma {
   export type JournalHeaderUpdateManyWithWhereWithoutPeriodInput = {
     where: JournalHeaderScalarWhereInput
     data: XOR<JournalHeaderUpdateManyMutationInput, JournalHeaderUncheckedUpdateManyWithoutPeriodInput>
-  }
-
-  export type BankStatementLineCreateWithoutJournal_entryInput = {
-    id?: string
-    date: Date | string
-    description: string
-    amount: number
-    reference?: string | null
-    is_reconciled?: boolean
-    reconciled_date?: Date | string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    statement: BankStatementCreateNestedOneWithoutTransactionsInput
-  }
-
-  export type BankStatementLineUncheckedCreateWithoutJournal_entryInput = {
-    id?: string
-    statement_id: string
-    date: Date | string
-    description: string
-    amount: number
-    reference?: string | null
-    is_reconciled?: boolean
-    reconciled_date?: Date | string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-  }
-
-  export type BankStatementLineCreateOrConnectWithoutJournal_entryInput = {
-    where: BankStatementLineWhereUniqueInput
-    create: XOR<BankStatementLineCreateWithoutJournal_entryInput, BankStatementLineUncheckedCreateWithoutJournal_entryInput>
-  }
-
-  export type ChartOfAccountCreateWithoutJournal_entriesInput = {
-    id?: string
-    account_code: string
-    account_name: string
-    account_type: $Enums.AccountType
-    category: string
-    subcategory?: string | null
-    is_active?: boolean
-    is_system?: boolean
-    current_balance?: number
-    description?: string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    bank_statements?: BankStatementCreateNestedManyWithoutAccountInput
-    budgets?: BudgetCreateNestedManyWithoutAccountInput
-    parent?: ChartOfAccountCreateNestedOneWithoutChildrenInput
-    children?: ChartOfAccountCreateNestedManyWithoutParentInput
-    journal_lines?: JournalLineCreateNestedManyWithoutAccountInput
-  }
-
-  export type ChartOfAccountUncheckedCreateWithoutJournal_entriesInput = {
-    id?: string
-    account_code: string
-    account_name: string
-    account_type: $Enums.AccountType
-    parent_id?: string | null
-    category: string
-    subcategory?: string | null
-    is_active?: boolean
-    is_system?: boolean
-    current_balance?: number
-    description?: string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    bank_statements?: BankStatementUncheckedCreateNestedManyWithoutAccountInput
-    budgets?: BudgetUncheckedCreateNestedManyWithoutAccountInput
-    children?: ChartOfAccountUncheckedCreateNestedManyWithoutParentInput
-    journal_lines?: JournalLineUncheckedCreateNestedManyWithoutAccountInput
-  }
-
-  export type ChartOfAccountCreateOrConnectWithoutJournal_entriesInput = {
-    where: ChartOfAccountWhereUniqueInput
-    create: XOR<ChartOfAccountCreateWithoutJournal_entriesInput, ChartOfAccountUncheckedCreateWithoutJournal_entriesInput>
-  }
-
-  export type JournalCreateWithoutEntriesInput = {
-    id?: string
-    code: string
-    name: string
-    type: $Enums.JournalType
-    isActive?: boolean
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    headers?: JournalHeaderCreateNestedManyWithoutJournalInput
-  }
-
-  export type JournalUncheckedCreateWithoutEntriesInput = {
-    id?: string
-    code: string
-    name: string
-    type: $Enums.JournalType
-    isActive?: boolean
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    headers?: JournalHeaderUncheckedCreateNestedManyWithoutJournalInput
-  }
-
-  export type JournalCreateOrConnectWithoutEntriesInput = {
-    where: JournalWhereUniqueInput
-    create: XOR<JournalCreateWithoutEntriesInput, JournalUncheckedCreateWithoutEntriesInput>
-  }
-
-  export type FiscalPeriodCreateWithoutEntriesInput = {
-    id?: string
-    name: string
-    startDate: Date | string
-    endDate: Date | string
-    status?: $Enums.FiscalStatus
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    isLocked?: boolean
-    lockedAt?: Date | string | null
-    fiscalYear: FiscalYearCreateNestedOneWithoutPeriodsInput
-    lockedBy?: UserCreateNestedOneWithoutLockedPeriodsInput
-    headers?: JournalHeaderCreateNestedManyWithoutPeriodInput
-  }
-
-  export type FiscalPeriodUncheckedCreateWithoutEntriesInput = {
-    id?: string
-    fiscalYearId: string
-    name: string
-    startDate: Date | string
-    endDate: Date | string
-    status?: $Enums.FiscalStatus
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    isLocked?: boolean
-    lockedAt?: Date | string | null
-    lockedById?: string | null
-    headers?: JournalHeaderUncheckedCreateNestedManyWithoutPeriodInput
-  }
-
-  export type FiscalPeriodCreateOrConnectWithoutEntriesInput = {
-    where: FiscalPeriodWhereUniqueInput
-    create: XOR<FiscalPeriodCreateWithoutEntriesInput, FiscalPeriodUncheckedCreateWithoutEntriesInput>
-  }
-
-  export type BankStatementLineUpsertWithoutJournal_entryInput = {
-    update: XOR<BankStatementLineUpdateWithoutJournal_entryInput, BankStatementLineUncheckedUpdateWithoutJournal_entryInput>
-    create: XOR<BankStatementLineCreateWithoutJournal_entryInput, BankStatementLineUncheckedCreateWithoutJournal_entryInput>
-    where?: BankStatementLineWhereInput
-  }
-
-  export type BankStatementLineUpdateToOneWithWhereWithoutJournal_entryInput = {
-    where?: BankStatementLineWhereInput
-    data: XOR<BankStatementLineUpdateWithoutJournal_entryInput, BankStatementLineUncheckedUpdateWithoutJournal_entryInput>
-  }
-
-  export type BankStatementLineUpdateWithoutJournal_entryInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    date?: DateTimeFieldUpdateOperationsInput | Date | string
-    description?: StringFieldUpdateOperationsInput | string
-    amount?: FloatFieldUpdateOperationsInput | number
-    reference?: NullableStringFieldUpdateOperationsInput | string | null
-    is_reconciled?: BoolFieldUpdateOperationsInput | boolean
-    reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    statement?: BankStatementUpdateOneRequiredWithoutTransactionsNestedInput
-  }
-
-  export type BankStatementLineUncheckedUpdateWithoutJournal_entryInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    statement_id?: StringFieldUpdateOperationsInput | string
-    date?: DateTimeFieldUpdateOperationsInput | Date | string
-    description?: StringFieldUpdateOperationsInput | string
-    amount?: FloatFieldUpdateOperationsInput | number
-    reference?: NullableStringFieldUpdateOperationsInput | string | null
-    is_reconciled?: BoolFieldUpdateOperationsInput | boolean
-    reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-  }
-
-  export type ChartOfAccountUpsertWithoutJournal_entriesInput = {
-    update: XOR<ChartOfAccountUpdateWithoutJournal_entriesInput, ChartOfAccountUncheckedUpdateWithoutJournal_entriesInput>
-    create: XOR<ChartOfAccountCreateWithoutJournal_entriesInput, ChartOfAccountUncheckedCreateWithoutJournal_entriesInput>
-    where?: ChartOfAccountWhereInput
-  }
-
-  export type ChartOfAccountUpdateToOneWithWhereWithoutJournal_entriesInput = {
-    where?: ChartOfAccountWhereInput
-    data: XOR<ChartOfAccountUpdateWithoutJournal_entriesInput, ChartOfAccountUncheckedUpdateWithoutJournal_entriesInput>
-  }
-
-  export type ChartOfAccountUpdateWithoutJournal_entriesInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    account_code?: StringFieldUpdateOperationsInput | string
-    account_name?: StringFieldUpdateOperationsInput | string
-    account_type?: EnumAccountTypeFieldUpdateOperationsInput | $Enums.AccountType
-    category?: StringFieldUpdateOperationsInput | string
-    subcategory?: NullableStringFieldUpdateOperationsInput | string | null
-    is_active?: BoolFieldUpdateOperationsInput | boolean
-    is_system?: BoolFieldUpdateOperationsInput | boolean
-    current_balance?: FloatFieldUpdateOperationsInput | number
-    description?: NullableStringFieldUpdateOperationsInput | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    bank_statements?: BankStatementUpdateManyWithoutAccountNestedInput
-    budgets?: BudgetUpdateManyWithoutAccountNestedInput
-    parent?: ChartOfAccountUpdateOneWithoutChildrenNestedInput
-    children?: ChartOfAccountUpdateManyWithoutParentNestedInput
-    journal_lines?: JournalLineUpdateManyWithoutAccountNestedInput
-  }
-
-  export type ChartOfAccountUncheckedUpdateWithoutJournal_entriesInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    account_code?: StringFieldUpdateOperationsInput | string
-    account_name?: StringFieldUpdateOperationsInput | string
-    account_type?: EnumAccountTypeFieldUpdateOperationsInput | $Enums.AccountType
-    parent_id?: NullableStringFieldUpdateOperationsInput | string | null
-    category?: StringFieldUpdateOperationsInput | string
-    subcategory?: NullableStringFieldUpdateOperationsInput | string | null
-    is_active?: BoolFieldUpdateOperationsInput | boolean
-    is_system?: BoolFieldUpdateOperationsInput | boolean
-    current_balance?: FloatFieldUpdateOperationsInput | number
-    description?: NullableStringFieldUpdateOperationsInput | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    bank_statements?: BankStatementUncheckedUpdateManyWithoutAccountNestedInput
-    budgets?: BudgetUncheckedUpdateManyWithoutAccountNestedInput
-    children?: ChartOfAccountUncheckedUpdateManyWithoutParentNestedInput
-    journal_lines?: JournalLineUncheckedUpdateManyWithoutAccountNestedInput
-  }
-
-  export type JournalUpsertWithoutEntriesInput = {
-    update: XOR<JournalUpdateWithoutEntriesInput, JournalUncheckedUpdateWithoutEntriesInput>
-    create: XOR<JournalCreateWithoutEntriesInput, JournalUncheckedCreateWithoutEntriesInput>
-    where?: JournalWhereInput
-  }
-
-  export type JournalUpdateToOneWithWhereWithoutEntriesInput = {
-    where?: JournalWhereInput
-    data: XOR<JournalUpdateWithoutEntriesInput, JournalUncheckedUpdateWithoutEntriesInput>
-  }
-
-  export type JournalUpdateWithoutEntriesInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    code?: StringFieldUpdateOperationsInput | string
-    name?: StringFieldUpdateOperationsInput | string
-    type?: EnumJournalTypeFieldUpdateOperationsInput | $Enums.JournalType
-    isActive?: BoolFieldUpdateOperationsInput | boolean
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    headers?: JournalHeaderUpdateManyWithoutJournalNestedInput
-  }
-
-  export type JournalUncheckedUpdateWithoutEntriesInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    code?: StringFieldUpdateOperationsInput | string
-    name?: StringFieldUpdateOperationsInput | string
-    type?: EnumJournalTypeFieldUpdateOperationsInput | $Enums.JournalType
-    isActive?: BoolFieldUpdateOperationsInput | boolean
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    headers?: JournalHeaderUncheckedUpdateManyWithoutJournalNestedInput
-  }
-
-  export type FiscalPeriodUpsertWithoutEntriesInput = {
-    update: XOR<FiscalPeriodUpdateWithoutEntriesInput, FiscalPeriodUncheckedUpdateWithoutEntriesInput>
-    create: XOR<FiscalPeriodCreateWithoutEntriesInput, FiscalPeriodUncheckedCreateWithoutEntriesInput>
-    where?: FiscalPeriodWhereInput
-  }
-
-  export type FiscalPeriodUpdateToOneWithWhereWithoutEntriesInput = {
-    where?: FiscalPeriodWhereInput
-    data: XOR<FiscalPeriodUpdateWithoutEntriesInput, FiscalPeriodUncheckedUpdateWithoutEntriesInput>
-  }
-
-  export type FiscalPeriodUpdateWithoutEntriesInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    name?: StringFieldUpdateOperationsInput | string
-    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
-    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
-    status?: EnumFiscalStatusFieldUpdateOperationsInput | $Enums.FiscalStatus
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    isLocked?: BoolFieldUpdateOperationsInput | boolean
-    lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    fiscalYear?: FiscalYearUpdateOneRequiredWithoutPeriodsNestedInput
-    lockedBy?: UserUpdateOneWithoutLockedPeriodsNestedInput
-    headers?: JournalHeaderUpdateManyWithoutPeriodNestedInput
-  }
-
-  export type FiscalPeriodUncheckedUpdateWithoutEntriesInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    fiscalYearId?: StringFieldUpdateOperationsInput | string
-    name?: StringFieldUpdateOperationsInput | string
-    startDate?: DateTimeFieldUpdateOperationsInput | Date | string
-    endDate?: DateTimeFieldUpdateOperationsInput | Date | string
-    status?: EnumFiscalStatusFieldUpdateOperationsInput | $Enums.FiscalStatus
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    isLocked?: BoolFieldUpdateOperationsInput | boolean
-    lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    lockedById?: NullableStringFieldUpdateOperationsInput | string | null
-    headers?: JournalHeaderUncheckedUpdateManyWithoutPeriodNestedInput
   }
 
   export type ChartOfAccountCreateWithoutBudgetsInput = {
@@ -231743,7 +229014,6 @@ export namespace Prisma {
     bank_statements?: BankStatementCreateNestedManyWithoutAccountInput
     parent?: ChartOfAccountCreateNestedOneWithoutChildrenInput
     children?: ChartOfAccountCreateNestedManyWithoutParentInput
-    journal_entries?: JournalEntryCreateNestedManyWithoutAccountInput
     journal_lines?: JournalLineCreateNestedManyWithoutAccountInput
   }
 
@@ -231763,7 +229033,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     bank_statements?: BankStatementUncheckedCreateNestedManyWithoutAccountInput
     children?: ChartOfAccountUncheckedCreateNestedManyWithoutParentInput
-    journal_entries?: JournalEntryUncheckedCreateNestedManyWithoutAccountInput
     journal_lines?: JournalLineUncheckedCreateNestedManyWithoutAccountInput
   }
 
@@ -231866,7 +229135,6 @@ export namespace Prisma {
     bank_statements?: BankStatementUpdateManyWithoutAccountNestedInput
     parent?: ChartOfAccountUpdateOneWithoutChildrenNestedInput
     children?: ChartOfAccountUpdateManyWithoutParentNestedInput
-    journal_entries?: JournalEntryUpdateManyWithoutAccountNestedInput
     journal_lines?: JournalLineUpdateManyWithoutAccountNestedInput
   }
 
@@ -231886,7 +229154,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     bank_statements?: BankStatementUncheckedUpdateManyWithoutAccountNestedInput
     children?: ChartOfAccountUncheckedUpdateManyWithoutParentNestedInput
-    journal_entries?: JournalEntryUncheckedUpdateManyWithoutAccountNestedInput
     journal_lines?: JournalLineUncheckedUpdateManyWithoutAccountNestedInput
   }
 
@@ -231973,7 +229240,6 @@ export namespace Prisma {
     reconciled_date?: Date | string | null
     createdAt?: Date | string
     updatedAt?: Date | string
-    journal_entry?: JournalEntryCreateNestedOneWithoutStatement_lineInput
   }
 
   export type BankStatementLineUncheckedCreateWithoutStatementInput = {
@@ -231984,7 +229250,6 @@ export namespace Prisma {
     reference?: string | null
     is_reconciled?: boolean
     reconciled_date?: Date | string | null
-    journal_entry_id?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -232015,7 +229280,6 @@ export namespace Prisma {
     budgets?: BudgetCreateNestedManyWithoutAccountInput
     parent?: ChartOfAccountCreateNestedOneWithoutChildrenInput
     children?: ChartOfAccountCreateNestedManyWithoutParentInput
-    journal_entries?: JournalEntryCreateNestedManyWithoutAccountInput
     journal_lines?: JournalLineCreateNestedManyWithoutAccountInput
   }
 
@@ -232035,7 +229299,6 @@ export namespace Prisma {
     updatedAt?: Date | string
     budgets?: BudgetUncheckedCreateNestedManyWithoutAccountInput
     children?: ChartOfAccountUncheckedCreateNestedManyWithoutParentInput
-    journal_entries?: JournalEntryUncheckedCreateNestedManyWithoutAccountInput
     journal_lines?: JournalLineUncheckedCreateNestedManyWithoutAccountInput
   }
 
@@ -232072,7 +229335,6 @@ export namespace Prisma {
     reference?: StringNullableFilter<"BankStatementLine"> | string | null
     is_reconciled?: BoolFilter<"BankStatementLine"> | boolean
     reconciled_date?: DateTimeNullableFilter<"BankStatementLine"> | Date | string | null
-    journal_entry_id?: StringNullableFilter<"BankStatementLine"> | string | null
     createdAt?: DateTimeFilter<"BankStatementLine"> | Date | string
     updatedAt?: DateTimeFilter<"BankStatementLine"> | Date | string
   }
@@ -232104,7 +229366,6 @@ export namespace Prisma {
     budgets?: BudgetUpdateManyWithoutAccountNestedInput
     parent?: ChartOfAccountUpdateOneWithoutChildrenNestedInput
     children?: ChartOfAccountUpdateManyWithoutParentNestedInput
-    journal_entries?: JournalEntryUpdateManyWithoutAccountNestedInput
     journal_lines?: JournalLineUpdateManyWithoutAccountNestedInput
   }
 
@@ -232124,59 +229385,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     budgets?: BudgetUncheckedUpdateManyWithoutAccountNestedInput
     children?: ChartOfAccountUncheckedUpdateManyWithoutParentNestedInput
-    journal_entries?: JournalEntryUncheckedUpdateManyWithoutAccountNestedInput
     journal_lines?: JournalLineUncheckedUpdateManyWithoutAccountNestedInput
-  }
-
-  export type JournalEntryCreateWithoutStatement_lineInput = {
-    id?: string
-    entry_no: string
-    entry_date?: Date | string
-    debit?: number
-    credit?: number
-    reference_type?: string | null
-    reference_id?: string | null
-    batch_id?: string | null
-    description: string
-    notes?: string | null
-    is_reconciled?: boolean
-    reconciled_date?: Date | string | null
-    created_by: string
-    approved_by?: string | null
-    approved_date?: Date | string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    account: ChartOfAccountCreateNestedOneWithoutJournal_entriesInput
-    journal?: JournalCreateNestedOneWithoutEntriesInput
-    period?: FiscalPeriodCreateNestedOneWithoutEntriesInput
-  }
-
-  export type JournalEntryUncheckedCreateWithoutStatement_lineInput = {
-    id?: string
-    entry_no: string
-    entry_date?: Date | string
-    account_id: string
-    debit?: number
-    credit?: number
-    reference_type?: string | null
-    reference_id?: string | null
-    batch_id?: string | null
-    description: string
-    notes?: string | null
-    is_reconciled?: boolean
-    reconciled_date?: Date | string | null
-    created_by: string
-    approved_by?: string | null
-    approved_date?: Date | string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    journal_id?: string | null
-    period_id?: string | null
-  }
-
-  export type JournalEntryCreateOrConnectWithoutStatement_lineInput = {
-    where: JournalEntryWhereUniqueInput
-    create: XOR<JournalEntryCreateWithoutStatement_lineInput, JournalEntryUncheckedCreateWithoutStatement_lineInput>
   }
 
   export type BankStatementCreateWithoutTransactionsInput = {
@@ -232208,63 +229417,6 @@ export namespace Prisma {
   export type BankStatementCreateOrConnectWithoutTransactionsInput = {
     where: BankStatementWhereUniqueInput
     create: XOR<BankStatementCreateWithoutTransactionsInput, BankStatementUncheckedCreateWithoutTransactionsInput>
-  }
-
-  export type JournalEntryUpsertWithoutStatement_lineInput = {
-    update: XOR<JournalEntryUpdateWithoutStatement_lineInput, JournalEntryUncheckedUpdateWithoutStatement_lineInput>
-    create: XOR<JournalEntryCreateWithoutStatement_lineInput, JournalEntryUncheckedCreateWithoutStatement_lineInput>
-    where?: JournalEntryWhereInput
-  }
-
-  export type JournalEntryUpdateToOneWithWhereWithoutStatement_lineInput = {
-    where?: JournalEntryWhereInput
-    data: XOR<JournalEntryUpdateWithoutStatement_lineInput, JournalEntryUncheckedUpdateWithoutStatement_lineInput>
-  }
-
-  export type JournalEntryUpdateWithoutStatement_lineInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    entry_no?: StringFieldUpdateOperationsInput | string
-    entry_date?: DateTimeFieldUpdateOperationsInput | Date | string
-    debit?: FloatFieldUpdateOperationsInput | number
-    credit?: FloatFieldUpdateOperationsInput | number
-    reference_type?: NullableStringFieldUpdateOperationsInput | string | null
-    reference_id?: NullableStringFieldUpdateOperationsInput | string | null
-    batch_id?: NullableStringFieldUpdateOperationsInput | string | null
-    description?: StringFieldUpdateOperationsInput | string
-    notes?: NullableStringFieldUpdateOperationsInput | string | null
-    is_reconciled?: BoolFieldUpdateOperationsInput | boolean
-    reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    created_by?: StringFieldUpdateOperationsInput | string
-    approved_by?: NullableStringFieldUpdateOperationsInput | string | null
-    approved_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    account?: ChartOfAccountUpdateOneRequiredWithoutJournal_entriesNestedInput
-    journal?: JournalUpdateOneWithoutEntriesNestedInput
-    period?: FiscalPeriodUpdateOneWithoutEntriesNestedInput
-  }
-
-  export type JournalEntryUncheckedUpdateWithoutStatement_lineInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    entry_no?: StringFieldUpdateOperationsInput | string
-    entry_date?: DateTimeFieldUpdateOperationsInput | Date | string
-    account_id?: StringFieldUpdateOperationsInput | string
-    debit?: FloatFieldUpdateOperationsInput | number
-    credit?: FloatFieldUpdateOperationsInput | number
-    reference_type?: NullableStringFieldUpdateOperationsInput | string | null
-    reference_id?: NullableStringFieldUpdateOperationsInput | string | null
-    batch_id?: NullableStringFieldUpdateOperationsInput | string | null
-    description?: StringFieldUpdateOperationsInput | string
-    notes?: NullableStringFieldUpdateOperationsInput | string | null
-    is_reconciled?: BoolFieldUpdateOperationsInput | boolean
-    reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    created_by?: StringFieldUpdateOperationsInput | string
-    approved_by?: NullableStringFieldUpdateOperationsInput | string | null
-    approved_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    journal_id?: NullableStringFieldUpdateOperationsInput | string | null
-    period_id?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type BankStatementUpsertWithoutTransactionsInput = {
@@ -232380,6 +229532,7 @@ export namespace Prisma {
     bank_name?: string | null
     check_no?: string | null
     transaction_id?: string | null
+    idempotencyKey?: string | null
     notes?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -232394,6 +229547,7 @@ export namespace Prisma {
     bank_name?: string | null
     check_no?: string | null
     transaction_id?: string | null
+    idempotencyKey?: string | null
     notes?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -232511,6 +229665,7 @@ export namespace Prisma {
     bank_name?: StringNullableFilter<"ARPayment"> | string | null
     check_no?: StringNullableFilter<"ARPayment"> | string | null
     transaction_id?: StringNullableFilter<"ARPayment"> | string | null
+    idempotencyKey?: StringNullableFilter<"ARPayment"> | string | null
     notes?: StringNullableFilter<"ARPayment"> | string | null
     createdAt?: DateTimeFilter<"ARPayment"> | Date | string
     updatedAt?: DateTimeFilter<"ARPayment"> | Date | string
@@ -232762,6 +229917,7 @@ export namespace Prisma {
     bank_name?: string | null
     check_no?: string | null
     transaction_id?: string | null
+    idempotencyKey?: string | null
     notes?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -232776,6 +229932,7 @@ export namespace Prisma {
     bank_name?: string | null
     check_no?: string | null
     transaction_id?: string | null
+    idempotencyKey?: string | null
     notes?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -232979,6 +230136,7 @@ export namespace Prisma {
     bank_name?: StringNullableFilter<"APPayment"> | string | null
     check_no?: StringNullableFilter<"APPayment"> | string | null
     transaction_id?: StringNullableFilter<"APPayment"> | string | null
+    idempotencyKey?: StringNullableFilter<"APPayment"> | string | null
     notes?: StringNullableFilter<"APPayment"> | string | null
     createdAt?: DateTimeFilter<"APPayment"> | Date | string
     updatedAt?: DateTimeFilter<"APPayment"> | Date | string
@@ -237131,7 +234289,6 @@ export namespace Prisma {
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
-    entries?: JournalEntryCreateNestedManyWithoutJournalInput
   }
 
   export type JournalUncheckedCreateWithoutHeadersInput = {
@@ -237142,7 +234299,6 @@ export namespace Prisma {
     isActive?: boolean
     createdAt?: Date | string
     updatedAt?: Date | string
-    entries?: JournalEntryUncheckedCreateNestedManyWithoutJournalInput
   }
 
   export type JournalCreateOrConnectWithoutHeadersInput = {
@@ -237162,7 +234318,6 @@ export namespace Prisma {
     lockedAt?: Date | string | null
     fiscalYear: FiscalYearCreateNestedOneWithoutPeriodsInput
     lockedBy?: UserCreateNestedOneWithoutLockedPeriodsInput
-    entries?: JournalEntryCreateNestedManyWithoutPeriodInput
   }
 
   export type FiscalPeriodUncheckedCreateWithoutHeadersInput = {
@@ -237177,7 +234332,6 @@ export namespace Prisma {
     isLocked?: boolean
     lockedAt?: Date | string | null
     lockedById?: string | null
-    entries?: JournalEntryUncheckedCreateNestedManyWithoutPeriodInput
   }
 
   export type FiscalPeriodCreateOrConnectWithoutHeadersInput = {
@@ -237305,7 +234459,6 @@ export namespace Prisma {
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    entries?: JournalEntryUpdateManyWithoutJournalNestedInput
   }
 
   export type JournalUncheckedUpdateWithoutHeadersInput = {
@@ -237316,7 +234469,6 @@ export namespace Prisma {
     isActive?: BoolFieldUpdateOperationsInput | boolean
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    entries?: JournalEntryUncheckedUpdateManyWithoutJournalNestedInput
   }
 
   export type FiscalPeriodUpsertWithoutHeadersInput = {
@@ -237342,7 +234494,6 @@ export namespace Prisma {
     lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fiscalYear?: FiscalYearUpdateOneRequiredWithoutPeriodsNestedInput
     lockedBy?: UserUpdateOneWithoutLockedPeriodsNestedInput
-    entries?: JournalEntryUpdateManyWithoutPeriodNestedInput
   }
 
   export type FiscalPeriodUncheckedUpdateWithoutHeadersInput = {
@@ -237357,7 +234508,6 @@ export namespace Prisma {
     isLocked?: BoolFieldUpdateOperationsInput | boolean
     lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     lockedById?: NullableStringFieldUpdateOperationsInput | string | null
-    entries?: JournalEntryUncheckedUpdateManyWithoutPeriodNestedInput
   }
 
   export type JournalLineUpsertWithWhereUniqueWithoutHeaderInput = {
@@ -237393,7 +234543,6 @@ export namespace Prisma {
     budgets?: BudgetCreateNestedManyWithoutAccountInput
     parent?: ChartOfAccountCreateNestedOneWithoutChildrenInput
     children?: ChartOfAccountCreateNestedManyWithoutParentInput
-    journal_entries?: JournalEntryCreateNestedManyWithoutAccountInput
   }
 
   export type ChartOfAccountUncheckedCreateWithoutJournal_linesInput = {
@@ -237413,7 +234562,6 @@ export namespace Prisma {
     bank_statements?: BankStatementUncheckedCreateNestedManyWithoutAccountInput
     budgets?: BudgetUncheckedCreateNestedManyWithoutAccountInput
     children?: ChartOfAccountUncheckedCreateNestedManyWithoutParentInput
-    journal_entries?: JournalEntryUncheckedCreateNestedManyWithoutAccountInput
   }
 
   export type ChartOfAccountCreateOrConnectWithoutJournal_linesInput = {
@@ -237430,6 +234578,7 @@ export namespace Prisma {
     total_credit: Decimal | DecimalJsLike | number | string
     source_type?: string | null
     source_id?: string | null
+    idempotencyKey?: string | null
     created_by: string
     created_at?: Date | string
     branch?: BranchCreateNestedOneWithoutJournal_headersInput
@@ -237449,6 +234598,7 @@ export namespace Prisma {
     total_credit: Decimal | DecimalJsLike | number | string
     source_type?: string | null
     source_id?: string | null
+    idempotencyKey?: string | null
     created_by: string
     created_at?: Date | string
   }
@@ -237486,7 +234636,6 @@ export namespace Prisma {
     budgets?: BudgetUpdateManyWithoutAccountNestedInput
     parent?: ChartOfAccountUpdateOneWithoutChildrenNestedInput
     children?: ChartOfAccountUpdateManyWithoutParentNestedInput
-    journal_entries?: JournalEntryUpdateManyWithoutAccountNestedInput
   }
 
   export type ChartOfAccountUncheckedUpdateWithoutJournal_linesInput = {
@@ -237506,7 +234655,6 @@ export namespace Prisma {
     bank_statements?: BankStatementUncheckedUpdateManyWithoutAccountNestedInput
     budgets?: BudgetUncheckedUpdateManyWithoutAccountNestedInput
     children?: ChartOfAccountUncheckedUpdateManyWithoutParentNestedInput
-    journal_entries?: JournalEntryUncheckedUpdateManyWithoutAccountNestedInput
   }
 
   export type JournalHeaderUpsertWithoutLinesInput = {
@@ -237529,6 +234677,7 @@ export namespace Prisma {
     total_credit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     source_type?: NullableStringFieldUpdateOperationsInput | string | null
     source_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     created_by?: StringFieldUpdateOperationsInput | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     branch?: BranchUpdateOneWithoutJournal_headersNestedInput
@@ -237548,6 +234697,7 @@ export namespace Prisma {
     total_credit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     source_type?: NullableStringFieldUpdateOperationsInput | string | null
     source_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     created_by?: StringFieldUpdateOperationsInput | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -238499,6 +235649,7 @@ export namespace Prisma {
     paymentDate?: Date | string
     method: $Enums.PaymentMethod
     reference?: string | null
+    idempotencyKey?: string | null
     notes?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -239412,7 +236563,6 @@ export namespace Prisma {
     isLocked?: BoolFieldUpdateOperationsInput | boolean
     lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     fiscalYear?: FiscalYearUpdateOneRequiredWithoutPeriodsNestedInput
-    entries?: JournalEntryUpdateManyWithoutPeriodNestedInput
     headers?: JournalHeaderUpdateManyWithoutPeriodNestedInput
   }
 
@@ -239427,7 +236577,6 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     isLocked?: BoolFieldUpdateOperationsInput | boolean
     lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    entries?: JournalEntryUncheckedUpdateManyWithoutPeriodNestedInput
     headers?: JournalHeaderUncheckedUpdateManyWithoutPeriodNestedInput
   }
 
@@ -239622,6 +236771,7 @@ export namespace Prisma {
     paymentDate?: DateTimeFieldUpdateOperationsInput | Date | string
     method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
     reference?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -239637,6 +236787,7 @@ export namespace Prisma {
     paymentDate?: DateTimeFieldUpdateOperationsInput | Date | string
     method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
     reference?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -239650,6 +236801,7 @@ export namespace Prisma {
     paymentDate?: DateTimeFieldUpdateOperationsInput | Date | string
     method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
     reference?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -241542,6 +238694,7 @@ export namespace Prisma {
     total_credit: Decimal | DecimalJsLike | number | string
     source_type?: string | null
     source_id?: string | null
+    idempotencyKey?: string | null
     created_by: string
     created_at?: Date | string
   }
@@ -242294,6 +239447,7 @@ export namespace Prisma {
     total_credit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     source_type?: NullableStringFieldUpdateOperationsInput | string | null
     source_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     created_by?: StringFieldUpdateOperationsInput | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     journal?: JournalUpdateOneWithoutHeadersNestedInput
@@ -242312,6 +239466,7 @@ export namespace Prisma {
     total_credit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     source_type?: NullableStringFieldUpdateOperationsInput | string | null
     source_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     created_by?: StringFieldUpdateOperationsInput | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     lines?: JournalLineUncheckedUpdateManyWithoutHeaderNestedInput
@@ -242328,6 +239483,7 @@ export namespace Prisma {
     total_credit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     source_type?: NullableStringFieldUpdateOperationsInput | string | null
     source_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     created_by?: StringFieldUpdateOperationsInput | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -244117,6 +241273,7 @@ export namespace Prisma {
     paymentDate?: Date | string
     method: $Enums.PaymentMethod
     reference?: string | null
+    idempotencyKey?: string | null
     createdById: string
     notes?: string | null
     createdAt?: Date | string
@@ -244175,6 +241332,7 @@ export namespace Prisma {
     paymentDate?: DateTimeFieldUpdateOperationsInput | Date | string
     method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
     reference?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -244189,6 +241347,7 @@ export namespace Prisma {
     paymentDate?: DateTimeFieldUpdateOperationsInput | Date | string
     method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
     reference?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     createdById?: StringFieldUpdateOperationsInput | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -244202,6 +241361,7 @@ export namespace Prisma {
     paymentDate?: DateTimeFieldUpdateOperationsInput | Date | string
     method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
     reference?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     createdById?: StringFieldUpdateOperationsInput | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -244365,6 +241525,7 @@ export namespace Prisma {
     paymentDate?: Date | string
     method: $Enums.PaymentMethod
     reference?: string | null
+    idempotencyKey?: string | null
     createdById: string
     notes?: string | null
     createdAt?: Date | string
@@ -244436,6 +241597,7 @@ export namespace Prisma {
     paymentDate?: DateTimeFieldUpdateOperationsInput | Date | string
     method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
     reference?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -244450,6 +241612,7 @@ export namespace Prisma {
     paymentDate?: DateTimeFieldUpdateOperationsInput | Date | string
     method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
     reference?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     createdById?: StringFieldUpdateOperationsInput | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -244463,6 +241626,7 @@ export namespace Prisma {
     paymentDate?: DateTimeFieldUpdateOperationsInput | Date | string
     method?: EnumPaymentMethodFieldUpdateOperationsInput | $Enums.PaymentMethod
     reference?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     createdById?: StringFieldUpdateOperationsInput | string
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -246018,28 +243182,6 @@ export namespace Prisma {
     updatedAt?: Date | string
   }
 
-  export type JournalEntryCreateManyAccountInput = {
-    id?: string
-    entry_no: string
-    entry_date?: Date | string
-    debit?: number
-    credit?: number
-    reference_type?: string | null
-    reference_id?: string | null
-    batch_id?: string | null
-    description: string
-    notes?: string | null
-    is_reconciled?: boolean
-    reconciled_date?: Date | string | null
-    created_by: string
-    approved_by?: string | null
-    approved_date?: Date | string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    journal_id?: string | null
-    period_id?: string | null
-  }
-
   export type JournalLineCreateManyAccountInput = {
     id?: string
     header_id: string
@@ -246166,7 +243308,6 @@ export namespace Prisma {
     bank_statements?: BankStatementUpdateManyWithoutAccountNestedInput
     budgets?: BudgetUpdateManyWithoutAccountNestedInput
     children?: ChartOfAccountUpdateManyWithoutParentNestedInput
-    journal_entries?: JournalEntryUpdateManyWithoutAccountNestedInput
     journal_lines?: JournalLineUpdateManyWithoutAccountNestedInput
   }
 
@@ -246186,7 +243327,6 @@ export namespace Prisma {
     bank_statements?: BankStatementUncheckedUpdateManyWithoutAccountNestedInput
     budgets?: BudgetUncheckedUpdateManyWithoutAccountNestedInput
     children?: ChartOfAccountUncheckedUpdateManyWithoutParentNestedInput
-    journal_entries?: JournalEntryUncheckedUpdateManyWithoutAccountNestedInput
     journal_lines?: JournalLineUncheckedUpdateManyWithoutAccountNestedInput
   }
 
@@ -246203,74 +243343,6 @@ export namespace Prisma {
     description?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-  }
-
-  export type JournalEntryUpdateWithoutAccountInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    entry_no?: StringFieldUpdateOperationsInput | string
-    entry_date?: DateTimeFieldUpdateOperationsInput | Date | string
-    debit?: FloatFieldUpdateOperationsInput | number
-    credit?: FloatFieldUpdateOperationsInput | number
-    reference_type?: NullableStringFieldUpdateOperationsInput | string | null
-    reference_id?: NullableStringFieldUpdateOperationsInput | string | null
-    batch_id?: NullableStringFieldUpdateOperationsInput | string | null
-    description?: StringFieldUpdateOperationsInput | string
-    notes?: NullableStringFieldUpdateOperationsInput | string | null
-    is_reconciled?: BoolFieldUpdateOperationsInput | boolean
-    reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    created_by?: StringFieldUpdateOperationsInput | string
-    approved_by?: NullableStringFieldUpdateOperationsInput | string | null
-    approved_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    statement_line?: BankStatementLineUpdateOneWithoutJournal_entryNestedInput
-    journal?: JournalUpdateOneWithoutEntriesNestedInput
-    period?: FiscalPeriodUpdateOneWithoutEntriesNestedInput
-  }
-
-  export type JournalEntryUncheckedUpdateWithoutAccountInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    entry_no?: StringFieldUpdateOperationsInput | string
-    entry_date?: DateTimeFieldUpdateOperationsInput | Date | string
-    debit?: FloatFieldUpdateOperationsInput | number
-    credit?: FloatFieldUpdateOperationsInput | number
-    reference_type?: NullableStringFieldUpdateOperationsInput | string | null
-    reference_id?: NullableStringFieldUpdateOperationsInput | string | null
-    batch_id?: NullableStringFieldUpdateOperationsInput | string | null
-    description?: StringFieldUpdateOperationsInput | string
-    notes?: NullableStringFieldUpdateOperationsInput | string | null
-    is_reconciled?: BoolFieldUpdateOperationsInput | boolean
-    reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    created_by?: StringFieldUpdateOperationsInput | string
-    approved_by?: NullableStringFieldUpdateOperationsInput | string | null
-    approved_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    journal_id?: NullableStringFieldUpdateOperationsInput | string | null
-    period_id?: NullableStringFieldUpdateOperationsInput | string | null
-    statement_line?: BankStatementLineUncheckedUpdateOneWithoutJournal_entryNestedInput
-  }
-
-  export type JournalEntryUncheckedUpdateManyWithoutAccountInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    entry_no?: StringFieldUpdateOperationsInput | string
-    entry_date?: DateTimeFieldUpdateOperationsInput | Date | string
-    debit?: FloatFieldUpdateOperationsInput | number
-    credit?: FloatFieldUpdateOperationsInput | number
-    reference_type?: NullableStringFieldUpdateOperationsInput | string | null
-    reference_id?: NullableStringFieldUpdateOperationsInput | string | null
-    batch_id?: NullableStringFieldUpdateOperationsInput | string | null
-    description?: StringFieldUpdateOperationsInput | string
-    notes?: NullableStringFieldUpdateOperationsInput | string | null
-    is_reconciled?: BoolFieldUpdateOperationsInput | boolean
-    reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    created_by?: StringFieldUpdateOperationsInput | string
-    approved_by?: NullableStringFieldUpdateOperationsInput | string | null
-    approved_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    journal_id?: NullableStringFieldUpdateOperationsInput | string | null
-    period_id?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type JournalLineUpdateWithoutAccountInput = {
@@ -246300,28 +243372,6 @@ export namespace Prisma {
     credit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
   }
 
-  export type JournalEntryCreateManyJournalInput = {
-    id?: string
-    entry_no: string
-    entry_date?: Date | string
-    account_id: string
-    debit?: number
-    credit?: number
-    reference_type?: string | null
-    reference_id?: string | null
-    batch_id?: string | null
-    description: string
-    notes?: string | null
-    is_reconciled?: boolean
-    reconciled_date?: Date | string | null
-    created_by: string
-    approved_by?: string | null
-    approved_date?: Date | string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    period_id?: string | null
-  }
-
   export type JournalHeaderCreateManyJournalInput = {
     id?: string
     entry_no: string
@@ -246333,76 +243383,9 @@ export namespace Prisma {
     total_credit: Decimal | DecimalJsLike | number | string
     source_type?: string | null
     source_id?: string | null
+    idempotencyKey?: string | null
     created_by: string
     created_at?: Date | string
-  }
-
-  export type JournalEntryUpdateWithoutJournalInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    entry_no?: StringFieldUpdateOperationsInput | string
-    entry_date?: DateTimeFieldUpdateOperationsInput | Date | string
-    debit?: FloatFieldUpdateOperationsInput | number
-    credit?: FloatFieldUpdateOperationsInput | number
-    reference_type?: NullableStringFieldUpdateOperationsInput | string | null
-    reference_id?: NullableStringFieldUpdateOperationsInput | string | null
-    batch_id?: NullableStringFieldUpdateOperationsInput | string | null
-    description?: StringFieldUpdateOperationsInput | string
-    notes?: NullableStringFieldUpdateOperationsInput | string | null
-    is_reconciled?: BoolFieldUpdateOperationsInput | boolean
-    reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    created_by?: StringFieldUpdateOperationsInput | string
-    approved_by?: NullableStringFieldUpdateOperationsInput | string | null
-    approved_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    statement_line?: BankStatementLineUpdateOneWithoutJournal_entryNestedInput
-    account?: ChartOfAccountUpdateOneRequiredWithoutJournal_entriesNestedInput
-    period?: FiscalPeriodUpdateOneWithoutEntriesNestedInput
-  }
-
-  export type JournalEntryUncheckedUpdateWithoutJournalInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    entry_no?: StringFieldUpdateOperationsInput | string
-    entry_date?: DateTimeFieldUpdateOperationsInput | Date | string
-    account_id?: StringFieldUpdateOperationsInput | string
-    debit?: FloatFieldUpdateOperationsInput | number
-    credit?: FloatFieldUpdateOperationsInput | number
-    reference_type?: NullableStringFieldUpdateOperationsInput | string | null
-    reference_id?: NullableStringFieldUpdateOperationsInput | string | null
-    batch_id?: NullableStringFieldUpdateOperationsInput | string | null
-    description?: StringFieldUpdateOperationsInput | string
-    notes?: NullableStringFieldUpdateOperationsInput | string | null
-    is_reconciled?: BoolFieldUpdateOperationsInput | boolean
-    reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    created_by?: StringFieldUpdateOperationsInput | string
-    approved_by?: NullableStringFieldUpdateOperationsInput | string | null
-    approved_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    period_id?: NullableStringFieldUpdateOperationsInput | string | null
-    statement_line?: BankStatementLineUncheckedUpdateOneWithoutJournal_entryNestedInput
-  }
-
-  export type JournalEntryUncheckedUpdateManyWithoutJournalInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    entry_no?: StringFieldUpdateOperationsInput | string
-    entry_date?: DateTimeFieldUpdateOperationsInput | Date | string
-    account_id?: StringFieldUpdateOperationsInput | string
-    debit?: FloatFieldUpdateOperationsInput | number
-    credit?: FloatFieldUpdateOperationsInput | number
-    reference_type?: NullableStringFieldUpdateOperationsInput | string | null
-    reference_id?: NullableStringFieldUpdateOperationsInput | string | null
-    batch_id?: NullableStringFieldUpdateOperationsInput | string | null
-    description?: StringFieldUpdateOperationsInput | string
-    notes?: NullableStringFieldUpdateOperationsInput | string | null
-    is_reconciled?: BoolFieldUpdateOperationsInput | boolean
-    reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    created_by?: StringFieldUpdateOperationsInput | string
-    approved_by?: NullableStringFieldUpdateOperationsInput | string | null
-    approved_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    period_id?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type JournalHeaderUpdateWithoutJournalInput = {
@@ -246414,6 +243397,7 @@ export namespace Prisma {
     total_credit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     source_type?: NullableStringFieldUpdateOperationsInput | string | null
     source_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     created_by?: StringFieldUpdateOperationsInput | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     branch?: BranchUpdateOneWithoutJournal_headersNestedInput
@@ -246432,6 +243416,7 @@ export namespace Prisma {
     total_credit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     source_type?: NullableStringFieldUpdateOperationsInput | string | null
     source_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     created_by?: StringFieldUpdateOperationsInput | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     lines?: JournalLineUncheckedUpdateManyWithoutHeaderNestedInput
@@ -246448,6 +243433,7 @@ export namespace Prisma {
     total_credit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     source_type?: NullableStringFieldUpdateOperationsInput | string | null
     source_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     created_by?: StringFieldUpdateOperationsInput | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -246476,7 +243462,6 @@ export namespace Prisma {
     isLocked?: BoolFieldUpdateOperationsInput | boolean
     lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     lockedBy?: UserUpdateOneWithoutLockedPeriodsNestedInput
-    entries?: JournalEntryUpdateManyWithoutPeriodNestedInput
     headers?: JournalHeaderUpdateManyWithoutPeriodNestedInput
   }
 
@@ -246491,7 +243476,6 @@ export namespace Prisma {
     isLocked?: BoolFieldUpdateOperationsInput | boolean
     lockedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     lockedById?: NullableStringFieldUpdateOperationsInput | string | null
-    entries?: JournalEntryUncheckedUpdateManyWithoutPeriodNestedInput
     headers?: JournalHeaderUncheckedUpdateManyWithoutPeriodNestedInput
   }
 
@@ -246508,28 +243492,6 @@ export namespace Prisma {
     lockedById?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
-  export type JournalEntryCreateManyPeriodInput = {
-    id?: string
-    entry_no: string
-    entry_date?: Date | string
-    account_id: string
-    debit?: number
-    credit?: number
-    reference_type?: string | null
-    reference_id?: string | null
-    batch_id?: string | null
-    description: string
-    notes?: string | null
-    is_reconciled?: boolean
-    reconciled_date?: Date | string | null
-    created_by: string
-    approved_by?: string | null
-    approved_date?: Date | string | null
-    createdAt?: Date | string
-    updatedAt?: Date | string
-    journal_id?: string | null
-  }
-
   export type JournalHeaderCreateManyPeriodInput = {
     id?: string
     entry_no: string
@@ -246541,76 +243503,9 @@ export namespace Prisma {
     total_credit: Decimal | DecimalJsLike | number | string
     source_type?: string | null
     source_id?: string | null
+    idempotencyKey?: string | null
     created_by: string
     created_at?: Date | string
-  }
-
-  export type JournalEntryUpdateWithoutPeriodInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    entry_no?: StringFieldUpdateOperationsInput | string
-    entry_date?: DateTimeFieldUpdateOperationsInput | Date | string
-    debit?: FloatFieldUpdateOperationsInput | number
-    credit?: FloatFieldUpdateOperationsInput | number
-    reference_type?: NullableStringFieldUpdateOperationsInput | string | null
-    reference_id?: NullableStringFieldUpdateOperationsInput | string | null
-    batch_id?: NullableStringFieldUpdateOperationsInput | string | null
-    description?: StringFieldUpdateOperationsInput | string
-    notes?: NullableStringFieldUpdateOperationsInput | string | null
-    is_reconciled?: BoolFieldUpdateOperationsInput | boolean
-    reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    created_by?: StringFieldUpdateOperationsInput | string
-    approved_by?: NullableStringFieldUpdateOperationsInput | string | null
-    approved_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    statement_line?: BankStatementLineUpdateOneWithoutJournal_entryNestedInput
-    account?: ChartOfAccountUpdateOneRequiredWithoutJournal_entriesNestedInput
-    journal?: JournalUpdateOneWithoutEntriesNestedInput
-  }
-
-  export type JournalEntryUncheckedUpdateWithoutPeriodInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    entry_no?: StringFieldUpdateOperationsInput | string
-    entry_date?: DateTimeFieldUpdateOperationsInput | Date | string
-    account_id?: StringFieldUpdateOperationsInput | string
-    debit?: FloatFieldUpdateOperationsInput | number
-    credit?: FloatFieldUpdateOperationsInput | number
-    reference_type?: NullableStringFieldUpdateOperationsInput | string | null
-    reference_id?: NullableStringFieldUpdateOperationsInput | string | null
-    batch_id?: NullableStringFieldUpdateOperationsInput | string | null
-    description?: StringFieldUpdateOperationsInput | string
-    notes?: NullableStringFieldUpdateOperationsInput | string | null
-    is_reconciled?: BoolFieldUpdateOperationsInput | boolean
-    reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    created_by?: StringFieldUpdateOperationsInput | string
-    approved_by?: NullableStringFieldUpdateOperationsInput | string | null
-    approved_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    journal_id?: NullableStringFieldUpdateOperationsInput | string | null
-    statement_line?: BankStatementLineUncheckedUpdateOneWithoutJournal_entryNestedInput
-  }
-
-  export type JournalEntryUncheckedUpdateManyWithoutPeriodInput = {
-    id?: StringFieldUpdateOperationsInput | string
-    entry_no?: StringFieldUpdateOperationsInput | string
-    entry_date?: DateTimeFieldUpdateOperationsInput | Date | string
-    account_id?: StringFieldUpdateOperationsInput | string
-    debit?: FloatFieldUpdateOperationsInput | number
-    credit?: FloatFieldUpdateOperationsInput | number
-    reference_type?: NullableStringFieldUpdateOperationsInput | string | null
-    reference_id?: NullableStringFieldUpdateOperationsInput | string | null
-    batch_id?: NullableStringFieldUpdateOperationsInput | string | null
-    description?: StringFieldUpdateOperationsInput | string
-    notes?: NullableStringFieldUpdateOperationsInput | string | null
-    is_reconciled?: BoolFieldUpdateOperationsInput | boolean
-    reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    created_by?: StringFieldUpdateOperationsInput | string
-    approved_by?: NullableStringFieldUpdateOperationsInput | string | null
-    approved_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    journal_id?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type JournalHeaderUpdateWithoutPeriodInput = {
@@ -246622,6 +243517,7 @@ export namespace Prisma {
     total_credit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     source_type?: NullableStringFieldUpdateOperationsInput | string | null
     source_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     created_by?: StringFieldUpdateOperationsInput | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     branch?: BranchUpdateOneWithoutJournal_headersNestedInput
@@ -246640,6 +243536,7 @@ export namespace Prisma {
     total_credit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     source_type?: NullableStringFieldUpdateOperationsInput | string | null
     source_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     created_by?: StringFieldUpdateOperationsInput | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
     lines?: JournalLineUncheckedUpdateManyWithoutHeaderNestedInput
@@ -246656,6 +243553,7 @@ export namespace Prisma {
     total_credit?: DecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string
     source_type?: NullableStringFieldUpdateOperationsInput | string | null
     source_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     created_by?: StringFieldUpdateOperationsInput | string
     created_at?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -246668,7 +243566,6 @@ export namespace Prisma {
     reference?: string | null
     is_reconciled?: boolean
     reconciled_date?: Date | string | null
-    journal_entry_id?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
   }
@@ -246683,7 +243580,6 @@ export namespace Prisma {
     reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
-    journal_entry?: JournalEntryUpdateOneWithoutStatement_lineNestedInput
   }
 
   export type BankStatementLineUncheckedUpdateWithoutStatementInput = {
@@ -246694,7 +243590,6 @@ export namespace Prisma {
     reference?: NullableStringFieldUpdateOperationsInput | string | null
     is_reconciled?: BoolFieldUpdateOperationsInput | boolean
     reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    journal_entry_id?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -246707,7 +243602,6 @@ export namespace Prisma {
     reference?: NullableStringFieldUpdateOperationsInput | string | null
     is_reconciled?: BoolFieldUpdateOperationsInput | boolean
     reconciled_date?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
-    journal_entry_id?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
   }
@@ -246721,6 +243615,7 @@ export namespace Prisma {
     bank_name?: string | null
     check_no?: string | null
     transaction_id?: string | null
+    idempotencyKey?: string | null
     notes?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -246735,6 +243630,7 @@ export namespace Prisma {
     bank_name?: NullableStringFieldUpdateOperationsInput | string | null
     check_no?: NullableStringFieldUpdateOperationsInput | string | null
     transaction_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -246749,6 +243645,7 @@ export namespace Prisma {
     bank_name?: NullableStringFieldUpdateOperationsInput | string | null
     check_no?: NullableStringFieldUpdateOperationsInput | string | null
     transaction_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -246763,6 +243660,7 @@ export namespace Prisma {
     bank_name?: NullableStringFieldUpdateOperationsInput | string | null
     check_no?: NullableStringFieldUpdateOperationsInput | string | null
     transaction_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -246777,6 +243675,7 @@ export namespace Prisma {
     bank_name?: string | null
     check_no?: string | null
     transaction_id?: string | null
+    idempotencyKey?: string | null
     notes?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -246791,6 +243690,7 @@ export namespace Prisma {
     bank_name?: NullableStringFieldUpdateOperationsInput | string | null
     check_no?: NullableStringFieldUpdateOperationsInput | string | null
     transaction_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -246805,6 +243705,7 @@ export namespace Prisma {
     bank_name?: NullableStringFieldUpdateOperationsInput | string | null
     check_no?: NullableStringFieldUpdateOperationsInput | string | null
     transaction_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -246819,6 +243720,7 @@ export namespace Prisma {
     bank_name?: NullableStringFieldUpdateOperationsInput | string | null
     check_no?: NullableStringFieldUpdateOperationsInput | string | null
     transaction_id?: NullableStringFieldUpdateOperationsInput | string | null
+    idempotencyKey?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string

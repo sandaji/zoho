@@ -440,6 +440,7 @@ exports.Prisma.PaymentScalarFieldEnum = {
   paymentDate: 'paymentDate',
   method: 'method',
   reference: 'reference',
+  idempotencyKey: 'idempotencyKey',
   createdById: 'createdById',
   notes: 'notes',
   createdAt: 'createdAt',
@@ -882,29 +883,6 @@ exports.Prisma.FiscalPeriodScalarFieldEnum = {
   lockedById: 'lockedById'
 };
 
-exports.Prisma.JournalEntryScalarFieldEnum = {
-  id: 'id',
-  entry_no: 'entry_no',
-  entry_date: 'entry_date',
-  account_id: 'account_id',
-  debit: 'debit',
-  credit: 'credit',
-  reference_type: 'reference_type',
-  reference_id: 'reference_id',
-  batch_id: 'batch_id',
-  description: 'description',
-  notes: 'notes',
-  is_reconciled: 'is_reconciled',
-  reconciled_date: 'reconciled_date',
-  created_by: 'created_by',
-  approved_by: 'approved_by',
-  approved_date: 'approved_date',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt',
-  journal_id: 'journal_id',
-  period_id: 'period_id'
-};
-
 exports.Prisma.BudgetScalarFieldEnum = {
   id: 'id',
   budget_name: 'budget_name',
@@ -949,7 +927,6 @@ exports.Prisma.BankStatementLineScalarFieldEnum = {
   reference: 'reference',
   is_reconciled: 'is_reconciled',
   reconciled_date: 'reconciled_date',
-  journal_entry_id: 'journal_entry_id',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 };
@@ -984,6 +961,7 @@ exports.Prisma.ARPaymentScalarFieldEnum = {
   bank_name: 'bank_name',
   check_no: 'check_no',
   transaction_id: 'transaction_id',
+  idempotencyKey: 'idempotencyKey',
   notes: 'notes',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -1021,6 +999,7 @@ exports.Prisma.APPaymentScalarFieldEnum = {
   bank_name: 'bank_name',
   check_no: 'check_no',
   transaction_id: 'transaction_id',
+  idempotencyKey: 'idempotencyKey',
   notes: 'notes',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -1307,6 +1286,7 @@ exports.Prisma.JournalHeaderScalarFieldEnum = {
   total_credit: 'total_credit',
   source_type: 'source_type',
   source_id: 'source_id',
+  idempotencyKey: 'idempotencyKey',
   created_by: 'created_by',
   created_at: 'created_at'
 };
@@ -2382,7 +2362,6 @@ exports.Prisma.ModelName = {
   Journal: 'Journal',
   FiscalYear: 'FiscalYear',
   FiscalPeriod: 'FiscalPeriod',
-  JournalEntry: 'JournalEntry',
   Budget: 'Budget',
   BankStatement: 'BankStatement',
   BankStatementLine: 'BankStatementLine',

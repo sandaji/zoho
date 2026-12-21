@@ -61,10 +61,10 @@ const formatNumber = (value: any) => safeNumber(value).toLocaleString();
 const kpiAccent = cva("absolute left-0 top-0 h-full w-1 rounded-l-xl", {
   variants: {
     color: {
-      emerald: "bg-emerald-500",
-      yellow: "bg-yellow-400",
-      teal: "bg-teal-500",
-      rose: "bg-rose-400",
+      emerald: "bg-primary",
+      yellow: "bg-warning",
+      teal: "bg-info",
+      rose: "bg-destructive",
     },
   },
   defaultVariants: { color: "emerald" },
@@ -74,9 +74,9 @@ const kpiAccent = cva("absolute left-0 top-0 h-full w-1 rounded-l-xl", {
 const productBadge = cva("text-[11px] font-semibold", {
   variants: {
     level: {
-      hot: "bg-yellow-100 text-yellow-800 hover:bg-yellow-100",
-      popular: "bg-emerald-100 text-emerald-800 hover:bg-emerald-100",
-      regular: "bg-slate-100 text-slate-600 hover:bg-slate-100",
+      hot: "bg-warning-muted text-warning-strong hover:bg-warning-muted",
+      popular: "bg-success-muted text-success-strong hover:bg-success-muted",
+      regular: "bg-muted text-muted-foreground hover:bg-muted",
     },
   },
   defaultVariants: { level: "regular" },
@@ -121,15 +121,15 @@ export default function AdminOverview() {
 
   if (error && !summary) {
     return (
-      <Card className="rounded-xl border border-red-100 bg-white shadow-sm">
+      <Card className="rounded-xl border border-destructive-border bg-card shadow-sm">
         <CardContent className="py-12 text-center">
-          <AlertCircle className="mx-auto mb-3 h-12 w-12 text-red-400" />
-          <h3 className="text-base font-semibold text-slate-800">Failed to Load Data</h3>
-          <p className="mt-1 text-sm text-slate-500">{error}</p>
+          <AlertCircle className="mx-auto mb-3 h-12 w-12 text-destructive" />
+          <h3 className="text-base font-semibold text-foreground">Failed to Load Data</h3>
+          <p className="mt-1 text-sm text-muted-foreground">{error}</p>
           <Button
             onClick={loadData}
             variant="outline"
-            className="mt-4 border-emerald-200 text-emerald-700"
+            className="mt-4 border-border text-primary"
           >
             <RefreshCw className="mr-2 h-4 w-4" /> Try Again
           </Button>
@@ -195,13 +195,13 @@ export default function AdminOverview() {
       {/* ── Command header ───────────────────────────────────────────────── */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-400">
-            <Crown className="h-5 w-5 text-emerald-900" />
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-warning">
+            <Crown className="h-5 w-5 text-warning-foreground" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-emerald-900">Administration Command Center</h2>
+            <h2 className="text-lg font-bold text-foreground">Administration Command Center</h2>
             {lastUpdated && (
-              <p className="text-xs text-emerald-500">
+              <p className="text-xs text-muted-foreground">
                 Last synced: {lastUpdated.toLocaleTimeString()}
               </p>
             )}
@@ -212,7 +212,7 @@ export default function AdminOverview() {
           variant="outline"
           size="sm"
           disabled={loading}
-          className="gap-2 border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+          className="gap-2 border-border text-primary hover:bg-accent"
         >
           <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
           {loading ? "Refreshing…" : "Refresh"}
@@ -226,21 +226,21 @@ export default function AdminOverview() {
           return (
             <Card
               key={kpi.title}
-              className="relative overflow-hidden rounded-xl border border-emerald-100 bg-white shadow-sm transition-shadow hover:shadow-md"
+              className="relative overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md"
             >
               <span className={cn(kpiAccent({ color: kpi.color }))} />
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 pl-5">
-                <CardTitle className="text-xs font-semibold uppercase tracking-wide text-emerald-600">
+                <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   {kpi.title}
                 </CardTitle>
-                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-50">
-                  <Icon className="h-4 w-4 text-emerald-700" />
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10">
+                  <Icon className="h-4 w-4 text-primary" />
                 </div>
               </CardHeader>
               <CardContent className="pl-5">
-                <p className="text-2xl font-bold text-emerald-900">{kpi.value}</p>
-                <div className="mt-1 flex items-center gap-1 text-xs text-emerald-500">
-                  <ArrowUp className="h-3 w-3 text-emerald-400" />
+                <p className="text-2xl font-bold text-foreground">{kpi.value}</p>
+                <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                  <ArrowUp className="h-3 w-3 text-primary" />
                   {kpi.subtitle}
                 </div>
               </CardContent>
@@ -261,26 +261,26 @@ export default function AdminOverview() {
         {permissions.canViewSystemHealth && <SystemHealthWidget />}
       </div>
       {/* ── Today's Top Products ────────────────────────────────────────── */}
-      <Card className="rounded-xl border border-emerald-100 bg-white shadow-sm">
+      <Card className="rounded-xl border border-border bg-card shadow-sm">
         <CardHeader className="flex flex-row items-center justify-between pb-3">
-          <CardTitle className="text-sm text-emerald-900">Today's Top Products</CardTitle>
-          <Badge className="bg-emerald-100 text-emerald-700 hover:bg-emerald-100">
+          <CardTitle className="text-sm text-foreground">Today's Top Products</CardTitle>
+          <Badge className="bg-primary/10 text-primary hover:bg-primary/10">
             {safe.top_products.length} products
           </Badge>
         </CardHeader>
         <CardContent>
           {safe.top_products.length === 0 ? (
             <div className="py-10 text-center">
-              <Package className="mx-auto mb-2 h-10 w-10 text-emerald-200" />
-              <p className="text-sm text-emerald-400">No sales data available</p>
+              <Package className="mx-auto mb-2 h-10 w-10 text-muted-foreground" />
+              <p className="text-sm text-muted-foreground">No sales data available</p>
             </div>
           ) : (
             <Table>
               <TableHeader>
-                <TableRow className="border-emerald-100">
-                  <TableHead className="text-emerald-600">Product</TableHead>
-                  <TableHead className="text-center text-emerald-600">Status</TableHead>
-                  <TableHead className="text-right text-emerald-600">Units Sold</TableHead>
+                <TableRow className="border-border">
+                  <TableHead>Product</TableHead>
+                  <TableHead className="text-center">Status</TableHead>
+                  <TableHead className="text-right">Units Sold</TableHead>
                   <TableHead className="w-10" />
                 </TableRow>
               </TableHeader>
@@ -293,16 +293,16 @@ export default function AdminOverview() {
                   return (
                     <TableRow
                       key={product.productId}
-                      className="group border-emerald-50 hover:bg-emerald-50/50"
+                      className="group border-border/70"
                     >
                       <TableCell>
                         <div className="flex items-center gap-3">
-                          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-100 text-[11px] font-bold text-emerald-700">
+                          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 text-[11px] font-bold text-primary">
                             #{index + 1}
                           </div>
                           <div>
-                            <p className="text-sm font-semibold text-slate-800">{product.name}</p>
-                            <p className="text-[10px] text-slate-400">
+                            <p className="text-sm font-semibold text-foreground">{product.name}</p>
+                            <p className="text-[10px] text-muted-foreground">
                               ID: {product.productId.slice(0, 8)}…
                             </p>
                           </div>
@@ -312,10 +312,10 @@ export default function AdminOverview() {
                         <Badge className={cn(productBadge({ level }))}>{statusLabel}</Badge>
                       </TableCell>
                       <TableCell className="text-right">
-                        <span className="text-sm font-bold text-emerald-900">
+                        <span className="text-sm font-bold text-foreground">
                           {formatNumber(qty)}
                         </span>
-                        <span className="ml-1 text-[10px] text-slate-400">units</span>
+                        <span className="ml-1 text-[10px] text-muted-foreground">units</span>
                       </TableCell>
                       <TableCell>
                         <DropdownMenu>
@@ -363,22 +363,22 @@ function LoadingSkeleton() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 animate-pulse rounded-full bg-emerald-100" />
+          <div className="h-10 w-10 animate-pulse rounded-full bg-muted" />
           <div className="space-y-1.5">
-            <div className="h-4 w-36 animate-pulse rounded bg-emerald-100" />
-            <div className="h-3 w-24 animate-pulse rounded bg-emerald-50" />
+            <div className="h-4 w-36 animate-pulse rounded bg-muted" />
+            <div className="h-3 w-24 animate-pulse rounded bg-muted" />
           </div>
         </div>
-        <div className="h-8 w-24 animate-pulse rounded-lg bg-emerald-100" />
+        <div className="h-8 w-24 animate-pulse rounded-lg bg-muted" />
       </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-24 animate-pulse rounded-xl bg-emerald-50" />
+          <div key={i} className="h-24 animate-pulse rounded-xl bg-muted" />
         ))}
       </div>
       <div className="grid gap-5 lg:grid-cols-3">
-        <div className="h-64 animate-pulse rounded-xl bg-emerald-50" />
-        <div className="h-64 animate-pulse rounded-xl bg-emerald-50 lg:col-span-2" />
+        <div className="h-64 animate-pulse rounded-xl bg-muted" />
+        <div className="h-64 animate-pulse rounded-xl bg-muted lg:col-span-2" />
       </div>
     </div>
   );

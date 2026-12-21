@@ -4,11 +4,17 @@ import { useAuth } from "@/lib/auth-context";
 import { useHasPermission } from "@/hooks/use-permissions";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { Users, Truck, ArrowLeft } from "lucide-react";
+import { Users, Truck, ArrowLeft, Briefcase } from "lucide-react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 
 const CRM_SECTIONS = {
+  pipeline: {
+    label: "Pipeline",
+    icon: Briefcase,
+    href: "/dashboard/crm/pipeline",
+    permissions: ["crm.pipeline.view", "crm.pipeline.manage", "crm.pipeline.view_all"],
+  },
   customers: {
     label: "Customers",
     icon: Users,
@@ -34,6 +40,9 @@ export default function CRMLayout({ children }: { children: React.ReactNode }) {
       !isLoading &&
       (!isAuthenticated ||
         !hasAnyPermission([
+          "crm.pipeline.view",
+          "crm.pipeline.manage",
+          "crm.pipeline.view_all",
           "sales.customer.view",
           "sales.customer.manage",
           "purchasing.vendor.view",
@@ -95,7 +104,7 @@ export default function CRMLayout({ children }: { children: React.ReactNode }) {
             </Link>
             <div>
               <h1 className="text-base font-bold text-foreground">CRM Module</h1>
-              <p className="text-xs text-muted-foreground">Customers & Vendors Management</p>
+              <p className="text-xs text-muted-foreground">Pipeline, Customers &amp; Vendors Management</p>
             </div>
           </div>
 

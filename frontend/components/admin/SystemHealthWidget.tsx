@@ -39,11 +39,11 @@ export function SystemHealthWidget() {
   // Check permissions
   if (!permissions.canViewSystemHealth) {
     return (
-      <Card className="rounded-xl border border-red-100 bg-white shadow-sm">
+      <Card className="rounded-xl border border-destructive-border bg-card shadow-sm">
         <CardContent className="py-12 text-center">
-          <AlertCircle className="mx-auto mb-3 h-12 w-12 text-red-400" />
-          <h3 className="text-base font-semibold text-slate-800">Access Denied</h3>
-          <p className="mt-1 text-sm text-slate-500">
+          <AlertCircle className="mx-auto mb-3 h-12 w-12 text-destructive" />
+          <h3 className="text-base font-semibold text-foreground">Access Denied</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
             You don't have permission to view system health.
           </p>
         </CardContent>
@@ -87,9 +87,9 @@ export function SystemHealthWidget() {
 
   // Health score helpers
   const getHealthColor = (score: number) => {
-    if (score >= 80) return { color: "emerald", label: "Healthy" };
-    if (score >= 60) return { color: "yellow", label: "Warning" };
-    return { color: "red", label: "Critical" };
+    if (score >= 80) return { color: "success", label: "Healthy" };
+    if (score >= 60) return { color: "warning", label: "Warning" };
+    return { color: "destructive", label: "Critical" };
   };
 
   const getHealthIcon = (score: number) => {
@@ -107,27 +107,31 @@ export function SystemHealthWidget() {
       label: "API Status",
       value: safeData.api_status === "operational" ? "Online" : "Issues",
       icon: Wifi,
-      color: safeData.api_status === "operational" ? "emerald" : "red",
+      color: safeData.api_status === "operational" ? "success" : "destructive",
       status: safeData.api_status,
     },
     {
       label: "Active Users",
       value: safeData.active_users.toString(),
       icon: Users,
-      color: "blue",
+      color: "primary",
     },
     {
       label: "Active Branches",
       value: safeData.active_branches.toString(),
       icon: Server,
-      color: "purple",
+      color: "info",
     },
     {
       label: "Open Sessions",
       value: safeData.open_sessions.toString(),
       icon: Activity,
       color:
-        safeData.open_sessions > 10 ? "red" : safeData.open_sessions > 5 ? "yellow" : "emerald",
+        safeData.open_sessions > 10
+          ? "destructive"
+          : safeData.open_sessions > 5
+            ? "warning"
+            : "success",
     },
     {
       label: "Pending Deliveries",
@@ -135,10 +139,10 @@ export function SystemHealthWidget() {
       icon: Truck,
       color:
         safeData.pending_deliveries > 10
-          ? "red"
+          ? "destructive"
           : safeData.pending_deliveries > 5
-            ? "yellow"
-            : "emerald",
+            ? "warning"
+            : "success",
     },
     {
       label: "Low Stock Items",
@@ -146,25 +150,25 @@ export function SystemHealthWidget() {
       icon: Package,
       color:
         safeData.low_stock_items > 20
-          ? "red"
+          ? "destructive"
           : safeData.low_stock_items > 10
-            ? "yellow"
-            : "emerald",
+            ? "warning"
+            : "success",
     },
   ];
 
   if (loading && !data) {
     return (
-      <Card className="rounded-xl border border-emerald-100 bg-white shadow-sm">
+      <Card className="rounded-xl border border-border bg-card shadow-sm">
         <CardHeader>
-          <CardTitle className="text-lg font-bold text-emerald-900">System Health</CardTitle>
+          <CardTitle className="text-lg font-bold text-foreground">System Health</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
-            <div className="h-16 animate-pulse rounded-lg bg-emerald-50" />
+            <div className="h-16 animate-pulse rounded-lg bg-muted" />
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="h-12 animate-pulse rounded bg-emerald-50" />
+                <div key={i} className="h-12 animate-pulse rounded bg-muted" />
               ))}
             </div>
           </div>
@@ -175,15 +179,15 @@ export function SystemHealthWidget() {
 
   if (error && !data) {
     return (
-      <Card className="rounded-xl border border-red-100 bg-white shadow-sm">
+      <Card className="rounded-xl border border-destructive-border bg-card shadow-sm">
         <CardContent className="py-12 text-center">
-          <AlertCircle className="mx-auto mb-3 h-12 w-12 text-red-400" />
-          <h3 className="text-base font-semibold text-slate-800">Failed to Load Data</h3>
-          <p className="mt-1 text-sm text-slate-500">{error}</p>
+          <AlertCircle className="mx-auto mb-3 h-12 w-12 text-destructive" />
+          <h3 className="text-base font-semibold text-foreground">Failed to Load Data</h3>
+          <p className="mt-1 text-sm text-muted-foreground">{error}</p>
           <Button
             onClick={loadData}
             variant="outline"
-            className="mt-4 border-emerald-200 text-emerald-700"
+            className="mt-4 border-border text-primary"
           >
             <RefreshCw className="mr-2 h-4 w-4" /> Try Again
           </Button>
@@ -193,16 +197,16 @@ export function SystemHealthWidget() {
   }
 
   return (
-    <Card className="rounded-xl border border-emerald-100 bg-white shadow-sm">
+    <Card className="rounded-xl border border-border bg-card shadow-sm">
       <CardHeader>
         <div className="flex items-center justify-between">
-          <CardTitle className="text-lg font-bold text-emerald-900">System Health</CardTitle>
+          <CardTitle className="text-lg font-bold text-foreground">System Health</CardTitle>
           <Button
             onClick={loadData}
             variant="outline"
             size="sm"
             disabled={loading}
-            className="gap-2 border-emerald-200 text-emerald-700"
+            className="gap-2 border-border text-primary hover:bg-accent"
           >
             <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
           </Button>
@@ -216,33 +220,33 @@ export function SystemHealthWidget() {
             <div
               className={cn(
                 "flex h-12 w-12 items-center justify-center rounded-full",
-                healthConfig.color === "emerald"
-                  ? "bg-emerald-100"
-                  : healthConfig.color === "yellow"
-                    ? "bg-yellow-100"
-                    : "bg-red-100"
+                healthConfig.color === "success"
+                  ? "bg-success-muted"
+                  : healthConfig.color === "warning"
+                    ? "bg-warning-muted"
+                    : "bg-destructive-muted"
               )}
             >
               <HealthIcon
                 className={cn(
                   "h-6 w-6",
-                  healthConfig.color === "emerald"
-                    ? "text-emerald-600"
-                    : healthConfig.color === "yellow"
-                      ? "text-yellow-600"
-                      : "text-red-600"
+                  healthConfig.color === "success"
+                    ? "text-success-strong"
+                    : healthConfig.color === "warning"
+                      ? "text-warning-strong"
+                      : "text-destructive-strong"
                 )}
               />
             </div>
             <div>
-              <div className="text-3xl font-bold text-emerald-900">{safeData.health_score}%</div>
-              <div className="text-sm text-emerald-600">{healthConfig.label}</div>
+              <div className="text-3xl font-bold text-foreground">{safeData.health_score}%</div>
+              <div className="text-sm text-muted-foreground">{healthConfig.label}</div>
             </div>
           </div>
 
           <Progress value={safeData.health_score} className="h-2 w-full max-w-xs mx-auto" />
 
-          <p className="text-xs text-slate-500 mt-2">
+          <p className="text-xs text-muted-foreground mt-2">
             Last checked: {new Date(safeData.checked_at).toLocaleTimeString()}
           </p>
         </div>
@@ -254,41 +258,41 @@ export function SystemHealthWidget() {
             return (
               <div
                 key={indicator.label}
-                className="flex items-center justify-between rounded-lg border border-emerald-100 bg-emerald-50/50 p-3"
+                className="flex items-center justify-between rounded-lg border border-border bg-muted/60 p-3"
               >
                 <div className="flex items-center gap-3">
                   <div
                     className={cn(
                       "flex h-8 w-8 items-center justify-center rounded-full",
-                      indicator.color === "emerald"
-                        ? "bg-emerald-100"
-                        : indicator.color === "red"
-                          ? "bg-red-100"
-                          : indicator.color === "yellow"
-                            ? "bg-yellow-100"
-                            : indicator.color === "blue"
-                              ? "bg-blue-100"
-                              : "bg-purple-100"
+                      indicator.color === "success"
+                        ? "bg-success-muted"
+                        : indicator.color === "destructive"
+                          ? "bg-destructive-muted"
+                          : indicator.color === "warning"
+                            ? "bg-warning-muted"
+                            : indicator.color === "primary"
+                              ? "bg-primary/10"
+                              : "bg-info-muted"
                     )}
                   >
                     <Icon
                       className={cn(
                         "h-4 w-4",
-                        indicator.color === "emerald"
-                          ? "text-emerald-600"
-                          : indicator.color === "red"
-                            ? "text-red-600"
-                            : indicator.color === "yellow"
-                              ? "text-yellow-600"
-                              : indicator.color === "blue"
-                                ? "text-blue-600"
-                                : "text-purple-600"
+                        indicator.color === "success"
+                          ? "text-success-strong"
+                          : indicator.color === "destructive"
+                            ? "text-destructive-strong"
+                            : indicator.color === "warning"
+                              ? "text-warning-strong"
+                              : indicator.color === "primary"
+                                ? "text-primary"
+                                : "text-info-strong"
                       )}
                     />
                   </div>
                   <div>
-                    <p className="text-sm font-medium text-emerald-900">{indicator.label}</p>
-                    <p className="text-xs text-emerald-600">{indicator.value}</p>
+                    <p className="text-sm font-medium text-foreground">{indicator.label}</p>
+                    <p className="text-xs text-muted-foreground">{indicator.value}</p>
                   </div>
                 </div>
 
@@ -307,9 +311,9 @@ export function SystemHealthWidget() {
         </div>
 
         {/* Health Insights */}
-        <div className="rounded-lg border border-emerald-100 bg-emerald-50/30 p-4">
-          <h4 className="text-sm font-semibold text-emerald-900 mb-2">Health Insights</h4>
-          <div className="space-y-1 text-xs text-emerald-700">
+        <div className="rounded-lg border border-border bg-muted/50 p-4">
+          <h4 className="text-sm font-semibold text-foreground mb-2">Health Insights</h4>
+          <div className="space-y-1 text-xs text-muted-foreground">
             {safeData.pending_deliveries > 10 && (
               <p>• High pending deliveries may indicate fleet or routing issues</p>
             )}

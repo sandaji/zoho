@@ -42,11 +42,11 @@ export function GlobalFinancialsWidget({ refreshKey = 0 }: { refreshKey?: number
   // Check permissions
   if (!permissions.canViewFinancials) {
     return (
-      <Card className="rounded-xl border border-red-100 bg-white shadow-sm">
+      <Card className="rounded-xl border border-destructive-border bg-card shadow-sm">
         <CardContent className="py-12 text-center">
-          <AlertCircle className="mx-auto mb-3 h-12 w-12 text-red-400" />
-          <h3 className="text-base font-semibold text-slate-800">Access Denied</h3>
-          <p className="mt-1 text-sm text-slate-500">
+          <AlertCircle className="mx-auto mb-3 h-12 w-12 text-destructive" />
+          <h3 className="text-base font-semibold text-foreground">Access Denied</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
             You don't have permission to view financial data.
           </p>
         </CardContent>
@@ -96,7 +96,7 @@ export function GlobalFinancialsWidget({ refreshKey = 0 }: { refreshKey?: number
         value: formatCurrency(safeData.net_global_revenue),
         subtitle: `${period} days`,
         icon: DollarSign,
-        color: safeData.net_global_revenue >= 0 ? "emerald" : "red",
+        color: safeData.net_global_revenue >= 0 ? "success" : "destructive",
         trend: safeData.net_global_revenue > 0 ? "up" : "down",
       },
       {
@@ -104,7 +104,7 @@ export function GlobalFinancialsWidget({ refreshKey = 0 }: { refreshKey?: number
         value: formatCurrency(safeData.net_profit),
         subtitle: "Revenue less posted expenses",
         icon: TrendingUp,
-        color: safeData.net_profit >= 0 ? "emerald" : "red",
+        color: safeData.net_profit >= 0 ? "success" : "destructive",
         trend: safeData.net_profit > 0 ? "up" : "down",
       },
       {
@@ -112,14 +112,14 @@ export function GlobalFinancialsWidget({ refreshKey = 0 }: { refreshKey?: number
         value: safeData.total_orders.toLocaleString(),
         subtitle: "Across branches",
         icon: Receipt,
-        color: "blue",
+        color: "primary",
       },
       {
         title: "Internal Transfers",
         value: safeData.internal_transfers.toString(),
         subtitle: "IBT movements",
         icon: Building2,
-        color: "purple",
+        color: "warning",
       },
     ],
     [safeData, period]
@@ -127,17 +127,17 @@ export function GlobalFinancialsWidget({ refreshKey = 0 }: { refreshKey?: number
 
   if (loading && !data) {
     return (
-      <Card className="rounded-xl border border-emerald-100 bg-white shadow-sm">
+      <Card className="rounded-xl border border-border bg-card shadow-sm">
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle className="text-lg font-bold text-emerald-900">Global Financials</CardTitle>
-            <div className="h-8 w-32 animate-pulse rounded bg-emerald-100" />
+            <CardTitle className="text-lg font-bold text-foreground">Global Financials</CardTitle>
+            <div className="h-8 w-32 animate-pulse rounded bg-muted" />
           </div>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-20 animate-pulse rounded-lg bg-emerald-50" />
+              <div key={i} className="h-20 animate-pulse rounded-lg bg-muted" />
             ))}
           </div>
         </CardContent>
@@ -147,15 +147,15 @@ export function GlobalFinancialsWidget({ refreshKey = 0 }: { refreshKey?: number
 
   if (error && !data) {
     return (
-      <Card className="rounded-xl border border-red-100 bg-white shadow-sm">
+      <Card className="rounded-xl border border-destructive-border bg-card shadow-sm">
         <CardContent className="py-12 text-center">
-          <AlertCircle className="mx-auto mb-3 h-12 w-12 text-red-400" />
-          <h3 className="text-base font-semibold text-slate-800">Failed to Load Data</h3>
-          <p className="mt-1 text-sm text-slate-500">{error}</p>
+          <AlertCircle className="mx-auto mb-3 h-12 w-12 text-destructive" />
+          <h3 className="text-base font-semibold text-foreground">Failed to Load Data</h3>
+          <p className="mt-1 text-sm text-muted-foreground">{error}</p>
           <Button
             onClick={loadData}
             variant="outline"
-            className="mt-4 border-emerald-200 text-emerald-700"
+            className="mt-4 border-border text-primary"
           >
             <RefreshCw className="mr-2 h-4 w-4" /> Try Again
           </Button>
@@ -165,10 +165,10 @@ export function GlobalFinancialsWidget({ refreshKey = 0 }: { refreshKey?: number
   }
 
   return (
-    <Card className="rounded-xl border border-emerald-100 bg-white shadow-sm">
+    <Card className="rounded-xl border border-border bg-card shadow-sm">
       <CardHeader>
         <div className="flex items-center justify-between">
-          <CardTitle className="text-lg font-bold text-emerald-900">Global Financials</CardTitle>
+          <CardTitle className="text-lg font-bold text-foreground">Global Financials</CardTitle>
           <div className="flex items-center gap-3">
             {/* Period selector */}
             <Select value={period.toString()} onValueChange={(v) => setPeriod(parseInt(v))}>
@@ -203,7 +203,7 @@ export function GlobalFinancialsWidget({ refreshKey = 0 }: { refreshKey?: number
               variant="outline"
               size="sm"
               disabled={loading}
-              className="gap-2 border-emerald-200 text-emerald-700"
+              className="gap-2 border-border text-primary hover:bg-accent"
             >
               <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
             </Button>
@@ -219,46 +219,46 @@ export function GlobalFinancialsWidget({ refreshKey = 0 }: { refreshKey?: number
             return (
               <div
                 key={kpi.title}
-                className="relative overflow-hidden rounded-lg border border-emerald-100 bg-emerald-50/50 p-4"
+                className="relative overflow-hidden rounded-lg border border-border bg-muted/60 p-4"
               >
                 <div className="flex items-center justify-between">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-emerald-600">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                       {kpi.title}
                     </p>
-                    <p className="text-2xl font-bold text-emerald-900 mt-1">{kpi.value}</p>
+                    <p className="text-2xl font-bold text-foreground mt-1">{kpi.value}</p>
                     <div className="flex items-center gap-1 mt-1">
                       {kpi.trend &&
                         (kpi.trend === "up" ? (
-                          <TrendingUp className="h-3 w-3 text-emerald-500" />
+                          <TrendingUp className="h-3 w-3 text-success" />
                         ) : (
-                          <TrendingDown className="h-3 w-3 text-red-500" />
+                          <TrendingDown className="h-3 w-3 text-destructive" />
                         ))}
-                      <span className="text-xs text-emerald-500">{kpi.subtitle}</span>
+                      <span className="text-xs text-muted-foreground">{kpi.subtitle}</span>
                     </div>
                   </div>
                   <div
                     className={cn(
                       "flex h-10 w-10 items-center justify-center rounded-full",
-                      kpi.color === "emerald"
-                        ? "bg-emerald-100"
-                        : kpi.color === "red"
-                          ? "bg-red-100"
-                          : kpi.color === "blue"
-                            ? "bg-blue-100"
-                            : "bg-purple-100"
+                      kpi.color === "success"
+                        ? "bg-success-muted"
+                        : kpi.color === "destructive"
+                          ? "bg-destructive-muted"
+                          : kpi.color === "primary"
+                            ? "bg-primary/10"
+                            : "bg-warning-muted"
                     )}
                   >
                     <Icon
                       className={cn(
                         "h-5 w-5",
-                        kpi.color === "emerald"
-                          ? "text-emerald-600"
-                          : kpi.color === "red"
-                            ? "text-red-600"
-                            : kpi.color === "blue"
-                              ? "text-blue-600"
-                              : "text-purple-600"
+                        kpi.color === "success"
+                          ? "text-success-strong"
+                          : kpi.color === "destructive"
+                            ? "text-destructive"
+                            : kpi.color === "primary"
+                              ? "text-primary"
+                              : "text-warning-strong"
                       )}
                     />
                   </div>
@@ -271,26 +271,26 @@ export function GlobalFinancialsWidget({ refreshKey = 0 }: { refreshKey?: number
         {/* Branch Breakdown */}
         {safeData.branch_breakdown.length > 0 && (
           <div>
-            <h4 className="text-sm font-semibold text-emerald-900 mb-3">Branch Performance</h4>
+            <h4 className="text-sm font-semibold text-foreground mb-3">Branch Performance</h4>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {safeData.branch_breakdown.map((branch) => (
                 <div
                   key={branch.branch.id}
-                  className="rounded-lg border border-emerald-100 bg-white p-4"
+                  className="rounded-lg border border-border bg-card p-4"
                 >
                   <div className="flex items-center justify-between mb-2">
                     <div>
-                      <p className="text-sm font-semibold text-emerald-900">{branch.branch.code}</p>
-                      <p className="text-xs text-emerald-600">{branch.branch.name}</p>
+                      <p className="text-sm font-semibold text-foreground">{branch.branch.code}</p>
+                      <p className="text-xs text-muted-foreground">{branch.branch.name}</p>
                     </div>
                     <Badge variant="outline" className="text-xs">
                       {branch.orderCount} orders
                     </Badge>
                   </div>
-                  <p className="text-lg font-bold text-emerald-900">
+                  <p className="text-lg font-bold text-foreground">
                     {formatCurrency(branch.revenue)}
                   </p>
-                  <p className="text-xs text-emerald-500">
+                  <p className="text-xs text-muted-foreground">
                     Tax: {formatCurrency(branch.tax)} • Disc: {formatCurrency(branch.discount)}
                   </p>
                 </div>

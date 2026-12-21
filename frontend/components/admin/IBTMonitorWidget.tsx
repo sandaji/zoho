@@ -43,11 +43,11 @@ export function IBTMonitorWidget() {
   // Check permissions
   if (!permissions.canViewIBT) {
     return (
-      <Card className="rounded-xl border border-red-100 bg-white shadow-sm">
+      <Card className="rounded-xl border border-destructive-border bg-card shadow-sm">
         <CardContent className="py-12 text-center">
-          <AlertCircle className="mx-auto mb-3 h-12 w-12 text-red-400" />
-          <h3 className="text-base font-semibold text-slate-800">Access Denied</h3>
-          <p className="mt-1 text-sm text-slate-500">You don't have permission to view IBT data.</p>
+          <AlertCircle className="mx-auto mb-3 h-12 w-12 text-destructive" />
+          <h3 className="text-base font-semibold text-foreground">Access Denied</h3>
+          <p className="mt-1 text-sm text-muted-foreground">You don't have permission to view IBT data.</p>
         </CardContent>
       </Card>
     );
@@ -108,9 +108,9 @@ export function IBTMonitorWidget() {
 
   if (loading && !data) {
     return (
-      <Card className="rounded-xl border border-emerald-100 bg-white shadow-sm">
+      <Card className="rounded-xl border border-border bg-card shadow-sm">
         <CardHeader>
-          <CardTitle className="text-lg font-bold text-emerald-900">
+          <CardTitle className="text-lg font-bold text-foreground">
             Inter-Branch Transfers
           </CardTitle>
         </CardHeader>
@@ -118,10 +118,10 @@ export function IBTMonitorWidget() {
           <div className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-4">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-16 animate-pulse rounded-lg bg-emerald-50" />
+                <div key={i} className="h-16 animate-pulse rounded-lg bg-muted" />
               ))}
             </div>
-            <div className="h-48 animate-pulse rounded-lg bg-emerald-50" />
+            <div className="h-48 animate-pulse rounded-lg bg-muted" />
           </div>
         </CardContent>
       </Card>
@@ -130,15 +130,15 @@ export function IBTMonitorWidget() {
 
   if (error && !data) {
     return (
-      <Card className="rounded-xl border border-red-100 bg-white shadow-sm">
+      <Card className="rounded-xl border border-destructive-border bg-card shadow-sm">
         <CardContent className="py-12 text-center">
-          <AlertCircle className="mx-auto mb-3 h-12 w-12 text-red-400" />
-          <h3 className="text-base font-semibold text-slate-800">Failed to Load Data</h3>
-          <p className="mt-1 text-sm text-slate-500">{error}</p>
+          <AlertCircle className="mx-auto mb-3 h-12 w-12 text-destructive" />
+          <h3 className="text-base font-semibold text-foreground">Failed to Load Data</h3>
+          <p className="mt-1 text-sm text-muted-foreground">{error}</p>
           <Button
             onClick={loadData}
             variant="outline"
-            className="mt-4 border-emerald-200 text-emerald-700"
+            className="mt-4 border-border text-primary"
           >
             <RefreshCw className="mr-2 h-4 w-4" /> Try Again
           </Button>
@@ -154,10 +154,10 @@ export function IBTMonitorWidget() {
     safeData.summary.partially_received;
 
   return (
-    <Card className="rounded-xl border border-emerald-100 bg-white shadow-sm">
+    <Card className="rounded-xl border border-border bg-card shadow-sm">
       <CardHeader>
         <div className="flex items-center justify-between">
-          <CardTitle className="text-lg font-bold text-emerald-900">
+          <CardTitle className="text-lg font-bold text-foreground">
             Inter-Branch Transfers
           </CardTitle>
           <Button
@@ -165,7 +165,7 @@ export function IBTMonitorWidget() {
             variant="outline"
             size="sm"
             disabled={loading}
-            className="gap-2 border-emerald-200 text-emerald-700"
+            className="gap-2 border-border text-primary hover:bg-accent"
           >
             <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
           </Button>
@@ -175,52 +175,52 @@ export function IBTMonitorWidget() {
       <CardContent className="space-y-6">
         {/* Summary Cards */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4">
+          <div className="rounded-lg border border-warning-border bg-warning-muted p-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-yellow-100">
-                <Clock className="h-5 w-5 text-yellow-600" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-warning/20">
+                <Clock className="h-5 w-5 text-warning-strong" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-yellow-900">{safeData.summary.pending_approval}</p>
-                <p className="text-xs text-yellow-700">Pending Approval</p>
+                <p className="text-2xl font-bold text-warning-strong">{safeData.summary.pending_approval}</p>
+                <p className="text-xs text-warning-strong">Pending Approval</p>
               </div>
             </div>
           </div>
 
-          <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
+          <div className="rounded-lg border border-info-border bg-info-muted p-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100">
-                <Truck className="h-5 w-5 text-blue-600" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-info/20">
+                <Truck className="h-5 w-5 text-info-strong" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-blue-900">{safeData.summary.in_transit}</p>
-                <p className="text-xs text-blue-700">In Transit</p>
+                <p className="text-2xl font-bold text-info-strong">{safeData.summary.in_transit}</p>
+                <p className="text-xs text-info-strong">In Transit</p>
               </div>
             </div>
           </div>
 
-          <div className="rounded-lg border border-purple-200 bg-purple-50 p-4">
+          <div className="rounded-lg border border-border bg-secondary p-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-purple-100">
-                <Package className="h-5 w-5 text-purple-600" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary">
+                <Package className="h-5 w-5 text-secondary-foreground" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-purple-900">
+                <p className="text-2xl font-bold text-secondary-foreground">
                   {safeData.summary.partially_received}
                 </p>
-                <p className="text-xs text-purple-700">Partially Received</p>
+                <p className="text-xs text-secondary-foreground">Partially Received</p>
               </div>
             </div>
           </div>
 
-          <div className="rounded-lg border border-red-200 bg-red-50 p-4">
+          <div className="rounded-lg border border-destructive-border bg-destructive-muted p-4">
             <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-100">
-                <AlertTriangle className="h-5 w-5 text-red-600" />
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-destructive/15">
+                <AlertTriangle className="h-5 w-5 text-destructive-strong" />
               </div>
               <div>
-                <p className="text-2xl font-bold text-red-900">{safeData.summary.discrepancy}</p>
-                <p className="text-xs text-red-700">Discrepancies</p>
+                <p className="text-2xl font-bold text-destructive-strong">{safeData.summary.discrepancy}</p>
+                <p className="text-xs text-destructive-strong">Discrepancies</p>
               </div>
             </div>
           </div>
@@ -229,18 +229,18 @@ export function IBTMonitorWidget() {
         {/* Active Transfers Table */}
         {totalActiveTransfers > 0 && (
           <div>
-            <h4 className="text-sm font-semibold text-emerald-900 mb-3">
+            <h4 className="text-sm font-semibold text-foreground mb-3">
               Active Transfers ({totalActiveTransfers})
             </h4>
-            <div className="rounded-lg border border-emerald-100 overflow-hidden">
+            <div className="rounded-lg border border-border overflow-hidden">
               <Table>
                 <TableHeader>
-                  <TableRow className="border-emerald-100 bg-emerald-50/50">
-                    <TableHead className="text-emerald-700">Transfer</TableHead>
-                    <TableHead className="text-emerald-700">From → To</TableHead>
-                    <TableHead className="text-emerald-700">Items</TableHead>
-                    <TableHead className="text-emerald-700">Status</TableHead>
-                    <TableHead className="text-emerald-700">Created</TableHead>
+                  <TableRow className="border-border bg-muted">
+                    <TableHead>Transfer</TableHead>
+                    <TableHead>From → To</TableHead>
+                    <TableHead>Items</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Created</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -254,38 +254,38 @@ export function IBTMonitorWidget() {
                     .map((transfer) => (
                       <TableRow
                         key={transfer.id}
-                        className="border-emerald-50 hover:bg-emerald-50/50"
+                        className="border-border/70"
                       >
                         <TableCell>
                           <div>
-                            <p className="text-sm font-semibold text-slate-800">
+                            <p className="text-sm font-semibold text-foreground">
                               #{transfer.document_id}
                             </p>
-                            <p className="text-xs text-slate-500">by {transfer.createdBy.name}</p>
+                            <p className="text-xs text-muted-foreground">by {transfer.createdBy.name}</p>
                           </div>
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-2">
                             <div className="text-xs">
-                              <span className="font-medium text-slate-700">
+                              <span className="font-medium text-foreground">
                                 {transfer.sourceWarehouse.branch.code}
                               </span>
-                              <span className="text-slate-500"> → </span>
-                              <span className="font-medium text-slate-700">
+                              <span className="text-muted-foreground"> → </span>
+                              <span className="font-medium text-foreground">
                                 {transfer.destinationWarehouse.branch.code}
                               </span>
                             </div>
-                            <ArrowRight className="h-3 w-3 text-slate-400" />
+                            <ArrowRight className="h-3 w-3 text-muted-foreground" />
                           </div>
-                          <div className="text-xs text-slate-500 mt-1">
+                          <div className="text-xs text-muted-foreground mt-1">
                             {transfer.sourceWarehouse.name} → {transfer.destinationWarehouse.name}
                           </div>
                         </TableCell>
                         <TableCell>
-                          <div className="text-sm text-slate-800">
+                          <div className="text-sm text-foreground">
                             {transfer.items.length} item{transfer.items.length !== 1 ? "s" : ""}
                           </div>
-                          <div className="text-xs text-slate-500">
+                          <div className="text-xs text-muted-foreground">
                             {transfer.items
                               .slice(0, 2)
                               .map((item) => item.product.name)
@@ -295,7 +295,7 @@ export function IBTMonitorWidget() {
                         </TableCell>
                         <TableCell>{getStatusBadge(transfer.status)}</TableCell>
                         <TableCell>
-                          <div className="text-xs text-slate-600">
+                          <div className="text-xs text-muted-foreground">
                             {formatDistanceToNow(new Date(transfer.createdAt), { addSuffix: true })}
                           </div>
                         </TableCell>
@@ -309,9 +309,9 @@ export function IBTMonitorWidget() {
 
         {totalActiveTransfers === 0 && (
           <div className="py-12 text-center">
-            <Truck className="mx-auto mb-3 h-12 w-12 text-emerald-200" />
-            <h3 className="text-base font-semibold text-emerald-900">No Active Transfers</h3>
-            <p className="mt-1 text-sm text-emerald-500">
+            <Truck className="mx-auto mb-3 h-12 w-12 text-muted-foreground" />
+            <h3 className="text-base font-semibold text-foreground">No Active Transfers</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
               All inter-branch transfers are currently completed.
             </p>
           </div>

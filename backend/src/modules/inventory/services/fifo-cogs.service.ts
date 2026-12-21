@@ -20,6 +20,7 @@ import { prisma } from "@core/database/db";
 import { Prisma } from "../../../generated";
 import { logger } from "@core/utils/logger";
 import { InventoryService } from "./inventory.service";
+import { JournalEntryService } from "../../finance/services/journal-entry.service";
 
 export interface COGSAllocation {
   batchId: string;
@@ -178,56 +179,31 @@ export class FifoCOGSService {
       );
     }
 
-    const period = await tx.fiscalPeriod.findFirst({
-      where: {
-        startDate: { lte: new Date() },
-        endDate: { gte: new Date() },
-        status: "open",
-      },
-    });
-
-    if (!period) {
-      throw new Error("No open fiscal period found for current date");
-    }
-
-    const entryCount = await tx.journalHeader.count();
-    const entryNo = `COGS-${new Date().getFullYear()}-${(entryCount + 1).toString().padStart(6, "0")}`;
-
-    const header = await tx.journalHeader.create({
-      data: {
-        entry_no: entryNo,
-        entry_date: new Date(),
-        period_id: period.id,
-        branch_id: data.branchId,
+    const { header } = await JournalEntryService.createJournalEntry(
+      {
+        entryDate: new Date(),
+        branchId: data.branchId,
         description: `COGS for Dispatch Item ${data.dispatchItemId}`,
-        source_type: "DISPATCH",
-        source_id: data.dispatchItemId,
-        total_debit: data.cogsAmount,
-        total_credit: data.cogsAmount,
-        created_by: data.userId,
+        sourceType: "DISPATCH",
+        sourceId: data.dispatchItemId,
+        createdBy: data.userId,
+        lines: [
+          {
+            accountId: cogsAccount.id,
+            debit: data.cogsAmount,
+            credit: new Prisma.Decimal(0),
+            description: "Cost of Goods Sold",
+          },
+          {
+            accountId: inventoryAccount.id,
+            debit: new Prisma.Decimal(0),
+            credit: data.cogsAmount,
+            description: "Inventory Reduction",
+          },
+        ],
       },
-    });
-
-    await tx.journalLine.createMany({
-      data: [
-        {
-          header_id: header.id,
-          account_id: cogsAccount.id,
-          line_no: 1,
-          description: "Cost of Goods Sold",
-          debit: data.cogsAmount,
-          credit: new Prisma.Decimal(0),
-        },
-        {
-          header_id: header.id,
-          account_id: inventoryAccount.id,
-          line_no: 2,
-          description: "Inventory Reduction",
-          debit: new Prisma.Decimal(0),
-          credit: data.cogsAmount,
-        },
-      ],
-    });
+      tx,
+    );
 
     return header.id;
   }

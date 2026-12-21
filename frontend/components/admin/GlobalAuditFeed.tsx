@@ -39,11 +39,11 @@ export function GlobalAuditFeed() {
   // Check permissions
   if (!permissions.canViewAuditFeed) {
     return (
-      <Card className="rounded-xl border border-red-100 bg-white shadow-sm">
+      <Card className="rounded-xl border border-destructive-border bg-card shadow-sm">
         <CardContent className="py-12 text-center">
-          <AlertCircle className="mx-auto mb-3 h-12 w-12 text-red-400" />
-          <h3 className="text-base font-semibold text-slate-800">Access Denied</h3>
-          <p className="mt-1 text-sm text-slate-500">
+          <AlertCircle className="mx-auto mb-3 h-12 w-12 text-destructive" />
+          <h3 className="text-base font-semibold text-foreground">Access Denied</h3>
+          <p className="mt-1 text-sm text-muted-foreground">
             You don't have permission to view audit logs.
           </p>
         </CardContent>
@@ -94,14 +94,14 @@ export function GlobalAuditFeed() {
 
   const getActionColor = (action: string) => {
     const colors = {
-      CREATE: "text-green-600 bg-green-100",
-      UPDATE: "text-blue-600 bg-blue-100",
-      DELETE: "text-red-600 bg-red-100",
-      VOID: "text-red-600 bg-red-100",
-      APPROVE: "text-emerald-600 bg-emerald-100",
-      REJECT: "text-orange-600 bg-orange-100",
+      CREATE: "text-primary bg-primary/10",
+      UPDATE: "text-info-strong bg-info-muted",
+      DELETE: "text-destructive-strong bg-destructive-muted",
+      VOID: "text-destructive-strong bg-destructive-muted",
+      APPROVE: "text-success-strong bg-success-muted",
+      REJECT: "text-warning-strong bg-warning-muted",
     };
-    return colors[action as keyof typeof colors] || "text-slate-600 bg-slate-100";
+    return colors[action as keyof typeof colors] || "text-muted-foreground bg-muted";
   };
 
   const getEntityIcon = (entityType: string) => {
@@ -129,14 +129,14 @@ export function GlobalAuditFeed() {
 
   if (loading && !data) {
     return (
-      <Card className="rounded-xl border border-emerald-100 bg-white shadow-sm">
+      <Card className="rounded-xl border border-border bg-card shadow-sm">
         <CardHeader>
-          <CardTitle className="text-lg font-bold text-emerald-900">Global Audit Feed</CardTitle>
+          <CardTitle className="text-lg font-bold text-foreground">Global Audit Feed</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
             {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="h-16 animate-pulse rounded-lg bg-emerald-50" />
+              <div key={i} className="h-16 animate-pulse rounded-lg bg-muted" />
             ))}
           </div>
         </CardContent>
@@ -146,15 +146,15 @@ export function GlobalAuditFeed() {
 
   if (error && !data) {
     return (
-      <Card className="rounded-xl border border-red-100 bg-white shadow-sm">
+      <Card className="rounded-xl border border-destructive-border bg-card shadow-sm">
         <CardContent className="py-12 text-center">
-          <AlertCircle className="mx-auto mb-3 h-12 w-12 text-red-400" />
-          <h3 className="text-base font-semibold text-slate-800">Failed to Load Data</h3>
-          <p className="mt-1 text-sm text-slate-500">{error}</p>
+          <AlertCircle className="mx-auto mb-3 h-12 w-12 text-destructive" />
+          <h3 className="text-base font-semibold text-foreground">Failed to Load Data</h3>
+          <p className="mt-1 text-sm text-muted-foreground">{error}</p>
           <Button
             onClick={loadData}
             variant="outline"
-            className="mt-4 border-emerald-200 text-emerald-700"
+            className="mt-4 border-border text-primary"
           >
             <RefreshCw className="mr-2 h-4 w-4" /> Try Again
           </Button>
@@ -164,10 +164,10 @@ export function GlobalAuditFeed() {
   }
 
   return (
-    <Card className="rounded-xl border border-emerald-100 bg-white shadow-sm">
+    <Card className="rounded-xl border border-border bg-card shadow-sm">
       <CardHeader>
         <div className="flex items-center justify-between">
-          <CardTitle className="text-lg font-bold text-emerald-900">Global Audit Feed</CardTitle>
+          <CardTitle className="text-lg font-bold text-foreground">Global Audit Feed</CardTitle>
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="text-xs">
               {filteredLogs.length} high-value actions
@@ -177,7 +177,7 @@ export function GlobalAuditFeed() {
               variant="outline"
               size="sm"
               disabled={loading}
-              className="gap-2 border-emerald-200 text-emerald-700"
+              className="gap-2 border-border text-primary hover:bg-accent"
             >
               <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
             </Button>
@@ -189,9 +189,9 @@ export function GlobalAuditFeed() {
         <ScrollArea className="h-96">
           {filteredLogs.length === 0 ? (
             <div className="py-12 text-center">
-              <Shield className="mx-auto mb-3 h-12 w-12 text-emerald-200" />
-              <h3 className="text-base font-semibold text-emerald-900">No High-Value Actions</h3>
-              <p className="mt-1 text-sm text-emerald-500">
+              <Shield className="mx-auto mb-3 h-12 w-12 text-muted-foreground" />
+              <h3 className="text-base font-semibold text-foreground">No High-Value Actions</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
                 No significant audit events in the recent period.
               </p>
             </div>
@@ -204,7 +204,7 @@ export function GlobalAuditFeed() {
                 return (
                   <div
                     key={log.id}
-                    className="flex items-start gap-3 rounded-lg border border-emerald-100 bg-emerald-50/30 p-3 hover:bg-emerald-50/50 transition-colors"
+                    className="flex items-start gap-3 rounded-lg border border-border bg-muted/50 p-3 transition-colors hover:bg-accent/70"
                   >
                     {/* Action Badge */}
                     <div
@@ -219,8 +219,8 @@ export function GlobalAuditFeed() {
                     {/* Content */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
-                        <EntityIcon className="h-4 w-4 text-emerald-600" />
-                        <span className="text-sm font-semibold text-emerald-900">
+                        <EntityIcon className="h-4 w-4 text-primary" />
+                        <span className="text-sm font-semibold text-foreground">
                           {log.entityType} {log.action.toLowerCase()}
                         </span>
                         <Badge variant="outline" className="text-xs">
@@ -228,12 +228,12 @@ export function GlobalAuditFeed() {
                         </Badge>
                       </div>
 
-                      <p className="text-sm text-slate-700 mb-2">
+                      <p className="text-sm text-foreground mb-2">
                         {log.user ? (
                           <>
                             by <span className="font-medium">{log.user.name}</span>
                             {log.user.email !== log.user.name && (
-                              <span className="text-slate-500"> ({log.user.email})</span>
+                              <span className="text-muted-foreground"> ({log.user.email})</span>
                             )}
                           </>
                         ) : (
@@ -243,7 +243,7 @@ export function GlobalAuditFeed() {
 
                       {/* Changes summary for high-value updates */}
                       {log.changes && Object.keys(log.changes).length > 0 && (
-                        <div className="text-xs text-slate-500 bg-white rounded px-2 py-1 border">
+                        <div className="text-xs text-muted-foreground bg-card rounded px-2 py-1 border border-border">
                           {Object.entries(log.changes)
                             .slice(0, 3)
                             .map(([key, value]) => (
@@ -253,7 +253,7 @@ export function GlobalAuditFeed() {
                               </span>
                             ))}
                           {Object.keys(log.changes).length > 3 && (
-                            <span className="text-slate-400">
+                            <span className="text-muted-foreground">
                               +{Object.keys(log.changes).length - 3} more
                             </span>
                           )}
@@ -262,7 +262,7 @@ export function GlobalAuditFeed() {
                     </div>
 
                     {/* Timestamp */}
-                    <div className="text-xs text-slate-500 whitespace-nowrap">
+                    <div className="text-xs text-muted-foreground whitespace-nowrap">
                       {formatDistanceToNow(new Date(log.timestamp), { addSuffix: true })}
                     </div>
                   </div>

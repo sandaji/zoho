@@ -44,9 +44,8 @@ export async function synchronizeBranchInventory(
       status,
       reorder_level: reorderLevel,
       reorder_quantity: existing?.reorder_quantity ?? 20,
-      last_counted: new Date(),
     },
-    update: { quantity, reserved, available, status, last_counted: new Date() },
+    update: { quantity, reserved, available, status },
   });
 }
 

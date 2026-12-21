@@ -2,6 +2,7 @@
 import { prisma } from "@core/database/db";
 import { AppError, ErrorCode } from "@core/errors/errors";
 import { PermissionService } from "../../auth/services/permission.service";
+import { synchronizeBranchInventory } from "../../../shared/inventory-sync";
 
 interface StockCheckResult {
   isAvailable: boolean;
@@ -237,6 +238,7 @@ export class StockValidationService {
             },
           },
         });
+        await synchronizeBranchInventory(tx, item.productId, branchId);
       }
     });
   }
@@ -270,6 +272,7 @@ export class StockValidationService {
             },
           },
         });
+        await synchronizeBranchInventory(tx, item.productId, branchId);
       }
     });
   }

@@ -351,8 +351,8 @@ export class SalesService {
         select: { name: true, creditLimit: true, currentBalance: true },
       });
       if (customer) {
-        const limit = Math.floor(customer.creditLimit || 0);
-        const owed = Math.floor(customer.currentBalance || 0);
+        const limit = Math.floor(Number(customer.creditLimit || 0));
+        const owed = Math.floor(Number(customer.currentBalance || 0));
         if (owed + Math.floor(balance) > limit) {
           creditReasons.push(
             `${customer.name} owes KSh ${owed.toLocaleString("en-KE")} and this sale adds KSh ${Math.floor(balance).toLocaleString("en-KE")}, over the credit limit of KSh ${limit.toLocaleString("en-KE")}`,
@@ -1286,8 +1286,6 @@ export class SalesService {
       const discount =
         line.quantity > 0 ? Math.floor((Number(line.discount || 0) * qty) / line.quantity) : 0;
       const lineTotals = calculateItemTotals({
-        productId,
-        description: line.description,
         quantity: qty,
         unitPrice: line.unitPrice,
         taxRate: line.taxRate,
