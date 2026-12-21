@@ -18,7 +18,6 @@ import {
   Mail,
   Smartphone,
   Sparkles,
-  PanelLeft,
   Wifi,
   WifiOff,
 } from "lucide-react";
@@ -32,12 +31,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { ROLE_LABELS, ROLE_COLORS, APP_VERSION } from "@/components/sidebar/constants";
 import { cn } from "@/lib/utils";
-import { useSidebar } from "@/components/ui/sidebar";
 
 export default function SettingsPage() {
   const { theme, setTheme } = useTheme();
   const { user } = useAuth();
-  const { open: sidebarOpen, toggleSidebar } = useSidebar();
   const [mounted, setMounted] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
 
@@ -169,7 +166,7 @@ export default function SettingsPage() {
                         {mounted && theme === "light" && <Check className="h-4 w-4 text-primary" />}
                       </div>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        Crisp, high-contrast light surfaces with emerald accents.
+                        Linen surfaces with navy and amber accents.
                       </p>
                     </div>
                   </button>
@@ -194,7 +191,7 @@ export default function SettingsPage() {
                         {mounted && theme === "dark" && <Check className="h-4 w-4 text-primary" />}
                       </div>
                       <p className="text-xs text-muted-foreground mt-0.5">
-                        Sleek dark slate surfaces designed for low-light environments.
+                        Charcoal surfaces with slate and mint accents.
                       </p>
                     </div>
                   </button>
@@ -229,40 +226,19 @@ export default function SettingsPage() {
 
                 <Separator />
 
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                      <PanelLeft className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <Label htmlFor="sidebar-visibility" className="text-sm font-semibold">
-                        Sidebar
-                      </Label>
-                      <p className="text-xs text-muted-foreground">
-                        Keep the navigation expanded for quick access to modules.
-                      </p>
-                    </div>
-                  </div>
-                  <Switch
-                    id="sidebar-visibility"
-                    checked={sidebarOpen}
-                    onCheckedChange={toggleSidebar}
-                  />
-                </div>
-
-                <Separator />
-
                 {/* Brand Color Indicator */}
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
                     <Label className="text-sm font-semibold">Primary Brand Palette</Label>
                     <p className="text-xs text-muted-foreground">
-                      Unified emerald brand tone used for active links, buttons, and badges.
+                      The palette used for surfaces, navigation, and accents.
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="h-6 w-6 rounded-full bg-emerald-500 ring-2 ring-emerald-500/20 shadow-sm" />
-                    <span className="text-xs font-medium text-foreground">Emerald Green</span>
+                    <span className="h-6 w-6 rounded-full border border-border bg-linen dark:bg-charcoal" />
+                    <span className="h-6 w-6 rounded-full border border-border bg-navy dark:bg-slate" />
+                    <span className="h-6 w-6 rounded-full border border-border bg-amber dark:bg-mint" />
+                    <span className="sr-only">Current theme palette</span>
                   </div>
                 </div>
               </CardContent>

@@ -125,15 +125,15 @@ function TopNavShell() {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-border bg-card/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-sidebar-border bg-sidebar text-sidebar-foreground">
         <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
           {/* App Launcher / Home link */}
           <Link
             href="/dashboard"
-            className="flex shrink-0 items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-bold tracking-tight text-foreground transition-colors hover:bg-muted"
+            className="flex shrink-0 items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-bold tracking-tight text-sidebar-foreground transition-colors hover:bg-sidebar-accent"
             title="All Menus"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary/10 text-primary">
+            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
               <LayoutGrid className="h-4 w-4" />
             </span>
             <span className="hidden sm:inline">{APP_NAME}</span>
@@ -146,9 +146,9 @@ function TopNavShell() {
                 <button
                   type="button"
                   disabled={isSwitching}
-                  className="flex h-8 max-w-[200px] items-center gap-1.5 rounded-md border border-border bg-background px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-60"
+                  className="flex h-8 max-w-[200px] items-center gap-1.5 rounded-md border border-sidebar-border bg-sidebar-accent px-2.5 text-xs font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent/80 disabled:opacity-60"
                 >
-                  <Building2 className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                  <Building2 className="h-3.5 w-3.5 shrink-0 text-sidebar-foreground/75" />
                   <span className="truncate">
                     {isSwitching ? "Switching…" : branchName}
                   </span>
@@ -193,7 +193,7 @@ function TopNavShell() {
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            <span className="hidden truncate text-xs text-muted-foreground sm:inline">
+            <span className="hidden truncate text-xs text-sidebar-foreground/75 sm:inline">
               {branchName}
             </span>
           )}
@@ -204,12 +204,12 @@ function TopNavShell() {
           <button
             type="button"
             onClick={() => setIsPaletteOpen(true)}
-            className="flex h-8 items-center gap-2 rounded-md border border-border bg-background px-2.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:w-56"
+            className="flex h-8 items-center gap-2 rounded-md border border-sidebar-border bg-sidebar-accent px-2.5 text-xs text-sidebar-foreground/80 transition-colors hover:text-sidebar-foreground sm:w-56"
             aria-label="Search or run a command"
           >
             <Search className="h-3.5 w-3.5 shrink-0" />
             <span className="hidden flex-1 text-left sm:inline">Search…</span>
-            <kbd className="hidden rounded border border-border bg-muted/60 px-1.5 py-0.5 font-mono text-[10px] sm:inline">
+            <kbd className="hidden rounded border border-sidebar-border bg-sidebar px-1.5 py-0.5 font-mono text-[10px] sm:inline">
               {shortcutHint}
             </kbd>
           </button>
@@ -217,7 +217,7 @@ function TopNavShell() {
           {/* Settings */}
           <Link
             href="/dashboard/settings"
-            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
             title="Settings"
             aria-label="Settings"
           >
@@ -228,7 +228,7 @@ function TopNavShell() {
           <button
             type="button"
             onClick={handleLogout}
-            className="flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-destructive transition-colors hover:bg-destructive/10"
+            className="flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium text-sidebar-foreground/75 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
             title="Logout"
           >
             <LogOut className="h-4 w-4" />

@@ -100,7 +100,7 @@ export function ModuleNavbar() {
   const activeMorePage = morePages.find((page) => page.id === activePageId);
 
   return (
-    <div className="w-full border-b border-border bg-card/95">
+    <div className="w-full border-b border-border bg-card text-card-foreground">
       <div className="flex min-w-0 items-center gap-4 px-4 py-2 sm:px-6">
         <span className="hidden shrink-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground md:block">
           {currentModule.label}
@@ -118,9 +118,9 @@ export function ModuleNavbar() {
                 href={page.href}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "shrink-0 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "shrink-0 rounded-md border-b-2 border-transparent px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   isActive
-                    ? "bg-primary/10 text-primary"
+                    ? "border-highlight bg-accent text-accent-foreground"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
               >
@@ -132,9 +132,9 @@ export function ModuleNavbar() {
             <DropdownMenu>
               <DropdownMenuTrigger
                 className={cn(
-                  "flex shrink-0 items-center gap-1 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "flex shrink-0 items-center gap-1 rounded-md border-b-2 border-transparent px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   activeMorePage
-                    ? "bg-primary/10 text-primary"
+                    ? "border-highlight bg-accent text-accent-foreground"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
               >
