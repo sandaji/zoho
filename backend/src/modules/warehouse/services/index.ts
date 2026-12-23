@@ -74,8 +74,8 @@ export class WarehouseService {
     query: WarehouseListQueryDTO,
   ): Promise<{ data: WarehouseResponseDTO[]; total: number }> {
     try {
-      const page = query.page || 1;
-      const limit = query.limit || 20;
+      const page = Math.max(1, Math.floor(Number(query.page) || 1));
+      const limit = Math.min(1000, Math.max(1, Math.floor(Number(query.limit) || 20)));
       const skip = (page - 1) * limit;
 
       const where: any = {};

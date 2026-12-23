@@ -82,6 +82,7 @@ class ModuleLauncherScreen extends ConsumerWidget {
       description: 'Vendors, Purchase Orders, Requisitions, RFQs',
       icon: Icons.menu_book_outlined,
       color: Color(0xFF8B5CF6),
+      route: '/purchasing',
       permissions: [
         'procurement.vendor.view',
         'procurement.order.view',

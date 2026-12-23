@@ -8,11 +8,14 @@ import {
 } from "../../../generated/index.js";
 import type { Prisma } from "../../../generated/index.js";
 import { SequenceService } from "../../sequences/sequence.service";
-import { AccountingService } from "../../finance/services/accounting.service";
+import { AccountingService, DEFAULT_ACCOUNTS } from "../../finance/services/accounting.service";
+import { JournalEntryService } from "../../finance/services/journal-entry.service";
+import { PeriodService } from "../../finance/services/period.service";
 import { BankTreasuryService } from "../../finance/services/bank-treasury.service";
 import { StockValidationService } from "./stock-validation.service";
 import { AppError, ErrorCode } from "@core/errors/errors";
 import { logger } from "@core/utils/logger";
+import { getRequestContext } from "@core/async-context";
 import { PromotionService } from "../../promotions/promotion.service";
 import { MpesaService } from "../../mpesa/mpesa.service";
 import { WebhookService } from "../../integrations/webhook.service";
@@ -1361,18 +1364,84 @@ export class SalesService {
   // =============================
   // Void Document
   // =============================
-  static async voidDocument(id: string, reason?: string) {
+  /**
+   * Cancel a document. For an invoice that has already booked stock and revenue,
+   * everything that was booked is undone in one transaction:
+   *  - the ledger: every entry posted for the sale (and for later payments on it)
+   *    is reversed, so revenue, VAT, cost of goods sold, receivables and cash all
+   *    come back;
+   *  - stock goes back to the warehouses it was taken from, valued at the cost
+   *    that was booked to cost of goods sold;
+   *  - money collected comes out of the treasury accounts and, for payments taken
+   *    with the sale in a till session that is still open, out of that session;
+   *  - what the customer still owed on the invoice comes off their balance.
+   * Nothing can be reversed twice: a void document is refused, and an invoice
+   * with credit notes against it cannot be voided (credit the rest instead).
+   * The reversal is dated today, so it needs an open fiscal period.
+   */
+  static async voidDocument(id: string, reason?: string, actingUserId?: string) {
     return prisma.$transaction(
       async (tx) => {
         const document = await tx.salesDocument.findUnique({
           where: { id },
-          include: { items: true },
+          include: { items: true, payments: true },
         });
         if (!document)
           throw new AppError(ErrorCode.NOT_FOUND, 404, "Document not found");
 
-        // Restore stock only for invoices that actually deducted stock (PAID / PARTIALLY_PAID / SENT)
-        const stockWasDeducted =
+        if (document.status === SalesDocumentStatus.VOID) {
+          throw new AppError(
+            ErrorCode.BAD_REQUEST,
+            409,
+            "This document is already void",
+          );
+        }
+        if (
+          document.type === SalesDocumentType.CREDIT_NOTE &&
+          document.status !== SalesDocumentStatus.DRAFT
+        ) {
+          throw new AppError(
+            ErrorCode.OPERATION_NOT_ALLOWED,
+            422,
+            "An approved credit note cannot be voided",
+          );
+        }
+        if (document.type === SalesDocumentType.INVOICE) {
+          const creditNotes = await tx.salesDocument.count({
+            where: {
+              type: SalesDocumentType.CREDIT_NOTE,
+              sourceDocumentId: id,
+              status: { not: SalesDocumentStatus.VOID },
+            },
+          });
+          if (creditNotes > 0) {
+            throw new AppError(
+              ErrorCode.OPERATION_NOT_ALLOWED,
+              422,
+              "This invoice has credit notes against it, so it cannot be voided. Raise a credit note for the rest of it instead",
+            );
+          }
+        }
+
+        // Claim the document first, so two simultaneous voids cannot both reverse it.
+        const claimed = await tx.salesDocument.updateMany({
+          where: { id, status: document.status },
+          data: { status: SalesDocumentStatus.VOID, notes: reason || "VOIDED" },
+        });
+        if (claimed.count !== 1) {
+          throw new AppError(
+            ErrorCode.BAD_REQUEST,
+            409,
+            "This document was changed by someone else. Reload it and try again",
+          );
+        }
+
+        const userId =
+          actingUserId || getRequestContext().userId || document.createdById;
+
+        // Only an invoice that actually booked stock and revenue (PAID / PARTIALLY_PAID / SENT)
+        // has anything to undo; parked and held carts booked nothing.
+        const wasBooked =
           document.type === SalesDocumentType.INVOICE &&
           (
             [
@@ -1382,49 +1451,180 @@ export class SalesService {
             ] as SalesDocumentStatus[]
           ).includes(document.status);
 
-        if (stockWasDeducted) {
-          const warehouse = await tx.warehouse.findFirst({
-            where: { branchId: document.branchId },
+        if (wasBooked) {
+          // 1. What was booked to cost of goods sold, read before it is reversed.
+          const cogsAccount = await tx.chartOfAccount.findUnique({
+            where: { account_code: DEFAULT_ACCOUNTS.COST_OF_GOODS.code },
+            select: { id: true },
+          });
+          let bookedCogs = 0;
+          if (cogsAccount) {
+            const cogsLines = await tx.journalLine.findMany({
+              where: {
+                account_id: cogsAccount.id,
+                header: {
+                  OR: [
+                    { source_type: "SALES_DOCUMENT", source_id: id },
+                    { source_type: "SALES_COGS", source_id: id },
+                  ],
+                },
+              },
+              select: { debit: true, credit: true },
+            });
+            bookedCogs = cogsLines.reduce(
+              (sum, l) => sum + Number(l.debit) - Number(l.credit),
+              0,
+            );
+          }
+
+          // 2. The ledger: reverse the sale and every collection posted against it.
+          await JournalEntryService.reverseEntriesBySource(tx, {
+            sources: [
+              { sourceType: "SALES_DOCUMENT", sourceId: id },
+              { sourceType: "SALES_COGS", sourceId: id },
+              ...document.payments.map((p) => ({
+                sourceType: "AR_PAYMENT",
+                sourceId: p.id,
+              })),
+            ],
+            reason: `void of ${document.documentId}${reason ? `: ${reason}` : ""}`,
+            userId,
           });
 
-          if (warehouse) {
-            for (const item of document.items) {
-              // Restore stock with a real cost-basis StockBatch (not just a
-              // bare quantity bump) so FIFO valuation stays consistent after
-              // a void. We don't record which exact batch(es) were originally
-              // depleted for this line item, so this uses the product's
-              // current reference cost_price as the restored batch's cost —
-              // an approximation, not the exact original COGS. Tracking the
-              // real originating batch cost per sale line would need a
-              // schema change (e.g. a cost field on SalesDocumentItem) that's
-              // out of scope here.
-              const product = await tx.product.findUnique({
-                where: { id: item.productId },
-                select: { cost_price: true },
-              });
-              await InventoryService.receiveStock(tx, {
-                productId: item.productId,
-                warehouseId: warehouse.id,
-                quantity: item.quantity,
-                unitCost: product?.cost_price ?? 0,
-                userId: document.createdById,
-                reference: `Void of ${document.documentId}`,
-              });
+          // 3. Stock goes back to the warehouses it was taken from (the sale's own
+          // movements say which), or to the branch's first active warehouse for
+          // older sales that have no movements.
+          const restore = new Map<
+            string,
+            { productId: string; warehouseId: string; quantity: number }
+          >();
+          const outbound = await tx.stockMovement.findMany({
+            where: { salesId: id, type: "OUTBOUND" },
+            select: { productId: true, warehouseId: true, quantity: true },
+          });
+          for (const m of outbound) {
+            const key = `${m.productId}|${m.warehouseId}`;
+            const row = restore.get(key) ?? {
+              productId: m.productId,
+              warehouseId: m.warehouseId,
+              quantity: 0,
+            };
+            row.quantity += m.quantity;
+            restore.set(key, row);
+          }
+          if (restore.size === 0) {
+            const fallback = await tx.warehouse.findFirst({
+              where: { branchId: document.branchId, isActive: true },
+              orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+              select: { id: true },
+            });
+            if (fallback) {
+              for (const item of document.items) {
+                const key = `${item.productId}|${fallback.id}`;
+                const row = restore.get(key) ?? {
+                  productId: item.productId,
+                  warehouseId: fallback.id,
+                  quantity: 0,
+                };
+                row.quantity += Math.round(item.quantity);
+                restore.set(key, row);
+              }
             }
           }
-        }
 
-        // Adjust customer balance if invoice had an outstanding balance
-        if (
-          document.customerId &&
-          document.type === SalesDocumentType.INVOICE
-        ) {
-          const outstanding = Math.floor(document.balance || 0);
-          if (outstanding > 0) {
-            await tx.customer.update({
-              where: { id: document.customerId },
-              data: { currentBalance: { decrement: outstanding } },
+          // The returned stock is valued at what was booked to cost of goods sold, shared
+          // across the lines by their reference cost (by quantity when none has a cost), so
+          // the stock records and the ledger agree. Without a booked figure the product's
+          // current cost price is used.
+          const rows = [...restore.values()].filter((r) => r.quantity > 0);
+          const products = await tx.product.findMany({
+            where: { id: { in: [...new Set(rows.map((r) => r.productId))] } },
+            select: { id: true, cost_price: true },
+          });
+          const costOf = new Map(products.map((p) => [p.id, p.cost_price ?? 0]));
+          const weight = (r: { productId: string; quantity: number }) =>
+            r.quantity * (costOf.get(r.productId) || 0);
+          const totalWeight = rows.reduce((s, r) => s + weight(r), 0);
+          const totalQty = rows.reduce((s, r) => s + r.quantity, 0);
+          for (const r of rows) {
+            const lineCost =
+              bookedCogs > 0
+                ? bookedCogs *
+                  (totalWeight > 0 ? weight(r) / totalWeight : r.quantity / totalQty)
+                : weight(r);
+            await InventoryService.receiveStock(tx, {
+              productId: r.productId,
+              warehouseId: r.warehouseId,
+              quantity: r.quantity,
+              unitCost: lineCost / r.quantity,
+              userId,
+              reference: `Void of ${document.documentId}`,
             });
+          }
+
+          // 4. Money collected goes back out of the treasury accounts.
+          for (const p of document.payments) {
+            if (p.method === "credit" || p.amount <= 0) continue;
+            await BankTreasuryService.recordTransaction(tx, {
+              paymentMethod: p.method,
+              type: "expense",
+              amount: p.amount,
+              description: `Refund on voided ${document.documentId}`,
+              referenceNo: document.documentId,
+              category: "void_reversal",
+            });
+          }
+
+          // 5. The till session that took the sale, while it is still open. Only the
+          // payments taken with the sale itself were counted there.
+          if (document.sessionId) {
+            const session = await tx.cashierSession.findUnique({
+              where: { id: document.sessionId },
+              select: { id: true, status: true },
+            });
+            if (session?.status === "OPEN") {
+              const atSale = document.payments.filter(
+                (p) =>
+                  Math.abs(p.createdAt.getTime() - document.createdAt.getTime()) <
+                  60_000,
+              );
+              const taken = (method: string) =>
+                atSale
+                  .filter((p) => p.method === method)
+                  .reduce((s, p) => s + p.amount, 0);
+              const cash = taken("cash");
+              const card = taken("card");
+              const mpesa = taken("mpesa");
+              const other =
+                atSale.reduce((s, p) => s + p.amount, 0) - cash - card - mpesa;
+              await tx.cashierSession.update({
+                where: { id: session.id },
+                data: {
+                  totalSalesCount: { decrement: 1 },
+                  totalSalesAmount: { decrement: Math.floor(document.total) },
+                  totalCashReceived: { decrement: cash },
+                  totalCardReceived: { decrement: card },
+                  totalMpesaReceived: { decrement: mpesa },
+                  totalOtherReceived: { decrement: other },
+                },
+              });
+            } else if (session) {
+              logger.warn(
+                { documentId: document.id, sessionId: session.id },
+                "Voided a sale from a closed cashier session; the session's totals were not changed",
+              );
+            }
+          }
+
+          // 6. What the customer still owed on the invoice comes off their balance.
+          if (document.customerId) {
+            const outstanding = Math.floor(document.balance || 0);
+            if (outstanding > 0) {
+              await tx.customer.update({
+                where: { id: document.customerId },
+                data: { currentBalance: { decrement: outstanding } },
+              });
+            }
           }
         }
 
@@ -1433,10 +1633,7 @@ export class SalesService {
           await PromotionService.reverseAllForDocument(tx, id);
         }
 
-        return tx.salesDocument.update({
-          where: { id },
-          data: { status: SalesDocumentStatus.VOID, notes: reason || "VOIDED" },
-        });
+        return tx.salesDocument.findUniqueOrThrow({ where: { id } });
       },
       { timeout: 30000 },
     );
@@ -2058,76 +2255,198 @@ export class SalesService {
   // =============================
   // Record Payment
   // =============================
+  /**
+   * Take a payment against an invoice. This is the one place that owns what
+   * happens when an invoice is paid, whichever screen or endpoint it comes from:
+   *  - the payment is recorded and the invoice balance comes down, in one atomic
+   *    step: a payment larger than what is still owed, or against a document that
+   *    is not an open invoice, is refused;
+   *  - the customer's balance comes down;
+   *  - the money goes into the treasury account for its payment method;
+   *  - the ledger is posted: Dr cash / M-Pesa / bank, Cr accounts receivable.
+   * It needs an open fiscal period and fails before changing anything without one.
+   * Sending the same `idempotencyKey` again returns the payment already recorded.
+   */
   static async recordPayment(input: {
     documentId: string;
     amount: number;
     paymentMethod: string;
     reference?: string;
     userId: string;
+    idempotencyKey?: string;
   }, transaction?: Prisma.TransactionClient) {
-    const { documentId, amount, paymentMethod, reference, userId } = input;
+    const { documentId, amount, paymentMethod, reference, userId, idempotencyKey } = input;
+
+    const paid = Math.floor(amount);
+    if (!Number.isFinite(amount) || paid <= 0) {
+      throw new AppError(
+        ErrorCode.VALIDATION_ERROR,
+        400,
+        "Payment amount must be at least KSh 1",
+      );
+    }
+    if (
+      paymentMethod === "credit" ||
+      !(Object.values(PaymentMethod) as string[]).includes(paymentMethod)
+    ) {
+      throw new AppError(
+        ErrorCode.VALIDATION_ERROR,
+        400,
+        "Choose how the customer paid: cash, card, M-Pesa, cheque or bank transfer",
+      );
+    }
 
     const client = transaction || prisma;
-    const document = await client.salesDocument.findUnique({
-      where: { id: documentId },
-    });
 
-    if (!document)
-      throw new AppError(ErrorCode.NOT_FOUND, 404, "Document not found");
-    // Use transaction: create payment, update document, and update customer balance if any
-    const applyPayment = async (tx: Prisma.TransactionClient) => {
-        const payment = await tx.payment.create({
-          data: {
-            salesDocumentId: documentId,
-            customerId: document.customerId || null,
-            amount: Math.floor(amount),
-            method: paymentMethod as PaymentMethod,
-            reference: reference || null,
-            paymentDate: new Date(),
-            createdById: userId,
-          },
-        });
-
-        // Update document balance
-        const newBalance = Math.floor(document.balance - amount);
-        const isPaid = newBalance <= 0;
-
-        await tx.salesDocument.update({
-          where: { id: documentId },
-          data: {
-            balance: Math.max(0, newBalance),
-            paidAmount: Math.floor((document.paidAmount || 0) + amount),
-            paymentStatus: isPaid
-              ? PaymentStatus.PAID
-              : PaymentStatus.PARTIALLY_PAID,
-            status: isPaid ? SalesDocumentStatus.PAID : document.status,
-          },
-        });
-
-        // Update customer balance if document linked to a customer
-        if (document.customerId) {
-          await tx.customer.update({
-            where: { id: document.customerId },
-            data: { currentBalance: { decrement: Math.floor(amount) } },
-          });
+    if (idempotencyKey) {
+      const existing = await client.payment.findUnique({ where: { idempotencyKey } });
+      if (existing) {
+        if (existing.salesDocumentId !== documentId) {
+          throw new AppError(
+            ErrorCode.ALREADY_EXISTS,
+            409,
+            "Idempotency key was already used by another request",
+          );
         }
+        return existing;
+      }
+    }
 
-        // Record the cash movement in the treasury model so it's reconcilable
-        // against imported bank statements.
-        await BankTreasuryService.recordTransaction(tx, {
-          paymentMethod,
-          type: "income",
-          amount: Math.floor(amount),
-          description: `Invoice Payment - ${document.documentId}`,
-          referenceNo: reference || payment.id,
-          category: "invoice_payment",
+    // Refuse before changing anything if accounting has no open period to post into.
+    const entryDate = new Date();
+    const period = await PeriodService.getActivePeriod(entryDate);
+
+    const openStatuses: SalesDocumentStatus[] = [
+      SalesDocumentStatus.SENT,
+      SalesDocumentStatus.PARTIALLY_PAID,
+    ];
+
+    const applyPayment = async (tx: Prisma.TransactionClient) => {
+      const document = await tx.salesDocument.findUnique({
+        where: { id: documentId },
+      });
+      if (!document)
+        throw new AppError(ErrorCode.NOT_FOUND, 404, "Document not found");
+      if (
+        document.type !== SalesDocumentType.INVOICE ||
+        !openStatuses.includes(document.status)
+      ) {
+        throw new AppError(
+          ErrorCode.OPERATION_NOT_ALLOWED,
+          422,
+          `This ${document.type.toLowerCase().replace("_", " ")} is ${document.status.toLowerCase().replace("_", " ")} and cannot take a payment`,
+        );
+      }
+      if (paid > document.balance) {
+        throw new AppError(
+          ErrorCode.VALIDATION_ERROR,
+          400,
+          "Payment amount exceeds balance",
+        );
+      }
+
+      // Take the amount off the balance in one statement, so two payments arriving
+      // together cannot both be applied to the same balance.
+      const applied = await tx.salesDocument.updateMany({
+        where: {
+          id: documentId,
+          type: SalesDocumentType.INVOICE,
+          status: { in: openStatuses },
+          balance: { gte: paid },
+        },
+        data: {
+          balance: { decrement: paid },
+          paidAmount: { increment: paid },
+        },
+      });
+      if (applied.count !== 1) {
+        throw new AppError(
+          ErrorCode.BAD_REQUEST,
+          409,
+          "This invoice was changed by someone else a moment ago. Reload it and try again",
+        );
+      }
+
+      const payment = await tx.payment.create({
+        data: {
+          salesDocumentId: documentId,
+          customerId: document.customerId || null,
+          amount: paid,
+          method: paymentMethod as PaymentMethod,
+          reference: reference || null,
+          idempotencyKey: idempotencyKey || null,
+          paymentDate: entryDate,
+          createdById: userId,
+        },
+      });
+
+      // Fully paid once less than a shilling is left.
+      const after = await tx.salesDocument.findUniqueOrThrow({
+        where: { id: documentId },
+        select: { balance: true },
+      });
+      const isPaid = Math.floor(after.balance) <= 0;
+      await tx.salesDocument.update({
+        where: { id: documentId },
+        data: isPaid
+          ? {
+              balance: 0,
+              paymentStatus: PaymentStatus.PAID,
+              status: SalesDocumentStatus.PAID,
+            }
+          : { paymentStatus: PaymentStatus.PARTIALLY_PAID },
+      });
+
+      // Update customer balance if document linked to a customer
+      if (document.customerId) {
+        await tx.customer.update({
+          where: { id: document.customerId },
+          data: { currentBalance: { decrement: paid } },
         });
+      }
 
-        return payment;
+      // Record the cash movement in the treasury model so it's reconcilable
+      // against imported bank statements.
+      await BankTreasuryService.recordTransaction(tx, {
+        paymentMethod,
+        type: "income",
+        amount: paid,
+        description: `Invoice Payment - ${document.documentId}`,
+        referenceNo: reference || payment.id,
+        category: "invoice_payment",
+      });
+
+      // Dr cash / M-Pesa / bank, Cr accounts receivable.
+      await AccountingService.recordInvoicePayment(tx, {
+        paymentId: payment.id,
+        invoiceNo: document.documentId,
+        branchId: document.branchId,
+        userId,
+        amount: paid,
+        paymentMethod,
+        entryDate,
+        periodId: period.id,
+      });
+
+      return payment;
     };
 
     if (transaction) return applyPayment(transaction);
-    return prisma.$transaction(applyPayment, { maxWait: 10000, timeout: 60000 });
+    try {
+      return await prisma.$transaction(applyPayment, {
+        maxWait: 10000,
+        timeout: 60000,
+      });
+    } catch (error: any) {
+      // Two requests with the same key at once: the unique index lets one win.
+      if (idempotencyKey && error?.code === "P2002") {
+        const existing = await prisma.payment.findUnique({
+          where: { idempotencyKey },
+        });
+        if (existing && existing.salesDocumentId === documentId) return existing;
+      }
+      throw error;
+    }
   }
 
   // =============================
@@ -2350,36 +2669,136 @@ export class SalesService {
 
     return prisma.$transaction(
       async (tx) => {
+        // Claim the credit note first. The status check above ran outside this
+        // transaction, so two approvals arriving together would both have passed it
+        // and both restored stock and posted the refund. Only one gets past this line;
+        // the other fails and rolls back.
+        const claimed = await tx.salesDocument.updateMany({
+          where: {
+            id,
+            type: SalesDocumentType.CREDIT_NOTE,
+            status: SalesDocumentStatus.DRAFT,
+          },
+          data: { status: SalesDocumentStatus.CLOSED, approvedById: userId },
+        });
+        if (claimed.count !== 1) {
+          throw new AppError(
+            ErrorCode.BAD_REQUEST,
+            409,
+            "This credit note has already been approved or changed by someone else",
+          );
+        }
+
         // Cost of the stock that comes back, at the same value it is restored to inventory with.
         let cogsReversal = 0;
 
-        // Restore stock for each returned item
-        // Credit note items have negative quantities (stored as -qty), so we negate them to get the return qty
-        const warehouse = await tx.warehouse.findFirst({
-          where: { branchId: document.branchId },
-        });
+        // Returned goods go back to the warehouse they came from. The original sale's own
+        // stock movements say which warehouse supplied each product (a sale can draw from
+        // several). Earlier approved credit notes on the same invoice already put some back,
+        // so that is taken off what each warehouse can still take.
+        const soldFrom = new Map<string, Array<{ warehouseId: string; remaining: number }>>();
+        if (document.sourceDocumentId) {
+          const outbound = await tx.stockMovement.findMany({
+            where: { salesId: document.sourceDocumentId, type: "OUTBOUND" },
+            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+            select: { productId: true, warehouseId: true, quantity: true },
+          });
+          for (const m of outbound) {
+            const list = soldFrom.get(m.productId) ?? [];
+            const same = list.find((w) => w.warehouseId === m.warehouseId);
+            if (same) same.remaining += m.quantity;
+            else list.push({ warehouseId: m.warehouseId, remaining: m.quantity });
+            soldFrom.set(m.productId, list);
+          }
 
-        if (warehouse) {
-          for (const item of document.items) {
-            const returnQty = Math.abs(item.quantity); // credit note quantities are stored negative
-
-            // Same cost-basis note as voidDocument above: restores at the
-            // product's current reference cost_price rather than the exact
-            // original COGS, which isn't tracked per sale line today.
-            const product = await tx.product.findUnique({
-              where: { id: item.productId },
-              select: { cost_price: true },
+          const earlierNotes = await tx.salesDocument.findMany({
+            where: {
+              type: SalesDocumentType.CREDIT_NOTE,
+              sourceDocumentId: document.sourceDocumentId,
+              status: SalesDocumentStatus.CLOSED,
+              id: { not: id },
+            },
+            select: { documentId: true },
+          });
+          if (earlierNotes.length > 0) {
+            const alreadyBack = await tx.stockMovement.findMany({
+              where: {
+                type: "INBOUND",
+                reference: {
+                  in: earlierNotes.map((c) => `Credit Note ${c.documentId} approved`),
+                },
+              },
+              select: { productId: true, warehouseId: true, quantity: true },
             });
+            for (const m of alreadyBack) {
+              const w = soldFrom
+                .get(m.productId)
+                ?.find((x) => x.warehouseId === m.warehouseId);
+              if (w) w.remaining -= m.quantity;
+            }
+          }
+        }
+
+        // Used only for older sales that have no stock movements to follow.
+        const branchWarehouseId = async () => {
+          const w = await tx.warehouse.findFirst({
+            where: { branchId: document.branchId, isActive: true },
+            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+            select: { id: true },
+          });
+          if (!w) {
+            throw new AppError(
+              ErrorCode.NOT_FOUND,
+              404,
+              "No active warehouse found for this branch to return the goods to",
+            );
+          }
+          return w.id;
+        };
+
+        // Credit note items have negative quantities (stored as -qty), so we negate them to get the return qty
+        for (const item of document.items) {
+          const returnQty = Math.abs(item.quantity); // credit note quantities are stored negative
+
+          // Fill from the warehouses the product was sold from, in the order they supplied it.
+          const sources = soldFrom.get(item.productId) ?? [];
+          const parts: Array<{ warehouseId: string; quantity: number }> = [];
+          let left = returnQty;
+          for (const w of sources) {
+            if (left <= 0) break;
+            const take = Math.min(left, Math.max(0, w.remaining));
+            if (take > 0) {
+              parts.push({ warehouseId: w.warehouseId, quantity: take });
+              w.remaining -= take;
+              left -= take;
+            }
+          }
+          if (left > 0) {
+            // More than the sale's movements account for, or a sale with none: the first
+            // warehouse it came from, otherwise the branch's first active warehouse.
+            parts.push({
+              warehouseId: sources[0]?.warehouseId ?? (await branchWarehouseId()),
+              quantity: left,
+            });
+          }
+
+          // Restored at the product's current reference cost_price rather than the exact
+          // original COGS, which isn't tracked per sale line today.
+          const product = await tx.product.findUnique({
+            where: { id: item.productId },
+            select: { cost_price: true },
+          });
+          for (const part of parts) {
             await InventoryService.receiveStock(tx, {
               productId: item.productId,
-              warehouseId: warehouse.id,
-              quantity: returnQty,
+              warehouseId: part.warehouseId,
+              quantity: part.quantity,
               unitCost: product?.cost_price ?? 0,
               userId,
               reference: `Credit Note ${document.documentId} approved`,
             });
-            cogsReversal += Math.round(returnQty * (product?.cost_price ?? 0));
           }
+          cogsReversal += Math.round(returnQty * (product?.cost_price ?? 0));
         }
 
         // Returned goods give back their share of any promotion discount on the original invoice.
@@ -2457,7 +2876,6 @@ export class SalesService {
               where: { id: openSessions[0].id },
               data: {
                 totalCashReceived: { decrement: refund },
-                totalReturns: { increment: refund },
               },
             });
           } else if (refund > 0) {
@@ -2468,10 +2886,7 @@ export class SalesService {
           }
         }
 
-        return tx.salesDocument.update({
-          where: { id },
-          data: { status: SalesDocumentStatus.CLOSED, approvedById: userId },
-        });
+        return tx.salesDocument.findUniqueOrThrow({ where: { id } });
       },
       { timeout: 30000 },
     );

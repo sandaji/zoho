@@ -44,6 +44,16 @@ const hrDestinations = <NavDestination>[
   NavDestination(Icons.bar_chart_outlined, 'HR Reports', '/hr/reports'),
 ];
 
+const procurementDestinations = <NavDestination>[
+  NavDestination(Icons.receipt_long_outlined, 'Purchase Orders', '/purchasing/orders'),
+  NavDestination(Icons.verified_user_outlined, 'PO Approvals', '/purchasing/approvals'),
+  NavDestination(Icons.assignment_outlined, 'Requisitions', '/purchasing/requisitions'),
+  NavDestination(Icons.request_quote_outlined, 'RFQs', '/purchasing/rfqs'),
+  NavDestination(Icons.storefront_outlined, 'Vendors', '/purchasing/vendors'),
+  NavDestination(Icons.star_outline, 'Supplier Scorecards', '/purchasing/suppliers'),
+  NavDestination(Icons.trending_up_outlined, 'Demand Forecast', '/purchasing/forecast'),
+];
+
 const financeDestinations = <NavDestination>[
   NavDestination(Icons.account_balance_outlined, 'Finance Overview', '/finance'),
   NavDestination(Icons.call_received_outlined, 'Receivables', '/finance/ar'),
@@ -284,6 +294,25 @@ class AppSidebar extends ConsumerWidget {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(10, 14, 10, 8),
                       child: Text(
+                        'PROCUREMENT',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                          letterSpacing: 0.8,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  for (final d in procurementDestinations)
+                    _NavTile(
+                      destination: d,
+                      selected: currentUri == d.route ||
+                          currentUri.startsWith(d.route),
+                      collapsed: collapsed,
+                    ),
+                  if (!collapsed)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 14, 10, 8),
+                      child: Text(
                         'FINANCE',
                         style: Theme.of(context).textTheme.labelSmall?.copyWith(
                           color: colors.onSurfaceVariant,
@@ -396,6 +425,7 @@ class _SidebarSearchDialogState extends State<_SidebarSearchDialog> {
       ...salesDestinations,
       ...inventoryDestinations,
       ...hrDestinations,
+      ...procurementDestinations,
       ...financeDestinations,
     ].where((item) => item.label.toLowerCase().contains(query)).toList();
 

@@ -33,6 +33,13 @@ import 'features/finance/finance_settings_screen.dart';
 import 'features/finance/finance_transactions_screen.dart';
 import 'features/finance/finance_vouchers_screen.dart';
 import 'features/inventory/inventory_screen.dart';
+import 'features/purchasing/purchasing_approvals_screen.dart';
+import 'features/purchasing/purchasing_forecast_screen.dart';
+import 'features/purchasing/purchasing_orders_screen.dart';
+import 'features/purchasing/purchasing_requisitions_screen.dart';
+import 'features/purchasing/purchasing_rfqs_screen.dart';
+import 'features/purchasing/purchasing_suppliers_screen.dart';
+import 'features/purchasing/purchasing_vendors_screen.dart';
 import 'models/user.dart';
 import 'theme/pos_theme.dart';
 
@@ -149,6 +156,38 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/hr/reports',
         builder: (ctx, state) => const HrReportsScreen(),
+      ),
+      GoRoute(
+        path: '/purchasing',
+        redirect: (_, _) => '/purchasing/orders',
+      ),
+      GoRoute(
+        path: '/purchasing/orders',
+        builder: (ctx, state) => const PurchasingOrdersScreen(),
+      ),
+      GoRoute(
+        path: '/purchasing/approvals',
+        builder: (ctx, state) => const PurchasingApprovalsScreen(),
+      ),
+      GoRoute(
+        path: '/purchasing/requisitions',
+        builder: (ctx, state) => const PurchasingRequisitionsScreen(),
+      ),
+      GoRoute(
+        path: '/purchasing/rfqs',
+        builder: (ctx, state) => const PurchasingRfqsScreen(),
+      ),
+      GoRoute(
+        path: '/purchasing/vendors',
+        builder: (ctx, state) => const PurchasingVendorsScreen(),
+      ),
+      GoRoute(
+        path: '/purchasing/suppliers',
+        builder: (ctx, state) => const PurchasingSuppliersScreen(),
+      ),
+      GoRoute(
+        path: '/purchasing/forecast',
+        builder: (ctx, state) => const PurchasingForecastScreen(),
       ),
       GoRoute(
         path: '/finance',

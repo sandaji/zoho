@@ -695,8 +695,30 @@ export class SalesController {
       }
 
       const { reason } = req.body;
+      const authReq = req as AuthenticatedRequest;
 
-      const document = await SalesService.voidDocument(id, reason);
+      // Record-level isolation, as on the other document endpoints.
+      const existing = await SalesService.getDocumentById(id);
+      if (!existing) {
+        throw new AppError(ErrorCode.NOT_FOUND, 404, "Document not found");
+      }
+      if (
+        authReq.authorizedBranchIds &&
+        authReq.authorizedBranchIds.length > 0 &&
+        !authReq.authorizedBranchIds.includes(existing.branchId)
+      ) {
+        throw new AppError(
+          ErrorCode.FORBIDDEN,
+          403,
+          "Cannot void a document from another branch",
+        );
+      }
+
+      const document = await SalesService.voidDocument(
+        id,
+        reason,
+        authReq.user?.userId,
+      );
       res.status(200).json({ success: true, data: document });
     } catch (error) {
       next(error);
@@ -829,12 +851,37 @@ export class SalesController {
         return;
       }
 
+      // Record-level isolation, as on the other document endpoints.
+      const existing = await SalesService.getDocumentById(id);
+      if (!existing) {
+        throw new AppError(ErrorCode.NOT_FOUND, 404, "Document not found");
+      }
+      if (
+        authReq.authorizedBranchIds &&
+        authReq.authorizedBranchIds.length > 0 &&
+        !authReq.authorizedBranchIds.includes(existing.branchId)
+      ) {
+        throw new AppError(
+          ErrorCode.FORBIDDEN,
+          403,
+          "Cannot record a payment on a document from another branch",
+        );
+      }
+
+      // A retried request (double click, flaky network) with the same key returns the
+      // payment already recorded instead of taking the money twice.
+      const idempotencyKey =
+        (req.header("Idempotency-Key") || req.body.idempotencyKey || "")
+          .toString()
+          .trim() || undefined;
+
       const payment = await SalesService.recordPayment({
         documentId: id,
-        amount,
+        amount: Number(amount),
         paymentMethod: payment_method,
         reference,
         userId,
+        idempotencyKey,
       });
 
       res.status(201).json({ success: true, data: payment });

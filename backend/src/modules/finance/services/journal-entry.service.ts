@@ -26,6 +26,8 @@ export interface JournalEntryInput {
   lines: JournalLineInput[];
   sourceType?: string;
   sourceId?: string;
+  /** Posting the same key twice returns the entry already posted instead of a duplicate. */
+  idempotencyKey?: string;
   createdBy: string;
 }
 
@@ -39,6 +41,18 @@ export class JournalEntryService {
     tx?: Prisma.TransactionClient,
   ) {
     const client = tx || prisma;
+
+    // 0. Replay-safe posting: the same key returns the entry already posted.
+    if (input.idempotencyKey) {
+      const existing = await client.journalHeader.findUnique({
+        where: { idempotencyKey: input.idempotencyKey },
+        include: { lines: { orderBy: { line_no: "asc" } } },
+      });
+      if (existing) {
+        const { lines: existingLines, ...existingHeader } = existing;
+        return { header: existingHeader, lines: existingLines };
+      }
+    }
 
     // 1. Enforce & Validate Period
     let periodId = input.periodId;
@@ -95,12 +109,14 @@ export class JournalEntryService {
         total_credit: roundedCredits,
         source_type: input.sourceType,
         source_id: input.sourceId,
+        idempotencyKey: input.idempotencyKey,
         created_by: input.createdBy,
       },
     });
 
     // 5. Create journal lines
-    const linePromises = input.lines.map(async (line, index) => {
+    const lines = [];
+    for (const [index, line] of input.lines.entries()) {
       const account = await client.chartOfAccount.findUnique({
         where: { id: line.accountId },
       });
@@ -121,7 +137,7 @@ export class JournalEntryService {
         );
       }
 
-      return client.journalLine.create({
+      lines.push(await client.journalLine.create({
         data: {
           header_id: header.id,
           account_id: line.accountId,
@@ -130,10 +146,8 @@ export class JournalEntryService {
           debit: line.debit.toDecimalPlaces(0),
           credit: line.credit.toDecimalPlaces(0),
         },
-      });
-    });
-
-    const lines = await Promise.all(linePromises);
+      }));
+    }
 
     // 6. Update account balances using natural sign conventions
     await this.updateAccountBalances(client, input.lines);
@@ -201,6 +215,61 @@ export class JournalEntryService {
       },
     });
     return `JE-${year}-${(count + 1).toString().padStart(6, "0")}`;
+  }
+
+  /**
+   * Reverse every entry posted for the given business documents: debits and
+   * credits are swapped and the reversal is dated `entryDate` (today by default),
+   * so it lands in the current open period even when the original is in a closed
+   * one. Each reversal carries a key tied to the entry it undoes, so calling this
+   * twice never reverses anything twice. Returns the entry numbers it created.
+   */
+  static async reverseEntriesBySource(
+    tx: Prisma.TransactionClient,
+    input: {
+      sources: Array<{ sourceType: string; sourceId: string }>;
+      reason: string;
+      userId: string;
+      entryDate?: Date;
+    },
+  ): Promise<string[]> {
+    if (input.sources.length === 0) return [];
+
+    const headers = await tx.journalHeader.findMany({
+      where: {
+        OR: input.sources.map((s) => ({
+          source_type: s.sourceType,
+          source_id: s.sourceId,
+        })),
+      },
+      include: { lines: { orderBy: { line_no: "asc" } } },
+      orderBy: { created_at: "asc" },
+    });
+
+    const created: string[] = [];
+    for (const header of headers) {
+      const result = await this.createJournalEntry(
+        {
+          entryDate: input.entryDate ?? new Date(),
+          branchId: header.branch_id ?? undefined,
+          journalId: header.journal_id ?? undefined,
+          description: `Reversal of ${header.entry_no} - ${input.reason}`,
+          lines: header.lines.map((line) => ({
+            accountId: line.account_id,
+            debit: line.credit,
+            credit: line.debit,
+            description: `Reversal: ${line.description ?? header.description}`,
+          })),
+          sourceType: "REVERSAL",
+          sourceId: header.id,
+          idempotencyKey: `reversal:${header.id}`,
+          createdBy: input.userId,
+        },
+        tx,
+      );
+      created.push(result.header.entry_no);
+    }
+    return created;
   }
 
   /**

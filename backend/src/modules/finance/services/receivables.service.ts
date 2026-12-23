@@ -7,16 +7,12 @@
 // (accounts_receivable) is a parallel model nothing in the app ever writes
 // to; these reads/writes go straight to the real source instead.
 import { prisma } from '@core/database/db';
-import { Prisma } from "../../../generated";
 import {
   SalesDocumentType,
   SalesDocumentStatus,
   PaymentStatus,
 } from "../../../generated/enums.js";
 import { AppError, ErrorCode } from '@core/errors/errors';
-import { AccountingService, DEFAULT_ACCOUNTS } from "./accounting.service";
-import { JournalEntryService } from "./journal-entry.service";
-import { PeriodService } from "./period.service";
 import { SalesService } from "../../pos/services/sales.service";
 
 // A "receivable" is an issued invoice that hasn't been fully paid or voided.
@@ -83,15 +79,13 @@ export class ReceivablesService {
   }
 
   /**
-   * Record a payment against an invoice and post to GL.
+   * Record a payment against an invoice.
    *
-   * `receivableId` is a SalesDocument id (what getAllReceivables now
-   * returns as `id`). The actual payment/balance/customer-balance/treasury
-   * movement is delegated to SalesService.recordPayment — the same path a
-   * cashier recording an invoice payment through the POS/sales UI uses, so
-   * there's one place that owns "what happens when an invoice gets paid."
-   * This method adds the AR-clearing GL entry on top, since
-   * SalesService.recordPayment doesn't post to the GL itself.
+   * `receivableId` is a SalesDocument id (what getAllReceivables returns as
+   * `id`). Everything that happens when an invoice is paid (the payment, the
+   * invoice and customer balances, the treasury movement and the ledger entry
+   * that clears receivables) is done by SalesService.recordPayment, which is the
+   * single owner of that, so this screen and the sales screens cannot differ.
    */
   static async recordPayment(data: {
     receivableId: string;
@@ -99,67 +93,24 @@ export class ReceivablesService {
     paymentMethod: string;
     referenceNo: string;
     userId: string;
+    idempotencyKey?: string;
   }) {
-    const entryDate = new Date();
-    // Fail before changing the invoice if accounting has no open period.
-    const period = await PeriodService.getActivePeriod(entryDate);
+    const invoice = await prisma.salesDocument.findUnique({
+      where: { id: data.receivableId },
+      select: { type: true },
+    });
+    if (!invoice || invoice.type !== SalesDocumentType.INVOICE) {
+      throw new AppError(ErrorCode.NOT_FOUND as any, 404, "Receivable not found");
+    }
 
-    return prisma.$transaction(async (tx) => {
-      const invoice = await tx.salesDocument.findUnique({
-        where: { id: data.receivableId },
-      });
-      if (!invoice || invoice.type !== SalesDocumentType.INVOICE) {
-        throw new AppError(ErrorCode.NOT_FOUND as any, 404, "Receivable not found");
-      }
-      if (data.amount > invoice.balance) {
-        throw new AppError(ErrorCode.VALIDATION_ERROR as any, 400, "Payment amount exceeds balance");
-      }
-
-      const payment = await SalesService.recordPayment({
-        documentId: data.receivableId,
-        amount: data.amount,
-        paymentMethod: data.paymentMethod,
-        reference: data.referenceNo,
-        userId: data.userId,
-      }, tx);
-
-      const arAccount = await AccountingService.getEnsureAccount(
-        DEFAULT_ACCOUNTS.ACCOUNTS_RECEIVABLE,
-        tx,
-      );
-      let assetAccountDef = DEFAULT_ACCOUNTS.CASH_ON_HAND;
-      if (data.paymentMethod === "mpesa") assetAccountDef = DEFAULT_ACCOUNTS.MOBILE_MONEY;
-      else if (data.paymentMethod === "card" || data.paymentMethod === "bank_transfer") {
-        assetAccountDef = DEFAULT_ACCOUNTS.BANK_ACCOUNT;
-      }
-      const assetAccount = await AccountingService.getEnsureAccount(assetAccountDef, tx);
-
-      await JournalEntryService.createJournalEntry({
-        entryDate,
-        periodId: period.id,
-        branchId: invoice.branchId,
-        description: `AR Payment Collection for Invoice #${invoice.documentId} (${payment.id})`,
-        lines: [
-          {
-            accountId: assetAccount.id,
-            debit: new Prisma.Decimal(data.amount),
-            credit: new Prisma.Decimal(0),
-            description: `Collection via ${data.paymentMethod}`,
-          },
-          {
-            accountId: arAccount.id,
-            debit: new Prisma.Decimal(0),
-            credit: new Prisma.Decimal(data.amount),
-            description: `Clear AR Invoice #${invoice.documentId}`,
-          },
-        ],
-        sourceType: "AR_PAYMENT",
-        sourceId: payment.id,
-        createdBy: data.userId,
-      }, tx);
-
-      return payment;
-    }, { maxWait: 10000, timeout: 60000 });
+    return SalesService.recordPayment({
+      documentId: data.receivableId,
+      amount: data.amount,
+      paymentMethod: data.paymentMethod,
+      reference: data.referenceNo,
+      userId: data.userId,
+      idempotencyKey: data.idempotencyKey,
+    });
   }
 
   /**

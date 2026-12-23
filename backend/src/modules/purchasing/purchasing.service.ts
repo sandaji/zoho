@@ -3,6 +3,8 @@ import { AppError, ErrorCode } from "@core/errors/errors";
 import { Prisma } from "../../../src/generated";
 import { PurchaseOrderStatus } from "../../../src/generated/enums.js";
 import { InventoryService } from "../inventory/services/inventory.service";
+import { AccountingService } from "../finance/services/accounting.service";
+import { VATService } from "../finance/services/vat.service";
 import PDFDocument from "pdfkit";
 import { formatCurrency } from "../../utils/money";
 
@@ -1101,6 +1103,19 @@ export class PurchasingService {
       notes?: string;
     },
   ) {
+    if (!data || !Array.isArray(data.items) || data.items.length === 0 ||
+      data.items.some((item) => !item || typeof item.poItemId !== "string" ||
+        !item.poItemId.trim() || !Number.isInteger(item.quantity) || item.quantity <= 0)) {
+      throw new AppError(
+        ErrorCode.VALIDATION_ERROR,
+        400,
+        "Each receipt item requires a poItemId and a positive whole quantity",
+      );
+    }
+    if (new Set(data.items.map((item) => item.poItemId)).size !== data.items.length) {
+      throw new AppError(ErrorCode.VALIDATION_ERROR, 400, "Duplicate PO lines in receipt");
+    }
+
     // RBAC: Check warehouse clerk role
     const user = await prisma.user.findUnique({
       where: { id: userId },
@@ -1178,6 +1193,8 @@ export class PurchasingService {
 
       const grnItems = [];
       let billAmount = 0;
+      let stockedAmount = 0;
+      let nonStockAmount = 0;
 
       for (const receivedItem of data.items) {
         if (receivedItem.quantity <= 0) continue;
@@ -1242,7 +1259,10 @@ export class PurchasingService {
             reference: `GRN ${grnNumber}`,
           });
         }
-        billAmount += receivedItem.quantity * poItem.unitPrice;
+        const lineValue = receivedItem.quantity * poItem.unitPrice;
+        if (poItem.lineType === "STOCKED") stockedAmount += lineValue;
+        else nonStockAmount += lineValue;
+        billAmount += lineValue;
       }
 
       // 4. Update PO Status
@@ -1278,7 +1298,16 @@ export class PurchasingService {
       // GRN and update how much is owed to the vendor. Mirrors the AR side
       // (SalesDocument invoice -> Customer.currentBalance): one bill per
       // GRN, due date derived from the vendor's payment terms.
-      if (billAmount > 0) {
+      // The LPO adds VAT on top of the unit prices, so the vendor bill has to as
+      // well, and the same figures go to the ledger. Whole shillings, rounded
+      // once here so the bill, the ledger entry and the vendor balance agree.
+      const vatRate = po.subtotal > 0 ? po.tax / po.subtotal : 0.16;
+      const inventoryAmount = Math.round(stockedAmount);
+      const nonStockPurchases = Math.round(nonStockAmount);
+      const vatAmount = Math.round(billAmount * vatRate);
+      const billTotal = inventoryAmount + nonStockPurchases + vatAmount;
+
+      if (billTotal > 0) {
         const dueDate = new Date();
         dueDate.setDate(dueDate.getDate() + parsePaymentTermsDays(po.vendor.paymentTerms));
 
@@ -1291,8 +1320,8 @@ export class PurchasingService {
             vendor_phone: po.vendor.phone,
             branch_id: po.branchId,
             grnId: grn.id,
-            total_amount: billAmount,
-            balance: billAmount,
+            total_amount: billTotal,
+            balance: billTotal,
             due_date: dueDate,
             notes: `Goods received against PO ${po.poNumber}`,
           },
@@ -1300,8 +1329,38 @@ export class PurchasingService {
 
         await tx.vendor.update({
           where: { id: po.vendorId },
-          data: { currentBalance: { increment: billAmount } },
+          data: { currentBalance: { increment: billTotal } },
         });
+
+        // Dr Inventory / Non-stock purchases / Input VAT, Cr Accounts Payable.
+        // Refuses to post (and so rolls the whole receipt back) when there is no
+        // open fiscal period, rather than leaving a bill with no ledger entry.
+        await AccountingService.recordGoodsReceipt(tx, {
+          grnId: grn.id,
+          grnNumber,
+          poNumber: po.poNumber,
+          vendorName: po.vendor.name,
+          branchId: po.branchId,
+          userId,
+          inventoryAmount,
+          nonStockAmount: nonStockPurchases,
+          vatAmount,
+        });
+
+        // Input VAT register, for the VAT3 return.
+        if (vatAmount > 0) {
+          await VATService.recordVATTransaction(tx, {
+            vatType: "INPUT",
+            sourceType: "GRN",
+            sourceId: grn.id,
+            taxableAmount: new Prisma.Decimal(inventoryAmount + nonStockPurchases),
+            vatRate: new Prisma.Decimal(Math.round(vatRate * 10000) / 100),
+            vatAmount: new Prisma.Decimal(vatAmount),
+            isClaimable: true,
+            branchId: po.branchId,
+            createdBy: userId,
+          });
+        }
       }
 
       return {

@@ -67,6 +67,13 @@ export const DEFAULT_ACCOUNTS = {
     type: AccountType.liability,
     category: "Current Liabilities",
   },
+  // Services and internal-use lines on an LPO (no stock is received for them)
+  NON_STOCK_PURCHASES: {
+    code: "6900",
+    name: "Non-Stock Purchases",
+    type: AccountType.expense,
+    category: "Operating Expenses",
+  },
 };
 
 export class AccountingService {
@@ -397,6 +404,174 @@ export class AccountingService {
       }
       throw err;
     }
+  }
+
+  /**
+   * Record money received against an invoice that was not paid in full at the till:
+   *   Dr Cash on hand / M-Pesa / Bank   what was received, by payment method
+   *   Cr Accounts Receivable            what the customer owes comes down
+   * Keyed on the payment, so posting it again returns the original entry.
+   */
+  static async recordInvoicePayment(
+    tx: Prisma.TransactionClient,
+    data: {
+      paymentId: string;
+      invoiceNo: string;
+      branchId: string;
+      userId: string;
+      amount: number;
+      paymentMethod: string;
+      entryDate: Date;
+      periodId?: string;
+    },
+  ) {
+    const amount = Math.round(data.amount);
+    if (amount <= 0) return null;
+
+    const receivable = await this.getEnsureAccount(
+      DEFAULT_ACCOUNTS.ACCOUNTS_RECEIVABLE,
+      tx,
+    );
+    // Cash is the till drawer, M-Pesa is mobile money; card, bank transfer and
+    // cheque all land in the bank (the same split the treasury accounts use).
+    const assetDef =
+      data.paymentMethod === "cash"
+        ? DEFAULT_ACCOUNTS.CASH_ON_HAND
+        : data.paymentMethod === "mpesa"
+          ? DEFAULT_ACCOUNTS.MOBILE_MONEY
+          : DEFAULT_ACCOUNTS.BANK_ACCOUNT;
+    const asset = await this.getEnsureAccount(assetDef, tx);
+
+    return JournalEntryService.createJournalEntry(
+      {
+        entryDate: data.entryDate,
+        periodId: data.periodId,
+        branchId: data.branchId,
+        description: `AR Payment Collection for Invoice #${data.invoiceNo} (${data.paymentId})`,
+        lines: [
+          {
+            accountId: asset.id,
+            debit: new Prisma.Decimal(amount),
+            credit: new Prisma.Decimal(0),
+            description: `Collection via ${data.paymentMethod}`,
+          },
+          {
+            accountId: receivable.id,
+            debit: new Prisma.Decimal(0),
+            credit: new Prisma.Decimal(amount),
+            description: `Clear AR Invoice #${data.invoiceNo}`,
+          },
+        ],
+        sourceType: "AR_PAYMENT",
+        sourceId: data.paymentId,
+        idempotencyKey: `payment:${data.paymentId}`,
+        createdBy: data.userId,
+      },
+      tx,
+    );
+  }
+
+  /**
+   * Record goods received against a purchase order (one entry per GRN):
+   *   Dr Inventory Asset      stocked goods, at the price on the LPO
+   *   Dr Non-Stock Purchases  service / internal-use lines
+   *   Dr VAT control (2001)   input VAT on the purchase
+   *   Cr Accounts Payable     the vendor bill, VAT included
+   *
+   * Unlike a till sale this does NOT skip a missing fiscal period: the stock
+   * received and the vendor bill have to reach the ledger together, so the
+   * receipt is refused until an open period exists. The entry is keyed on the
+   * GRN, so posting it again returns the original instead of a duplicate.
+   * Amounts are rounded here so debits and credits balance by construction.
+   */
+  static async recordGoodsReceipt(
+    tx: Prisma.TransactionClient,
+    data: {
+      grnId: string;
+      grnNumber: string;
+      poNumber: string;
+      vendorName: string;
+      branchId: string;
+      userId: string;
+      inventoryAmount: number;
+      nonStockAmount: number;
+      vatAmount: number;
+      /** Defaults to now; the backfill passes the original receipt date. */
+      entryDate?: Date;
+      periodId?: string;
+      description?: string;
+    },
+  ) {
+    const inventory = Math.round(data.inventoryAmount);
+    const nonStock = Math.round(data.nonStockAmount);
+    const vat = Math.round(data.vatAmount);
+    const total = inventory + nonStock + vat;
+    if (total <= 0) return null;
+
+    const lines: JournalLineInput[] = [];
+    if (inventory > 0) {
+      const inventoryAccount = await this.getEnsureAccount(
+        DEFAULT_ACCOUNTS.INVENTORY_ASSET,
+        tx,
+      );
+      lines.push({
+        accountId: inventoryAccount.id,
+        debit: new Prisma.Decimal(inventory),
+        credit: new Prisma.Decimal(0),
+        description: `Stock received - ${data.grnNumber}`,
+      });
+    }
+    if (nonStock > 0) {
+      const purchasesAccount = await this.getEnsureAccount(
+        DEFAULT_ACCOUNTS.NON_STOCK_PURCHASES,
+        tx,
+      );
+      lines.push({
+        accountId: purchasesAccount.id,
+        debit: new Prisma.Decimal(nonStock),
+        credit: new Prisma.Decimal(0),
+        description: `Non-stock purchases - ${data.grnNumber}`,
+      });
+    }
+    if (vat > 0) {
+      const vatAccount = await this.getEnsureAccount(
+        DEFAULT_ACCOUNTS.SALES_TAX_PAYABLE,
+        tx,
+      );
+      lines.push({
+        accountId: vatAccount.id,
+        debit: new Prisma.Decimal(vat),
+        credit: new Prisma.Decimal(0),
+        description: `Input VAT - ${data.grnNumber}`,
+      });
+    }
+    const payableAccount = await this.getEnsureAccount(
+      DEFAULT_ACCOUNTS.ACCOUNTS_PAYABLE,
+      tx,
+    );
+    lines.push({
+      accountId: payableAccount.id,
+      debit: new Prisma.Decimal(0),
+      credit: new Prisma.Decimal(total),
+      description: `Vendor bill ${data.grnNumber} - ${data.vendorName}`,
+    });
+
+    return JournalEntryService.createJournalEntry(
+      {
+        entryDate: data.entryDate ?? new Date(),
+        periodId: data.periodId,
+        branchId: data.branchId,
+        description:
+          data.description ??
+          `Goods received ${data.grnNumber} (${data.poNumber}) - ${data.vendorName}`,
+        lines,
+        sourceType: "GRN",
+        sourceId: data.grnId,
+        idempotencyKey: `grn:${data.grnId}`,
+        createdBy: data.userId,
+      },
+      tx,
+    );
   }
 
   // ============================================

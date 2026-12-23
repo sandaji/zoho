@@ -132,13 +132,12 @@ export class InventoryService {
       );
     }
 
-    const [productExists, warehouseExists] = await Promise.all([
-      tx.product.findUnique({ where: { id: productId }, select: { id: true } }),
-      tx.warehouse.findUnique({
-        where: { id: warehouseId },
-        select: { id: true },
-      }),
-    ]);
+    const productExists = await tx.product.findUnique({
+      where: { id: productId }, select: { id: true },
+    });
+    const warehouseExists = await tx.warehouse.findUnique({
+      where: { id: warehouseId }, select: { id: true },
+    });
     if (!productExists) throw notFoundError("Product", productId);
     if (!warehouseExists) throw notFoundError("Warehouse", warehouseId);
 
