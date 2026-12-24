@@ -3,6 +3,7 @@ import financeController from "./finance.controller";
 import expenseReportController from "./controllers/expense-report.controller";
 import paymentVoucherController from "./controllers/payment-voucher.controller";
 import pettyCashController from "./controllers/petty-cash.controller";
+import financeDashboardsController from "./controllers/finance-dashboards.controller";
 import { authMiddleware } from "@core/middleware/auth";
 import {
   requirePermission,
@@ -241,6 +242,23 @@ router.post(
   "/budgets",
   requirePermission("finance.gl.create"),
   (req, res, next) => financeController.createBudget(req, res, next),
+);
+
+// Cash Flow and Profit & Loss dashboards (read from the general ledger)
+router.get(
+  "/dashboards/cash-flow",
+  hasAnyPermission(["finance.gl.view", "finance.report.aging"]),
+  (req, res, next) => financeDashboardsController.cashFlow(req, res, next),
+);
+router.get(
+  "/dashboards/profit-loss",
+  hasAnyPermission(["finance.gl.view", "finance.report.aging"]),
+  (req, res, next) => financeDashboardsController.profitLoss(req, res, next),
+);
+router.get(
+  "/dashboards/account-activity",
+  hasAnyPermission(["finance.gl.view", "finance.report.aging"]),
+  (req, res, next) => financeDashboardsController.accountActivity(req, res, next),
 );
 
 // Dashboard Finance Endpoints
