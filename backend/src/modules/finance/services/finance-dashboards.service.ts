@@ -25,9 +25,9 @@ import { DEFAULT_ACCOUNTS } from "./accounting.service";
 
 // ─── Account classification ──────────────────────────────────────────────────
 
-type AcctType = "asset" | "liability" | "equity" | "revenue" | "expense";
+export type AcctType = "asset" | "liability" | "equity" | "revenue" | "expense";
 
-type Role =
+export type Role =
   | "cash"
   | "receivable"
   | "payable"
@@ -55,7 +55,7 @@ interface Acct {
 
 const CASH_CODES = new Set(["1001", "1002", "1003", "1004"]);
 
-function roleOf(code: string, name: string, type: AcctType, category: string): Role {
+export function roleOf(code: string, name: string, type: AcctType, category: string): Role {
   if (type === "asset") {
     if (/fixed|non-?current|property|equipment|vehicle|furniture/i.test(category)) return "fixedAsset";
     if (CASH_CODES.has(code) || /\b(cash|bank|m-?pesa|mobile money)\b/i.test(name)) return "cash";

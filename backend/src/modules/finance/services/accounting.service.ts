@@ -423,6 +423,8 @@ export class AccountingService {
       paymentMethod: string;
       entryDate: Date;
       periodId?: string;
+      /** Overrides the default wording, e.g. for a backfilled entry */
+      description?: string;
     },
   ) {
     const amount = Math.round(data.amount);
@@ -447,7 +449,9 @@ export class AccountingService {
         entryDate: data.entryDate,
         periodId: data.periodId,
         branchId: data.branchId,
-        description: `AR Payment Collection for Invoice #${data.invoiceNo} (${data.paymentId})`,
+        description:
+          data.description ??
+          `AR Payment Collection for Invoice #${data.invoiceNo} (${data.paymentId})`,
         lines: [
           {
             accountId: asset.id,

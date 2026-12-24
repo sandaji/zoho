@@ -199,6 +199,8 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
     ],
     pages: [
       { id: "finance-overview", label: "Finance Overview", href: "/dashboard/finance", icon: LayoutDashboard, permissions: ["finance.gl.view"] },
+      { id: "cash-flow-dashboard", label: "Cash Flow", href: "/dashboard/finance/cash-flow", icon: Wallet, permissions: ["finance.gl.view", "finance.report.aging"] },
+      { id: "profit-loss-dashboard", label: "Profit & Loss", href: "/dashboard/finance/profit-loss", icon: BarChart3, permissions: ["finance.gl.view", "finance.report.aging"] },
       { id: "general-ledger", label: "General Ledger", href: "/dashboard/finance/gl", icon: BookOpen, permissions: ["finance.gl.view"] },
       { id: "accounts-receivable", label: "Accounts Receivable", href: "/dashboard/finance/ar", icon: DollarSign, permissions: ["finance.gl.view"] },
       { id: "accounts-payable", label: "Accounts Payable", href: "/dashboard/finance/ap", icon: Wallet, permissions: ["finance.gl.view"] },
