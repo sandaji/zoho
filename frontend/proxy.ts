@@ -11,18 +11,18 @@ import { getRoleDashboardRoute } from "./lib/role-routing";
 const PROTECTED_ROUTES: { path: string; allowedRoles: string[] }[] = [
   { path: "/dashboard/admin",      allowedRoles: ["admin"] },
   { path: "/dashboard/employees",  allowedRoles: ["admin", "hr", "hr_manager", "hr_officer", "branch_manager"] },
-  { path: "/dashboard/finance",    allowedRoles: ["admin", "accountant", "manager", "branch_manager", "finance_manager", "branch_finance_manager", "senior_accountant", "junior_accountant", "director", "petty_cash_custodian"] },
+  { path: "/dashboard/finance",    allowedRoles: ["admin", "ceo", "accountant", "manager", "branch_manager", "finance_manager", "branch_finance_manager", "senior_accountant", "junior_accountant", "director", "petty_cash_custodian"] },
   { path: "/dashboard/payroll",    allowedRoles: ["admin", "hr", "hr_manager", "accountant", "finance_manager", "branch_finance_manager"] },
   { path: "/dashboard/fleet",      allowedRoles: ["admin", "driver", "manager", "branch_manager"] },
   { path: "/dashboard/pos",        allowedRoles: ["admin", "cashier", "manager", "branch_manager", "sales_rep", "sales_manager"] },
-  { path: "/dashboard/inventory",  allowedRoles: ["admin", "warehouse_staff", "manager", "branch_manager"] },
+  { path: "/dashboard/inventory",  allowedRoles: ["admin", "ceo", "warehouse_staff", "manager", "branch_manager"] },
   { path: "/dashboard/purchasing", allowedRoles: ["admin", "procurement", "procurement_officer", "manager", "branch_manager"] },
   { path: "/dashboard/branches",   allowedRoles: ["admin"] },
   { path: "/dashboard/crm",        allowedRoles: ["admin", "manager", "branch_manager", "sales_rep", "sales_manager", "procurement", "procurement_officer"] },
   { path: "/dashboard/hr",         allowedRoles: ["admin", "hr", "hr_manager", "hr_officer", "branch_manager", "director"] },
   { path: "/dashboard/warehouse",  allowedRoles: ["admin", "warehouse_staff", "manager", "branch_manager"] },
   { path: "/dashboard/reports",    allowedRoles: ["admin", "manager", "branch_manager", "accountant", "finance_manager", "branch_finance_manager", "senior_accountant", "director"] },
-  { path: "/dashboard/audit",      allowedRoles: ["admin", "auditor", "director", "finance_manager", "manager"] },
+  { path: "/dashboard/audit",      allowedRoles: ["admin", "ceo", "auditor", "director", "finance_manager", "manager"] },
   { path: "/dashboard/integrations", allowedRoles: ["admin", "director"] },
   {
     path: "/dashboard/executive",
@@ -59,17 +59,16 @@ export function proxy(request: NextRequest) {
   if (authUserRaw) {
     try {
       const user = JSON.parse(decodeURIComponent(authUserRaw));
-      if (Array.isArray(user?.roles) && user.roles.length > 0) {
-        userRoles = user.roles.map((role: string) =>
-          role === "super_admin" || role === "erp_admin" ? "admin" : role
-        );
-      } else if (user?.role) {
-        userRoles = [
-          user.role === "super_admin" || user.role === "erp_admin"
-            ? "admin"
-            : user.role,
-        ];
-      }
+      const roles = [
+        ...(Array.isArray(user?.roles) ? user.roles : []),
+        ...(typeof user?.role === "string" ? [user.role] : []),
+      ];
+      userRoles = [...new Set(roles.map((role: string) => {
+        const normalized = role.toLowerCase();
+        return normalized === "super_admin" || normalized === "erp_admin"
+          ? "admin"
+          : normalized;
+      }))];
     } catch {
       // Malformed cookie — treat as unauthenticated
     }
@@ -84,6 +83,12 @@ export function proxy(request: NextRequest) {
     const loginUrl = new URL(loginPath, request.url);
     loginUrl.searchParams.set("redirect", pathname);
     return NextResponse.redirect(loginUrl);
+  }
+
+  // Keep CEO sessions out of the generic launcher. That page starts module
+  // badge loading; the executive workspace is their home route instead.
+  if ((pathname === "/dashboard" || pathname === "/dashboard/") && userRoles.includes("ceo")) {
+    return NextResponse.redirect(new URL("/dashboard/executive", request.url));
   }
 
   // 2. Role-gated routes — find the most specific matching path

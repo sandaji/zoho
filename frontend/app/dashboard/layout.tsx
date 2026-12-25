@@ -4,10 +4,12 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
 import { SidebarLayout } from "@/components/sidebar/Sidebar";
+import { hasCeoRole } from "@/lib/role-routing";
+import { ExecutiveShell } from "@/components/executive/ExecutiveShell";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -30,5 +32,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return null;
   }
 
-  return <SidebarLayout>{children}</SidebarLayout>;
+  return hasCeoRole(user) ? (
+    <ExecutiveShell>{children}</ExecutiveShell>
+  ) : (
+    <SidebarLayout>{children}</SidebarLayout>
+  );
 }

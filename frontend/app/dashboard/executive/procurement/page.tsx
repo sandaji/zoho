@@ -1,0 +1,200 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { toast } from "sonner";
+import {
+  ArrowRight,
+  ClipboardList,
+  Loader2,
+  RefreshCw,
+  ShoppingBag,
+  Truck,
+  Wallet,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { KpiCard, SectionCard } from "@/components/dashboard/metrics-primitives";
+import { useAuth } from "@/lib/auth-context";
+import { purchasingService } from "@/lib/purchasing.service";
+
+const kes = (n: number) => `KSh ${Math.round(n || 0).toLocaleString("en-KE")}`;
+const fmtDate = (d: string) =>
+  new Date(d).toLocaleDateString("en-KE", { year: "numeric", month: "short", day: "numeric" });
+
+const PO_BADGE: Record<string, string> = {
+  DRAFT: "bg-muted text-muted-foreground border-border",
+  SUBMITTED: "bg-warning-muted text-warning-strong border-warning-border",
+  ACKNOWLEDGED: "bg-info-muted text-info-strong border-info-border",
+  APPROVED: "bg-success-muted text-success-strong border-success-border",
+  PARTIALLY_RECEIVED: "bg-info-muted text-info-strong border-info-border",
+  RECEIVED: "bg-success-muted text-success-strong border-success-border",
+  CLOSED: "bg-muted text-muted-foreground border-border",
+  CANCELLED: "bg-destructive-muted text-destructive-strong border-destructive-border",
+};
+
+interface OrderRow {
+  id: string;
+  poNumber: string;
+  vendor: { id: string; name: string };
+  destinationWarehouse?: { id: string; name: string } | null;
+  total: number;
+  status: string;
+  createdAt: string;
+}
+
+export default function ExecutiveProcurementPage() {
+  const { token } = useAuth();
+  const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [vendorCount, setVendorCount] = useState(0);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    if (!token) return;
+    setLoading(true);
+    try {
+      const [ordRes, venRes] = await Promise.allSettled([
+        purchasingService.getOrders(token),
+        purchasingService.getVendors(token),
+      ]);
+      if (ordRes.status === "fulfilled") setOrders(ordRes.value.orders ?? []);
+      else toast.error("Could not load purchase orders");
+      if (venRes.status === "fulfilled") setVendorCount((venRes.value.vendors ?? []).length);
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (loading && orders.length === 0) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center text-muted-foreground">
+        <Loader2 className="h-6 w-6 animate-spin" />
+      </div>
+    );
+  }
+
+  const openOrders = orders.filter(
+    (o) => !["CLOSED", "CANCELLED", "RECEIVED"].includes(o.status),
+  );
+  const pendingApproval = orders.filter((o) => o.status === "SUBMITTED");
+  const openCommitment = openOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+  const highValueOrders = orders.filter((o) => Number(o.total || 0) >= 1_000_000);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-2xl font-bold tracking-tight">Procurement Oversight</h2>
+          <p className="text-sm text-muted-foreground">
+            Track open purchase commitments, submitted approvals, suppliers, and high-value orders.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button size="sm" variant="outline" asChild>
+            <Link href="/dashboard/purchasing/orders">
+              Purchase Orders <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+            </Link>
+          </Button>
+          <Button size="sm" variant="outline" onClick={load} disabled={loading}>
+            <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiCard
+          label="Open commitments"
+          value={kes(openCommitment)}
+          sub={`${openOrders.length} active POs`}
+          icon={<Wallet className="h-4 w-4" />}
+          tone="info"
+        />
+        <KpiCard
+          label="Awaiting approval"
+          value={String(pendingApproval.length)}
+          sub={kes(pendingApproval.reduce((s, o) => s + Number(o.total || 0), 0))}
+          icon={<ClipboardList className="h-4 w-4" />}
+          tone={pendingApproval.length > 0 ? "warn" : "good"}
+          href="/dashboard/purchasing/approvals"
+        />
+        <KpiCard
+          label="High-value POs (≥ 1M)"
+          value={String(highValueOrders.length)}
+          sub="CEO threshold monitor"
+          icon={<ShoppingBag className="h-4 w-4" />}
+          tone={highValueOrders.length > 0 ? "warn" : "default"}
+        />
+        <KpiCard
+          label="Registered suppliers"
+          value={String(vendorCount)}
+          icon={<Truck className="h-4 w-4" />}
+          tone="default"
+          href="/dashboard/purchasing/vendors"
+        />
+      </div>
+
+      <SectionCard
+        title="Recent purchase orders"
+        description="Read-only executive register across all branches"
+        badge={orders.length}
+        actionHref="/dashboard/purchasing/orders"
+        actionLabel="Manage POs"
+        contentClassName="p-0"
+      >
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>PO Number</TableHead>
+              <TableHead>Supplier</TableHead>
+              <TableHead>Destination</TableHead>
+              <TableHead>Date</TableHead>
+              <TableHead className="text-right">Total</TableHead>
+              <TableHead>Status</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {orders.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+                  No purchase orders found.
+                </TableCell>
+              </TableRow>
+            ) : (
+              orders.slice(0, 15).map((o) => (
+                <TableRow key={o.id}>
+                  <TableCell className="font-mono text-xs font-medium">{o.poNumber}</TableCell>
+                  <TableCell className="font-medium">{o.vendor?.name ?? "—"}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground">
+                    {o.destinationWarehouse?.name ?? "—"}
+                  </TableCell>
+                  <TableCell className="text-sm">{fmtDate(o.createdAt)}</TableCell>
+                  <TableCell className="text-right font-semibold tabular-nums">
+                    {kes(o.total)}
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className={PO_BADGE[o.status] ?? ""}>
+                      {o.status.replaceAll("_", " ")}
+                    </Badge>
+                  </TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
+      </SectionCard>
+    </div>
+  );
+}

@@ -10,7 +10,7 @@ export interface Branch {
   address:  string | null;
 }
 
-export type UserRole = "admin" | "branch_manager" | "manager" | "accountant" | "hr" | "cashier" | "warehouse_staff" | "driver" | "procurement" | "procurement_officer" | "user";
+export type UserRole = "admin" | "ceo" | "director" | "branch_manager" | "manager" | "accountant" | "hr" | "cashier" | "warehouse_staff" | "driver" | "procurement" | "procurement_officer" | "user";
 
 export interface User {
   id: string;

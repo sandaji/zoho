@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/form";
 import { useAuth, type User } from "@/lib/auth-context";
 import { apiClient } from "@/lib/api-client";
+import { hasCeoRole } from "@/lib/role-routing";
 
 const loginSchema = z.object({
   departmentCode: z.string(),
@@ -80,8 +81,9 @@ export default function LoginPage() {
       // Store auth data
       login(token, user, refreshToken);
 
-      // Everyone lands on the main app menu grid after sign-in.
-      router.push("/dashboard");
+      // CEOs go straight to the executive workspace without mounting the
+      // general module launcher or its navigation requests.
+      router.push(hasCeoRole(user) ? "/dashboard/executive" : "/dashboard");
     } catch (err) {
       setError("An error occurred. Please try again.");
       console.error("Login error:", err);

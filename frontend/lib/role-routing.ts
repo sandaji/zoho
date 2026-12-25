@@ -83,6 +83,18 @@ export const ROLE_PRIORITY = [
   "user",
 ];
 
+/** CEO accounts always enter the executive workspace, even when they hold
+ * additional compatibility roles from the legacy role system. */
+export function hasCeoRole(user: {
+  role?: string | null;
+  roles?: string[] | null;
+} | null | undefined): boolean {
+  if (!user) return false;
+  return [user.role, ...(user.roles ?? [])].some(
+    (role) => role?.toLowerCase() === "ceo",
+  );
+}
+
 /** Return true when an account has an admin role in either role field. */
 export function hasAdminRole(user: {
   role?: string | null;
@@ -104,6 +116,10 @@ export function hasAdminRole(user: {
  */
 export function getRoleDashboardRoute(roles: UserRole | string | string[]): string {
   const roleArray = Array.isArray(roles) ? roles : [roles];
+
+  if (roleArray.some((role) => role.toLowerCase() === "ceo")) {
+    return ROLE_DASHBOARD_ROUTES.ceo;
+  }
 
   // Find the highest priority role that the user has
   const primaryRole = ROLE_PRIORITY.find((r) => roleArray.includes(r)) || roleArray[0] || "user";
@@ -135,7 +151,7 @@ export const ROLE_DISPLAY_NAMES: Record<string, string> = {
   warehouse_staff: "Warehouse Staff",
   driver: "Driver",
   user: "User",
-  ceo: "CEO / MD",
+  ceo: "Chief Executive Officer",
   auditor: "Auditor",
   sales_manager: "Sales Manager",
   sales_rep: "Sales Representative",

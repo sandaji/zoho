@@ -534,9 +534,10 @@ async function main() {
     },
     {
       code: "ceo",
-      name: "Managing Director / CEO",
+      name: "Chief Executive Officer",
       isSystem: true,
-      description: "Executive view",
+      description:
+        "Organization-wide executive oversight and assigned high-impact decisions; no system administration or routine transaction management.",
     },
     {
       code: "branch_manager",
@@ -774,8 +775,24 @@ async function main() {
   );
   await assignAll("auditor", readOnlyPerms, AccessScope.GLOBAL);
 
-  // CEO: View all, Approve high level
-  await assignAll("ceo", readOnlyPerms, AccessScope.GLOBAL);
+  // CEO: executive reporting across business domains, excluding technical
+  // administration, integrations, messaging, and individually sensitive HR.
+  const ceoReadPrefixes = [
+    "audit.",
+    "crm.",
+    "finance.",
+    "inventory.",
+    "org.",
+    "purchasing.",
+    "sales.",
+    "workflow.",
+  ];
+  const ceoReadPerms = allPerms.filter(
+    (code) =>
+      ceoReadPrefixes.some((prefix) => code.startsWith(prefix)) &&
+      (code.includes("view") || code.includes("report") || code.includes("log")),
+  );
+  await assignAll("ceo", ceoReadPerms, AccessScope.GLOBAL);
 
   // Branch Manager — also serves as the "Dept Head" Level 1 approver in
   // the finance-department escalation chain (see erp-finance-gap-
@@ -1089,8 +1106,8 @@ async function main() {
     AccessScope.BRANCH,
   );
 
-  // Head-office oversight switch (org.branches.view_all). Admin already gets
-  // it via allPerms, and auditor/ceo via readOnlyPerms.
+  // Head-office oversight switch (org.branches.view_all). Admin gets it via
+  // allPerms; auditor and CEO receive it through their reporting grants.
   // (the code contains "view"). These are the other head-of-function roles that
   // already hold GLOBAL grants above — the switch just makes that intent real at
   // the data layer. Branch-level roles (branch_manager, branch_finance_manager,
@@ -1290,7 +1307,7 @@ async function main() {
     ["warehouse_manager", ["purchasing.vendor.view", "purchasing.vendor.evaluate"], AccessScope.BRANCH],
     ["branch_manager", ["purchasing.rfq.view"], AccessScope.BRANCH],
     ["finance_manager", ["purchasing.rfq.view", "purchasing.vendor.view"], AccessScope.GLOBAL],
-    ["ceo", ["purchasing.rfq.view", "purchasing.rfq.award", "purchasing.vendor.view"], AccessScope.GLOBAL],
+    ["ceo", ["purchasing.rfq.view", "purchasing.vendor.view"], AccessScope.GLOBAL],
     ["auditor", ["purchasing.rfq.view", "purchasing.vendor.view"], AccessScope.GLOBAL],
   ];
   for (const [roleCode, codes, scope] of rfqGrants) {
@@ -1367,7 +1384,7 @@ async function main() {
 
   // Role dashboards. Head-office roles see every branch; branch roles see theirs.
   const dashGrants: [string, string[], AccessScope][] = [
-    ["ceo", ["dashboard.executive.view", "dashboard.inventory.view", "dashboard.sales.view"], AccessScope.GLOBAL],
+    ["ceo", ["dashboard.executive.view"], AccessScope.GLOBAL],
     ["director", ["dashboard.executive.view", "dashboard.sales.view"], AccessScope.GLOBAL],
     ["finance_manager", ["dashboard.executive.view"], AccessScope.GLOBAL],
     ["manager", ["dashboard.executive.view", "dashboard.inventory.view", "dashboard.sales.view"], AccessScope.GLOBAL],
@@ -1403,7 +1420,6 @@ async function main() {
     ["sales_manager", ["sales.promotion.view", "sales.promotion.manage"], AccessScope.GLOBAL],
     ["manager", ["sales.promotion.view", "sales.promotion.manage", "sales.promotion.activate"], AccessScope.GLOBAL],
     ["director", ["sales.promotion.view", "sales.promotion.activate"], AccessScope.GLOBAL],
-    ["ceo", ["sales.promotion.view", "sales.promotion.activate"], AccessScope.GLOBAL],
     ["finance_manager", ["sales.promotion.view", "sales.promotion.activate"], AccessScope.GLOBAL],
     ["branch_manager", ["sales.promotion.view"], AccessScope.GLOBAL],
     ["auditor", ["sales.promotion.view"], AccessScope.GLOBAL],
@@ -1425,10 +1441,9 @@ async function main() {
     }
   }
 
-  // Integrations: technical staff only. Admins bypass; IT support and the MD get access.
+  // Integrations: technical staff only. Admins bypass; IT support gets access.
   const integGrants: [string, string[], AccessScope][] = [
     ["it_support", ["integrations.view", "integrations.manage"], AccessScope.GLOBAL],
-    ["ceo", ["integrations.view"], AccessScope.GLOBAL],
     ["auditor", ["integrations.view"], AccessScope.GLOBAL],
   ];
   for (const [roleCode, codes, scope] of integGrants) {
@@ -1486,7 +1501,6 @@ async function main() {
     ["manager", ["messaging.send", "messaging.view", "messaging.manage"], AccessScope.GLOBAL],
     ["finance_manager", ["messaging.send", "messaging.view"], AccessScope.GLOBAL],
     ["it_support", ["messaging.view", "messaging.manage"], AccessScope.GLOBAL],
-    ["ceo", ["messaging.view"], AccessScope.GLOBAL],
     ["director", ["messaging.view"], AccessScope.GLOBAL],
     ["auditor", ["messaging.view"], AccessScope.GLOBAL],
   ];
@@ -1562,7 +1576,7 @@ async function main() {
     select: { id: true, code: true },
   });
   for (const role of everyRole) {
-    if (role.code === "auditor") continue; // read-only role
+    if (role.code === "auditor" || role.code === "ceo") continue; // neither role raises requisitions
     for (const permCode of [
       "purchasing.requisition.create",
       "purchasing.requisition.view",
@@ -1631,6 +1645,33 @@ async function main() {
     },
   });
 
+  // Reconcile the CEO role so grants from older RBAC runs cannot leave
+  // Administration, sensitive HR, technical tools, or routine operations open.
+  // The retained action grants are the explicit executive decisions above.
+  const ceoRoleId = roleMap.get("ceo");
+  const ceoDecisionPerms = [
+    "purchasing.order.approve_standard",
+    "purchasing.order.approve_high_value",
+    "purchasing.order.approve_executive",
+    "finance.voucher.approve_standard",
+    "finance.voucher.approve_high_value",
+    "finance.voucher.approve_executive",
+    "workflow.payroll.md_approve",
+    "workflow.stock_count.approve_high",
+    "audit.risk.manage",
+  ];
+  const ceoAllowedPerms = [
+    ...new Set([...ceoReadPerms, "dashboard.executive.view", ...ceoDecisionPerms]),
+  ];
+  const revokedCeo = ceoRoleId
+    ? await prisma.rolePermission.deleteMany({
+        where: {
+          roleId: ceoRoleId,
+          permission: { code: { notIn: ceoAllowedPerms } },
+        },
+      })
+    : { count: 0 };
+
   // Collapse historical administrator aliases after granting the canonical
   // admin role its current full-access permissions.
   await prisma.$transaction(async (tx) => {
@@ -1671,6 +1712,7 @@ async function main() {
   console.log(
     `✅ Revoked ${revokedLpo.count} LPO-approval and ${revokedReq.count} finance requisition grants`,
   );
+  console.log(`✅ Reconciled CEO grants (${revokedCeo.count} broad grants removed)`);
 
   console.log("✅ Role Assignments completed");
   console.log("🎉 RBAC Update Finished Successfully");

@@ -1,18 +1,60 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  CalendarClock,
+  CheckCircle2,
+  ChevronRight,
+  Clock,
+  FileSignature,
+  FileText,
+  Layers,
+  Loader2,
+  Pencil,
+  Plus,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  Users,
+  Wallet,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { KpiCard } from "@/components/dashboard/metrics-primitives";
 import { useHasPermission } from "@/hooks/use-permissions";
 import {
   CONTRACT_STATUS_COLORS,
@@ -22,10 +64,52 @@ import {
   type SalaryComponent,
   type SalaryStructure,
 } from "@/lib/people.service";
+import { cn } from "@/lib/utils";
 
-const kes = (n: number) => `KSh ${Math.round(n).toLocaleString()}`;
-const day = (d?: string | null) => (d ? new Date(d).toLocaleDateString() : "—");
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+const kes = (n: number) => `KSh ${Math.round(n || 0).toLocaleString("en-KE")}`;
+const day = (d?: string | null) =>
+  d
+    ? new Date(d).toLocaleDateString("en-KE", { year: "numeric", month: "short", day: "numeric" })
+    : "—";
 const err = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong");
+
+const initials = (name?: string | null) => {
+  if (!name) return "?";
+  const parts = name.trim().split(/\s+/);
+  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?";
+};
+
+const daysUntil = (d?: string | null) => {
+  if (!d) return null;
+  const diff = Math.ceil((new Date(d).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  return diff;
+};
+
+function computeSamplePay(base: number, comps: SalaryComponent[]) {
+  let allowances = 0;
+  let deductions = 0;
+  for (const c of comps) {
+    const amt = c.calc === "PERCENT_OF_BASE" ? (base * (c.value || 0)) / 100 : c.value || 0;
+    if (c.kind === "DEDUCTION") deductions += amt;
+    else allowances += amt;
+  }
+  return { base, allowances, deductions, net: base + allowances - deductions };
+}
 
 export default function ContractsPage() {
   const { hasPermission } = useHasPermission();
@@ -34,7 +118,9 @@ export default function ContractsPage() {
   const canStructures = hasPermission("hr.salary_structure.manage");
   const canPayroll = hasPermission("hr.payroll.manage");
 
+  const [tab, setTab] = useState("contracts");
   const [rows, setRows] = useState<Contract[]>([]);
+  const [allContracts, setAllContracts] = useState<Contract[]>([]);
   const [structures, setStructures] = useState<SalaryStructure[]>([]);
   const [status, setStatus] = useState("ALL");
   const [expiring, setExpiring] = useState(false);
@@ -43,17 +129,26 @@ export default function ContractsPage() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [newContract, setNewContract] = useState(false);
   const [editStruct, setEditStruct] = useState<SalaryStructure | "new" | null>(null);
-  const [period, setPeriod] = useState({ month: String(new Date().getMonth() + 1), year: String(new Date().getFullYear()) });
+  const [period, setPeriod] = useState({
+    month: String(new Date().getMonth() + 1),
+    year: String(new Date().getFullYear()),
+  });
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [c, s] = await Promise.all([
-        peopleService.contracts({ status: status === "ALL" ? undefined : status, search: search || undefined, expiringInDays: expiring ? 60 : undefined }),
+      const [filtered, unfiltered, s] = await Promise.all([
+        peopleService.contracts({
+          status: status === "ALL" ? undefined : status,
+          search: search || undefined,
+          expiringInDays: expiring ? 60 : undefined,
+        }),
+        peopleService.contracts({}),
         peopleService.structures(),
       ]);
-      setRows(c);
+      setRows(filtered);
+      setAllContracts(unfiltered);
       setStructures(s);
     } catch (e) {
       toast.error(err(e));
@@ -61,15 +156,51 @@ export default function ContractsPage() {
       setLoading(false);
     }
   }, [status, search, expiring]);
+
   useEffect(() => {
     load();
   }, [load]);
 
+  const metrics = useMemo(() => {
+    const active = allContracts.filter((c) => c.status === "ACTIVE");
+    const drafts = allContracts.filter((c) => c.status === "DRAFT");
+    const permanent = active.filter((c) => c.type === "PERMANENT").length;
+    const expiringSoon = active.filter((c) => {
+      const d = daysUntil(c.endDate);
+      return d !== null && d >= 0 && d <= 60;
+    });
+    const monthlyBase = active.reduce((sum, c) => sum + (c.baseSalary || 0), 0);
+    const activeStructures = structures.filter((s) => s.isActive).length;
+    return {
+      activeCount: active.length,
+      permanentPct: active.length ? Math.round((permanent / active.length) * 100) : 0,
+      draftCount: drafts.length,
+      expiringCount: expiringSoon.length,
+      monthlyBase,
+      activeStructures,
+    };
+  }, [allContracts, structures]);
+
+  const hasFilters = status !== "ALL" || expiring || search.trim() !== "";
+
+  const clearFilters = () => {
+    setStatus("ALL");
+    setExpiring(false);
+    setSearch("");
+  };
+
   const generate = async () => {
     setBusy(true);
     try {
-      const r = await peopleService.generatePayroll({ month: Number(period.month), year: Number(period.year) });
-      toast.success(`${r.created} payroll record(s) drafted (${kes(r.totalNet)} net)${r.skippedExisting ? `, ${r.skippedExisting} already existed` : ""}`);
+      const r = await peopleService.generatePayroll({
+        month: Number(period.month),
+        year: Number(period.year),
+      });
+      toast.success(
+        `${r.created} payroll record(s) drafted (${kes(r.totalNet)} net)${
+          r.skippedExisting ? `, ${r.skippedExisting} already existed` : ""
+        }`,
+      );
     } catch (e) {
       toast.error(err(e));
     } finally {
@@ -77,165 +208,564 @@ export default function ContractsPage() {
     }
   };
 
+  const selectedMonthName = MONTHS[Number(period.month) - 1] ?? `Month ${period.month}`;
+
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-bold">Contracts &amp; pay structures</h1>
-        <p className="text-sm text-muted-foreground">Terms of employment, salary grades, and drafting payroll from them.</p>
+    <div className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+      {/* Page Header */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            <Users className="h-3.5 w-3.5" />
+            People &amp; Compensation
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            Contracts &amp; Pay Structures
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Manage employment terms, salary grades, dual-control activations, and payroll drafting.
+          </p>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          {tab === "contracts" && canManage && (
+            <Button onClick={() => setNewContract(true)}>
+              <Plus className="mr-1.5 h-4 w-4" />
+              New contract
+            </Button>
+          )}
+          {tab === "structures" && canStructures && (
+            <Button onClick={() => setEditStruct("new")}>
+              <Plus className="mr-1.5 h-4 w-4" />
+              New structure
+            </Button>
+          )}
+        </div>
       </div>
-      <Tabs defaultValue="contracts">
-        <TabsList>
-          <TabsTrigger value="contracts">Contracts</TabsTrigger>
-          <TabsTrigger value="structures">Salary structures</TabsTrigger>
-          {canPayroll && <TabsTrigger value="payroll">Draft payroll</TabsTrigger>}
+
+      {/* KPI Strip */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiCard
+          label="Active contracts"
+          value={String(metrics.activeCount)}
+          sub={`${metrics.permanentPct}% permanent terms`}
+          icon={<Users className="h-4 w-4" />}
+          tone="good"
+          onClick={() => {
+            setTab("contracts");
+            setStatus("ACTIVE");
+            setExpiring(false);
+          }}
+        />
+        <KpiCard
+          label="Awaiting activation"
+          value={String(metrics.draftCount)}
+          sub={metrics.draftCount > 0 ? "Requires second-person approval" : "No drafts pending"}
+          icon={<FileSignature className="h-4 w-4" />}
+          tone={metrics.draftCount > 0 ? "warn" : "default"}
+          onClick={() => {
+            setTab("contracts");
+            setStatus("DRAFT");
+            setExpiring(false);
+          }}
+        />
+        <KpiCard
+          label="Expiring in 60 days"
+          value={String(metrics.expiringCount)}
+          sub={metrics.expiringCount > 0 ? "Click to filter renewals" : "All terms healthy"}
+          icon={<CalendarClock className="h-4 w-4" />}
+          tone={metrics.expiringCount > 0 ? "bad" : "good"}
+          onClick={() => {
+            setTab("contracts");
+            setStatus("ALL");
+            setExpiring(true);
+          }}
+        />
+        <KpiCard
+          label="Monthly base commitment"
+          value={kes(metrics.monthlyBase)}
+          sub={`${metrics.activeStructures} active salary grade${metrics.activeStructures === 1 ? "" : "s"}`}
+          icon={<Wallet className="h-4 w-4" />}
+          tone="info"
+          onClick={() => setTab("structures")}
+        />
+      </div>
+
+      {/* Tabs */}
+      <Tabs value={tab} onValueChange={setTab} className="space-y-4">
+        <TabsList className="h-auto w-full justify-start gap-1 overflow-x-auto sm:w-fit">
+          <TabsTrigger value="contracts" className="gap-1.5">
+            <FileText className="h-4 w-4" />
+            Contracts
+            <Badge variant="secondary" className="ml-1 font-mono text-[11px] tabular-nums">
+              {allContracts.length}
+            </Badge>
+          </TabsTrigger>
+          <TabsTrigger value="structures" className="gap-1.5">
+            <Layers className="h-4 w-4" />
+            Salary structures
+            <Badge variant="secondary" className="ml-1 font-mono text-[11px] tabular-nums">
+              {structures.length}
+            </Badge>
+          </TabsTrigger>
+          {canPayroll && (
+            <TabsTrigger value="payroll" className="gap-1.5">
+              <Sparkles className="h-4 w-4" />
+              Draft payroll
+            </TabsTrigger>
+          )}
         </TabsList>
 
-        <TabsContent value="contracts" className="space-y-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <Input className="w-56" placeholder="Search name, code, contract…" value={search} onChange={(e) => setSearch(e.target.value)} />
-            <Select value={status} onValueChange={setStatus}>
-              <SelectTrigger className="w-40">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ALL">All statuses</SelectItem>
-                {["DRAFT", "ACTIVE", "EXPIRED", "TERMINATED", "SUPERSEDED"].map((s) => (
-                  <SelectItem key={s} value={s}>
-                    {s}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button size="sm" variant={expiring ? "default" : "outline"} onClick={() => setExpiring((v) => !v)}>
-              Expiring in 60 days
-            </Button>
-            {canManage && (
-              <Button size="sm" onClick={() => setNewContract(true)}>
-                <Plus className="mr-1 h-4 w-4" /> New contract
+        {/* TAB 1: CONTRACTS */}
+        <TabsContent value="contracts" className="space-y-4">
+          <Card className="border-border/80 bg-card shadow-xs">
+            <CardContent className="flex flex-wrap items-center gap-2.5 p-3">
+              <div className="relative min-w-[220px] flex-1">
+                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  className="pl-9"
+                  placeholder="Search by employee name, code, or contract number…"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+              <Select value={status} onValueChange={setStatus}>
+                <SelectTrigger className="w-[165px]">
+                  <SelectValue placeholder="Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">All statuses</SelectItem>
+                  {["DRAFT", "ACTIVE", "EXPIRED", "TERMINATED", "SUPERSEDED"].map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {s}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button
+                size="sm"
+                variant={expiring ? "default" : "outline"}
+                onClick={() => setExpiring((v) => !v)}
+                className="h-9"
+              >
+                <CalendarClock className="mr-1.5 h-4 w-4" />
+                Expiring ≤ 60d
               </Button>
-            )}
-          </div>
-          <Card>
+              {hasFilters && (
+                <Button size="sm" variant="ghost" onClick={clearFilters} className="h-9 text-muted-foreground">
+                  <X className="mr-1 h-3.5 w-3.5" />
+                  Clear
+                </Button>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="overflow-hidden border-border/80 bg-card shadow-xs">
             <CardContent className="p-0">
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Employee</TableHead>
-                    <TableHead>Contract</TableHead>
+                    <TableHead>Role &amp; Contract</TableHead>
                     <TableHead>Term</TableHead>
                     <TableHead className="text-right">Base salary</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead className="w-8" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {loading && (
                     <TableRow>
-                      <TableCell colSpan={5} className="py-8 text-center">
-                        <Loader2 className="mx-auto h-5 w-5 animate-spin" />
+                      <TableCell colSpan={6} className="py-12 text-center">
+                        <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" />
+                        <p className="mt-2 text-xs text-muted-foreground">Loading contracts…</p>
                       </TableCell>
                     </TableRow>
                   )}
                   {!loading && rows.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
-                        No contracts.
+                      <TableCell colSpan={6} className="py-12 text-center">
+                        <FileText className="mx-auto mb-2 h-8 w-8 text-muted-foreground/50" />
+                        <p className="font-medium text-foreground">No contracts match your filters</p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {hasFilters
+                            ? "Try clearing filters to see all contracts."
+                            : "Create your first draft employment contract to get started."}
+                        </p>
+                        {hasFilters ? (
+                          <Button size="sm" variant="outline" className="mt-3" onClick={clearFilters}>
+                            Clear filters
+                          </Button>
+                        ) : canManage ? (
+                          <Button size="sm" className="mt-3" onClick={() => setNewContract(true)}>
+                            <Plus className="mr-1 h-4 w-4" />
+                            New contract
+                          </Button>
+                        ) : null}
                       </TableCell>
                     </TableRow>
                   )}
-                  {rows.map((c) => (
-                    <TableRow key={c.id} className="cursor-pointer" onClick={() => setOpenId(c.id)}>
-                      <TableCell>
-                        <div className="font-medium">{c.employee?.name ?? "—"}</div>
-                        <div className="text-xs text-muted-foreground">{[c.employee?.employeeCode, c.employee?.branch?.name].filter(Boolean).join(" · ")}</div>
-                      </TableCell>
-                      <TableCell>
-                        {c.jobTitle}
-                        <div className="text-xs text-muted-foreground">
-                          {c.contractNumber} · {c.type.replace("_", " ")}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        {day(c.startDate)} – {c.endDate ? day(c.endDate) : "open"}
-                      </TableCell>
-                      <TableCell className="text-right tabular-nums">{kes(c.baseSalary)}</TableCell>
-                      <TableCell>
-                        <Badge className={CONTRACT_STATUS_COLORS[c.status]}>{c.status}</Badge>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  {!loading &&
+                    rows.map((c) => {
+                      const remaining = c.status === "ACTIVE" ? daysUntil(c.endDate) : null;
+                      const isSoon = remaining !== null && remaining >= 0 && remaining <= 60;
+                      const isPast = remaining !== null && remaining < 0;
+                      return (
+                        <TableRow
+                          key={c.id}
+                          className="group cursor-pointer"
+                          onClick={() => setOpenId(c.id)}
+                        >
+                          <TableCell>
+                            <div className="flex items-center gap-3">
+                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+                                {initials(c.employee?.name)}
+                              </div>
+                              <div className="min-w-0">
+                                <div className="truncate font-medium text-foreground">
+                                  {c.employee?.name ?? "—"}
+                                </div>
+                                <div className="truncate text-xs text-muted-foreground">
+                                  {[c.employee?.employeeCode, c.employee?.branch?.name]
+                                    .filter(Boolean)
+                                    .join(" · ") || c.employee?.email || "—"}
+                                </div>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="font-medium text-foreground">{c.jobTitle}</div>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                              <span className="font-mono">{c.contractNumber}</span>
+                              <span>·</span>
+                              <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium">
+                                {c.type.replaceAll("_", " ")}
+                              </span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-sm">
+                            <div>
+                              {day(c.startDate)} – {c.endDate ? day(c.endDate) : "Open-ended"}
+                            </div>
+                            {(isSoon || isPast) && (
+                              <span
+                                className={cn(
+                                  "mt-0.5 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium",
+                                  isPast
+                                    ? "bg-destructive-muted text-destructive-strong"
+                                    : "bg-warning-muted text-warning-strong",
+                                )}
+                              >
+                                <Clock className="h-3 w-3" />
+                                {isPast ? `Ended ${Math.abs(remaining)}d ago` : `${remaining}d left`}
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="font-semibold tabular-nums text-foreground">
+                              {kes(c.baseSalary)}
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              {c.structure ? c.structure.code : "Base only"}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className={CONTRACT_STATUS_COLORS[c.status]}>
+                              {c.status}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <ChevronRight className="h-4 w-4 text-muted-foreground/50 transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
                 </TableBody>
               </Table>
             </CardContent>
           </Card>
         </TabsContent>
 
-        <TabsContent value="structures" className="space-y-3">
-          {canStructures && (
-            <Button size="sm" onClick={() => setEditStruct("new")}>
-              <Plus className="mr-1 h-4 w-4" /> New structure
-            </Button>
-          )}
-          <div className="grid gap-3 md:grid-cols-2">
-            {structures.length === 0 && <p className="text-sm text-muted-foreground">No salary structures yet.</p>}
-            {structures.map((s) => (
-              <Card key={s.id} className={canStructures ? "cursor-pointer" : ""} onClick={() => canStructures && setEditStruct(s)}>
-                <CardContent className="space-y-1 p-4 text-sm">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold">
-                      {s.name} <span className="text-xs text-muted-foreground">({s.code})</span>
-                    </span>
-                    {!s.isActive && <Badge variant="secondary">Off</Badge>}
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    {s.minSalary != null || s.maxSalary != null
-                      ? `Grade range ${s.minSalary != null ? kes(s.minSalary) : "—"} to ${s.maxSalary != null ? kes(s.maxSalary) : "—"}`
-                      : "No grade range"}
-                  </div>
-                  {s.components.map((c, i) => (
-                    <div key={i} className="flex justify-between">
-                      <span>
-                        {c.kind === "DEDUCTION" ? "− " : "+ "}
-                        {c.name}
-                      </span>
-                      <span className="tabular-nums">{c.calc === "PERCENT_OF_BASE" ? `${c.value}%` : kes(c.value)}</span>
-                    </div>
-                  ))}
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </TabsContent>
-
-        {canPayroll && (
-          <TabsContent value="payroll">
-            <Card className="max-w-md">
-              <CardContent className="space-y-3 p-4">
-                <p className="text-sm text-muted-foreground">
-                  Drafts one payroll record for every active contract covering the month, using each contract's salary structure. Employees who already have payroll for that month are
-                  skipped. Approval still goes through Approvals once you submit the month.
+        {/* TAB 2: SALARY STRUCTURES */}
+        <TabsContent value="structures" className="space-y-4">
+          {structures.length === 0 ? (
+            <Card className="border-dashed">
+              <CardContent className="py-12 text-center">
+                <Layers className="mx-auto mb-2 h-8 w-8 text-muted-foreground/50" />
+                <p className="font-medium">No salary structures yet</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Define reusable pay grades with standard allowances and deductions.
                 </p>
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <Label>Month</Label>
-                    <Input type="number" min={1} max={12} value={period.month} onChange={(e) => setPeriod((p) => ({ ...p, month: e.target.value }))} />
-                  </div>
-                  <div>
-                    <Label>Year</Label>
-                    <Input type="number" value={period.year} onChange={(e) => setPeriod((p) => ({ ...p, year: e.target.value }))} />
-                  </div>
-                </div>
-                <Button onClick={generate} disabled={busy}>
-                  {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Draft payroll
-                </Button>
+                {canStructures && (
+                  <Button size="sm" className="mt-4" onClick={() => setEditStruct("new")}>
+                    <Plus className="mr-1 h-4 w-4" />
+                    New structure
+                  </Button>
+                )}
               </CardContent>
             </Card>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {structures.map((s) => {
+                const allowances = s.components.filter((c) => c.kind === "ALLOWANCE");
+                const deductions = s.components.filter((c) => c.kind === "DEDUCTION");
+                const hasBand = s.minSalary != null && s.maxSalary != null && s.maxSalary > s.minSalary;
+                const midpoint = hasBand ? ((s.minSalary ?? 0) + (s.maxSalary ?? 0)) / 2 : null;
+
+                return (
+                  <Card
+                    key={s.id}
+                    className={cn(
+                      "group border-border/80 bg-card shadow-xs transition-all",
+                      canStructures && "cursor-pointer hover:border-primary/40 hover:shadow-sm",
+                      !s.isActive && "opacity-75",
+                    )}
+                    onClick={() => canStructures && setEditStruct(s)}
+                  >
+                    <CardHeader className="pb-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <CardTitle className="truncate text-base font-semibold">{s.name}</CardTitle>
+                          <div className="mt-1 flex items-center gap-2">
+                            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[11px] font-medium text-muted-foreground">
+                              {s.code}
+                            </span>
+                            <Badge
+                              variant="outline"
+                              className={
+                                s.isActive
+                                  ? "border-success-border bg-success-muted text-success-strong"
+                                  : "border-border bg-muted text-muted-foreground"
+                              }
+                            >
+                              {s.isActive ? "Active" : "Inactive"}
+                            </Badge>
+                          </div>
+                        </div>
+                        {canStructures && (
+                          <span className="rounded-md p-1.5 text-muted-foreground transition-colors group-hover:bg-muted group-hover:text-foreground">
+                            <Pencil className="h-3.5 w-3.5" />
+                          </span>
+                        )}
+                      </div>
+                      {s.description && (
+                        <CardDescription className="line-clamp-2 pt-1 text-xs">
+                          {s.description}
+                        </CardDescription>
+                      )}
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      {/* Grade Band Visual */}
+                      <div className="rounded-lg border border-border/70 bg-muted/35 p-3">
+                        <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                          <span>Grade band</span>
+                          {midpoint != null && (
+                            <span className="font-mono normal-case">Mid {kes(midpoint)}</span>
+                          )}
+                        </div>
+                        {hasBand ? (
+                          <>
+                            <div className="relative mt-2 h-2 rounded-full bg-border/80">
+                              <div className="absolute inset-0 rounded-full bg-gradient-to-r from-info/50 via-primary/70 to-success/60" />
+                              <span
+                                aria-hidden
+                                className="absolute -top-0.5 left-1/2 h-3 w-0.5 -translate-x-1/2 rounded-full bg-foreground"
+                              />
+                            </div>
+                            <div className="mt-1.5 flex justify-between text-xs font-medium tabular-nums">
+                              <span>{kes(s.minSalary ?? 0)}</span>
+                              <span>{kes(s.maxSalary ?? 0)}</span>
+                            </div>
+                          </>
+                        ) : (
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {s.minSalary != null
+                              ? `From ${kes(s.minSalary)}`
+                              : s.maxSalary != null
+                                ? `Up to ${kes(s.maxSalary)}`
+                                : "Open range (no min/max set)"}
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Grouped Components */}
+                      <div className="space-y-2.5 text-sm">
+                        {allowances.length > 0 && (
+                          <div className="space-y-1">
+                            <div className="text-[11px] font-semibold uppercase tracking-wide text-success-strong">
+                              Allowances ({allowances.length})
+                            </div>
+                            {allowances.map((c, i) => (
+                              <div
+                                key={`a-${i}`}
+                                className="flex items-center justify-between rounded-md bg-success-muted/60 px-2.5 py-1.5 text-xs"
+                              >
+                                <span className="truncate font-medium text-foreground">{c.name}</span>
+                                <span className="ml-2 shrink-0 font-semibold tabular-nums text-success-strong">
+                                  + {c.calc === "PERCENT_OF_BASE" ? `${c.value}%` : kes(c.value)}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {deductions.length > 0 && (
+                          <div className="space-y-1">
+                            <div className="text-[11px] font-semibold uppercase tracking-wide text-destructive-strong">
+                              Deductions ({deductions.length})
+                            </div>
+                            {deductions.map((c, i) => (
+                              <div
+                                key={`d-${i}`}
+                                className="flex items-center justify-between rounded-md bg-destructive-muted/60 px-2.5 py-1.5 text-xs"
+                              >
+                                <span className="truncate font-medium text-foreground">{c.name}</span>
+                                <span className="ml-2 shrink-0 font-semibold tabular-nums text-destructive-strong">
+                                  − {c.calc === "PERCENT_OF_BASE" ? `${c.value}%` : kes(c.value)}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {s.components.length === 0 && (
+                          <p className="text-xs text-muted-foreground">No pay components configured.</p>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* TAB 3: DRAFT PAYROLL */}
+        {canPayroll && (
+          <TabsContent value="payroll">
+            <div className="grid gap-4 lg:grid-cols-12">
+              <Card className="border-border/80 bg-card shadow-xs lg:col-span-6">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-lg">
+                    <Sparkles className="h-4 w-4 text-primary" />
+                    Draft Monthly Payroll
+                  </CardTitle>
+                  <CardDescription>
+                    Generate draft payroll records for all active contracts covering the selected period.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="space-y-1.5">
+                      <Label>Payroll month</Label>
+                      <Select
+                        value={period.month}
+                        onValueChange={(v) => setPeriod((p) => ({ ...p, month: v }))}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {MONTHS.map((m, idx) => (
+                            <SelectItem key={m} value={String(idx + 1)}>
+                              {m}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label>Year</Label>
+                      <Input
+                        type="number"
+                        min={2020}
+                        max={2100}
+                        value={period.year}
+                        onChange={(e) => setPeriod((p) => ({ ...p, year: e.target.value }))}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between rounded-lg border border-border/70 bg-muted/40 px-3 py-2.5 text-sm">
+                    <span className="text-muted-foreground">Active contracts in scope</span>
+                    <span className="font-semibold tabular-nums">{metrics.activeCount} employees</span>
+                  </div>
+
+                  <Button onClick={generate} disabled={busy} className="w-full sm:w-auto">
+                    {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Draft {selectedMonthName} {period.year} payroll
+                  </Button>
+                </CardContent>
+              </Card>
+
+              <Card className="border-border/80 bg-card shadow-xs lg:col-span-6">
+                <CardHeader>
+                  <CardTitle className="text-base">How payroll drafting works</CardTitle>
+                  <CardDescription>Safe, idempotent generation before final approval.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  {[
+                    {
+                      step: "1",
+                      title: "Pulls eligible active contracts",
+                      desc: "Every active contract covering the selected month is evaluated. Existing records are automatically skipped.",
+                    },
+                    {
+                      step: "2",
+                      title: "Applies salary structures",
+                      desc: "Fixed and percentage-based allowances and deductions are calculated directly from each contract's linked grade.",
+                    },
+                    {
+                      step: "3",
+                      title: "Routes to Approvals",
+                      desc: "Drafts are never posted automatically—review totals in Payroll, then submit the run through Approvals.",
+                    },
+                  ].map((item) => (
+                    <div key={item.step} className="flex gap-3">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                        {item.step}
+                      </div>
+                      <div className="space-y-0.5">
+                        <p className="text-sm font-medium text-foreground">{item.title}</p>
+                        <p className="text-xs text-muted-foreground">{item.desc}</p>
+                      </div>
+                    </div>
+                  ))}
+                  <div className="flex flex-wrap gap-2 border-t pt-3">
+                    <Button variant="outline" size="sm" asChild>
+                      <Link href="/dashboard/payroll">
+                        Open Payroll <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                      </Link>
+                    </Button>
+                    <Button variant="ghost" size="sm" asChild>
+                      <Link href="/dashboard/approvals">
+                        View Approvals <ArrowRight className="ml-1.5 h-3.5 w-3.5" />
+                      </Link>
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </TabsContent>
         )}
       </Tabs>
 
-      <ContractDialog id={openId} canManage={canManage} canActivate={canActivate} onClose={() => setOpenId(null)} onChanged={load} />
-      <NewContractDialog open={newContract} structures={structures} onClose={() => setNewContract(false)} onSaved={load} />
-      <StructureDialog value={editStruct} onClose={() => setEditStruct(null)} onSaved={load} />
+      <ContractDialog
+        id={openId}
+        canManage={canManage}
+        canActivate={canActivate}
+        onClose={() => setOpenId(null)}
+        onChanged={load}
+      />
+      <NewContractDialog
+        open={newContract}
+        structures={structures}
+        onClose={() => setNewContract(false)}
+        onSaved={load}
+      />
+      <StructureDialog
+        value={editStruct}
+        onClose={() => setEditStruct(null)}
+        onSaved={load}
+      />
     </div>
   );
 }
@@ -255,11 +785,13 @@ function ContractDialog({
 }) {
   const [c, setC] = useState<Contract | null>(null);
   const [reason, setReason] = useState("");
+  const [confirmTerm, setConfirmTerm] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     setC(null);
     setReason("");
+    setConfirmTerm(false);
     if (!id) return;
     peopleService
       .contract(id)
@@ -279,6 +811,8 @@ function ContractDialog({
       onChanged();
       if (close) onClose();
       else if (id) setC(await peopleService.contract(id));
+      setConfirmTerm(false);
+      setReason("");
     } catch (e) {
       toast.error(err(e));
     } finally {
@@ -290,69 +824,175 @@ function ContractDialog({
     <Dialog open={!!id} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
         {!c ? (
-          <div className="flex justify-center py-10">
+          <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
             <Loader2 className="h-6 w-6 animate-spin" />
+            <p className="mt-2 text-xs">Loading contract details…</p>
           </div>
         ) : (
           <>
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                {c.employee?.name} <Badge className={CONTRACT_STATUS_COLORS[c.status]}>{c.status}</Badge>
-              </DialogTitle>
-              <DialogDescription>
-                {c.contractNumber} · {c.jobTitle} · {c.type.replace("_", " ")}
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-1 text-sm">
-              <KV k="Starts" v={day(c.startDate)} />
-              <KV k="Ends" v={c.endDate ? day(c.endDate) : "Open-ended"} />
-              {c.probationEndDate && <KV k="Probation ends" v={day(c.probationEndDate)} />}
-              <KV k="Notice" v={`${c.noticeDays} days`} />
-              <KV k="Hours" v={`${c.hoursPerWeek} / week`} />
-              <KV k="Structure" v={c.structure ? `${c.structure.name} (${c.structure.code})` : "None"} />
-              {c.pay && (
-                <div className="mt-2 rounded-md border p-2">
-                  <KV k="Base salary" v={kes(c.pay.baseSalary)} />
-                  {c.pay.lines.map((l) => (
-                    <KV key={l.name} k={`${l.kind === "DEDUCTION" ? "− " : "+ "}${l.name}`} v={kes(l.amount)} />
-                  ))}
-                  <div className="border-t pt-1">
-                    <KV k="Net monthly pay" v={kes(c.pay.net)} strong />
-                  </div>
+            <DialogHeader className="space-y-3">
+              <div className="flex items-start gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-bold text-primary">
+                  {initials(c.employee?.name)}
                 </div>
-              )}
-              {c.notes && <p className="pt-1 text-muted-foreground">{c.notes}</p>}
-              {c.terminationReason && (
-                <p className="pt-1 text-rose-600">
-                  Terminated {day(c.terminatedAt)}: {c.terminationReason}
+                <div className="min-w-0 flex-1">
+                  <DialogTitle className="flex flex-wrap items-center gap-2 text-lg">
+                    <span>{c.employee?.name}</span>
+                    <Badge variant="outline" className={CONTRACT_STATUS_COLORS[c.status]}>
+                      {c.status}
+                    </Badge>
+                  </DialogTitle>
+                  <DialogDescription className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
+                    <span className="font-mono">{c.contractNumber}</span>
+                    <span>·</span>
+                    <span>{c.jobTitle}</span>
+                    <span>·</span>
+                    <span>{c.type.replaceAll("_", " ")}</span>
+                  </DialogDescription>
+                </div>
+              </div>
+            </DialogHeader>
+
+            {/* Dual-control notice */}
+            {c.status === "DRAFT" && (
+              <div className="flex items-start gap-2.5 rounded-lg border border-info-border bg-info-muted px-3 py-2.5 text-xs text-info-strong">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+                <p>
+                  Dual-control enabled: someone other than the person who drafted this contract must activate it. Activation supersedes any current active contract.
                 </p>
+              </div>
+            )}
+
+            {/* Terms Grid */}
+            <div className="grid grid-cols-2 gap-3 rounded-lg border border-border/70 bg-muted/30 p-3.5 text-sm">
+              <TermCell label="Starts" value={day(c.startDate)} />
+              <TermCell label="Ends" value={c.endDate ? day(c.endDate) : "Open-ended"} />
+              <TermCell label="Notice period" value={`${c.noticeDays} days`} />
+              <TermCell label="Weekly hours" value={`${c.hoursPerWeek} hrs / week`} />
+              {c.probationEndDate && (
+                <TermCell label="Probation ends" value={day(c.probationEndDate)} />
               )}
+              <TermCell
+                label="Salary grade"
+                value={c.structure ? `${c.structure.name} (${c.structure.code})` : "None (base only)"}
+              />
             </div>
-            <DialogFooter className="flex-wrap gap-2">
-              {c.status === "DRAFT" && canActivate && (
-                <Button disabled={busy} onClick={() => run(() => peopleService.activate(c.id), "Contract activated")}>
-                  Activate
-                </Button>
-              )}
-              {c.status === "DRAFT" && canManage && (
-                <Button variant="outline" disabled={busy} onClick={() => run(() => peopleService.discardContract(c.id), "Draft discarded", true)}>
-                  <Trash2 className="mr-1 h-4 w-4" /> Discard
-                </Button>
-              )}
-              {c.status === "ACTIVE" && canActivate && (
-                <div className="flex w-full gap-2">
-                  <Input placeholder="Reason for termination" value={reason} onChange={(e) => setReason(e.target.value)} />
-                  <Button variant="destructive" disabled={busy || !reason.trim()} onClick={() => run(() => peopleService.terminate(c.id, { reason }), "Contract terminated")}>
-                    Terminate
+
+            {/* Compensation Breakdown */}
+            {c.pay && (
+              <div className="overflow-hidden rounded-lg border border-border/80">
+                <div className="border-b bg-muted/40 px-3.5 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  Monthly compensation breakdown
+                </div>
+                <div className="space-y-1.5 p-3.5 text-sm">
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Base salary</span>
+                    <span className="font-medium tabular-nums">{kes(c.pay.baseSalary)}</span>
+                  </div>
+                  {c.pay.lines.map((l) => (
+                    <div key={l.name} className="flex justify-between">
+                      <span
+                        className={
+                          l.kind === "DEDUCTION" ? "text-destructive-strong" : "text-success-strong"
+                        }
+                      >
+                        {l.kind === "DEDUCTION" ? "− " : "+ "}
+                        {l.name}
+                      </span>
+                      <span
+                        className={cn(
+                          "tabular-nums",
+                          l.kind === "DEDUCTION" ? "text-destructive-strong" : "text-success-strong",
+                        )}
+                      >
+                        {kes(l.amount)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="flex items-center justify-between border-t bg-muted/50 px-3.5 py-2.5 text-sm font-bold">
+                  <span>Estimated net monthly pay</span>
+                  <span className="tabular-nums text-foreground">{kes(c.pay.net)}</span>
+                </div>
+              </div>
+            )}
+
+            {c.notes && (
+              <div className="rounded-lg border border-border/70 bg-card p-3 text-xs text-muted-foreground">
+                <span className="mb-1 block font-semibold uppercase tracking-wide text-foreground/70">
+                  Notes
+                </span>
+                {c.notes}
+              </div>
+            )}
+
+            {c.terminationReason && (
+              <div className="flex items-start gap-2 rounded-lg border border-destructive-border bg-destructive-muted p-3 text-xs text-destructive-strong">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                <div>
+                  <span className="font-semibold">Terminated {day(c.terminatedAt)}</span>
+                  <p className="mt-0.5">{c.terminationReason}</p>
+                </div>
+              </div>
+            )}
+
+            {/* Termination Confirmation Panel */}
+            {c.status === "ACTIVE" && canActivate && confirmTerm && (
+              <div className="space-y-2 rounded-lg border border-destructive-border bg-destructive-muted/40 p-3">
+                <Label className="text-xs font-semibold text-destructive-strong">
+                  Reason for termination
+                </Label>
+                <Input
+                  placeholder="Enter termination reason…"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+                <div className="flex justify-end gap-2">
+                  <Button size="sm" variant="outline" onClick={() => setConfirmTerm(false)}>
+                    Cancel
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    disabled={busy || !reason.trim()}
+                    onClick={() =>
+                      run(() => peopleService.terminate(c.id, { reason }), "Contract terminated")
+                    }
+                  >
+                    Confirm termination
                   </Button>
                 </div>
+              </div>
+            )}
+
+            <DialogFooter className="flex-wrap gap-2">
+              {c.status === "DRAFT" && canManage && (
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() =>
+                    run(() => peopleService.discardContract(c.id), "Draft discarded", true)
+                  }
+                >
+                  <Trash2 className="mr-1.5 h-4 w-4" />
+                  Discard draft
+                </Button>
+              )}
+              {c.status === "DRAFT" && canActivate && (
+                <Button
+                  disabled={busy}
+                  onClick={() => run(() => peopleService.activate(c.id), "Contract activated")}
+                >
+                  <CheckCircle2 className="mr-1.5 h-4 w-4" />
+                  Activate contract
+                </Button>
+              )}
+              {c.status === "ACTIVE" && canActivate && !confirmTerm && (
+                <Button variant="destructive" onClick={() => setConfirmTerm(true)}>
+                  Terminate contract
+                </Button>
               )}
             </DialogFooter>
-            {c.status === "DRAFT" && (
-              <p className="text-xs text-muted-foreground">
-                Someone other than the person who drafted it must activate it. Activating supersedes the employee's current contract.
-              </p>
-            )}
           </>
         )}
       </DialogContent>
@@ -360,7 +1000,28 @@ function ContractDialog({
   );
 }
 
-function NewContractDialog({ open, structures, onClose, onSaved }: { open: boolean; structures: SalaryStructure[]; onClose: () => void; onSaved: () => void }) {
+function TermCell({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+        {label}
+      </div>
+      <div className="mt-0.5 font-medium text-foreground">{value}</div>
+    </div>
+  );
+}
+
+function NewContractDialog({
+  open,
+  structures,
+  onClose,
+  onSaved,
+}: {
+  open: boolean;
+  structures: SalaryStructure[];
+  onClose: () => void;
+  onSaved: () => void;
+}) {
   const blank = {
     userEmail: "",
     type: "PERMANENT",
@@ -377,6 +1038,17 @@ function NewContractDialog({ open, structures, onClose, onSaved }: { open: boole
   const [d, setD] = useState(blank);
   const [busy, setBusy] = useState(false);
   const set = (k: string, v: string) => setD((x) => ({ ...x, [k]: v }));
+
+  const selectedStruct = useMemo(
+    () => structures.find((s) => s.id === d.salaryStructureId) ?? null,
+    [structures, d.salaryStructureId],
+  );
+
+  const preview = useMemo(() => {
+    const base = Number(d.baseSalary);
+    if (!base || base <= 0) return null;
+    return computeSamplePay(base, selectedStruct?.components ?? []);
+  }, [d.baseSalary, selectedStruct]);
 
   const save = async () => {
     setBusy(true);
@@ -406,15 +1078,20 @@ function NewContractDialog({ open, structures, onClose, onSaved }: { open: boole
       <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>New employment contract</DialogTitle>
-          <DialogDescription>Saved as a draft. A second person activates it.</DialogDescription>
+          <DialogDescription>Saved as a draft. A second person must activate it.</DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-2 gap-3">
-          <div className="col-span-2">
-            <Label>Employee's email</Label>
-            <Input type="email" value={d.userEmail} onChange={(e) => set("userEmail", e.target.value)} />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <Label>Employee email *</Label>
+            <Input
+              type="email"
+              placeholder="employee@company.com"
+              value={d.userEmail}
+              onChange={(e) => set("userEmail", e.target.value)}
+            />
           </div>
           <div>
-            <Label>Type</Label>
+            <Label>Contract type</Label>
             <Select value={d.type} onValueChange={(v) => set("type", v)}>
               <SelectTrigger>
                 <SelectValue />
@@ -422,31 +1099,40 @@ function NewContractDialog({ open, structures, onClose, onSaved }: { open: boole
               <SelectContent>
                 {CONTRACT_TYPES.map((t) => (
                   <SelectItem key={t} value={t}>
-                    {t.replace("_", " ")}
+                    {t.replaceAll("_", " ")}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div>
-            <Label>Job title</Label>
+            <Label>Job title *</Label>
             <Input value={d.jobTitle} onChange={(e) => set("jobTitle", e.target.value)} />
           </div>
           <div>
-            <Label>Starts</Label>
+            <Label>Start date *</Label>
             <Input type="date" value={d.startDate} onChange={(e) => set("startDate", e.target.value)} />
           </div>
           <div>
-            <Label>Ends {d.type === "PERMANENT" ? "(optional)" : ""}</Label>
+            <Label>End date {d.type === "PERMANENT" ? "(optional)" : ""}</Label>
             <Input type="date" value={d.endDate} onChange={(e) => set("endDate", e.target.value)} />
           </div>
           <div>
             <Label>Probation ends</Label>
-            <Input type="date" value={d.probationEndDate} onChange={(e) => set("probationEndDate", e.target.value)} />
+            <Input
+              type="date"
+              value={d.probationEndDate}
+              onChange={(e) => set("probationEndDate", e.target.value)}
+            />
           </div>
           <div>
-            <Label>Base salary (monthly, KSh)</Label>
-            <Input type="number" value={d.baseSalary} onChange={(e) => set("baseSalary", e.target.value)} />
+            <Label>Base salary (monthly, KSh) *</Label>
+            <Input
+              type="number"
+              min="0"
+              value={d.baseSalary}
+              onChange={(e) => set("baseSalary", e.target.value)}
+            />
           </div>
           <div>
             <Label>Notice (days)</Label>
@@ -456,9 +1142,12 @@ function NewContractDialog({ open, structures, onClose, onSaved }: { open: boole
             <Label>Hours per week</Label>
             <Input type="number" value={d.hoursPerWeek} onChange={(e) => set("hoursPerWeek", e.target.value)} />
           </div>
-          <div className="col-span-2">
+          <div className="sm:col-span-2">
             <Label>Salary structure</Label>
-            <Select value={d.salaryStructureId || "NONE"} onValueChange={(v) => set("salaryStructureId", v === "NONE" ? "" : v)}>
+            <Select
+              value={d.salaryStructureId || "NONE"}
+              onValueChange={(v) => set("salaryStructureId", v === "NONE" ? "" : v)}
+            >
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
@@ -468,20 +1157,51 @@ function NewContractDialog({ open, structures, onClose, onSaved }: { open: boole
                   .filter((s) => s.isActive)
                   .map((s) => (
                     <SelectItem key={s.id} value={s.id}>
-                      {s.name}
+                      {s.name} ({s.code})
                     </SelectItem>
                   ))}
               </SelectContent>
             </Select>
           </div>
-          <div className="col-span-2">
+
+          {/* Live Pay Preview */}
+          {preview && (
+            <div className="rounded-lg border border-border/80 bg-muted/40 p-3 text-xs sm:col-span-2">
+              <div className="mb-1.5 font-semibold uppercase tracking-wide text-muted-foreground">
+                Estimated monthly pay preview
+              </div>
+              <div className="grid grid-cols-3 gap-2 tabular-nums">
+                <div>
+                  <span className="text-muted-foreground">Allowances</span>
+                  <div className="font-semibold text-success-strong">+ {kes(preview.allowances)}</div>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Deductions</span>
+                  <div className="font-semibold text-destructive-strong">− {kes(preview.deductions)}</div>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Estimated Net</span>
+                  <div className="font-bold text-foreground">{kes(preview.net)}</div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="sm:col-span-2">
             <Label>Notes</Label>
             <Textarea rows={2} value={d.notes} onChange={(e) => set("notes", e.target.value)} />
           </div>
         </div>
         <DialogFooter>
-          <Button onClick={save} disabled={busy || !d.userEmail || !d.jobTitle || !d.startDate || !d.baseSalary}>
-            {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Save draft
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            onClick={save}
+            disabled={busy || !d.userEmail || !d.jobTitle || !d.startDate || !d.baseSalary}
+          >
+            {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Save draft
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -489,9 +1209,25 @@ function NewContractDialog({ open, structures, onClose, onSaved }: { open: boole
   );
 }
 
-function StructureDialog({ value, onClose, onSaved }: { value: SalaryStructure | "new" | null; onClose: () => void; onSaved: () => void }) {
-  const [d, setD] = useState({ code: "", name: "", description: "", minSalary: "", maxSalary: "", isActive: true });
+function StructureDialog({
+  value,
+  onClose,
+  onSaved,
+}: {
+  value: SalaryStructure | "new" | null;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [d, setD] = useState({
+    code: "",
+    name: "",
+    description: "",
+    minSalary: "",
+    maxSalary: "",
+    isActive: true,
+  });
   const [comps, setComps] = useState<SalaryComponent[]>([]);
+  const [sampleBase, setSampleBase] = useState("50000");
   const [busy, setBusy] = useState(false);
   const isNew = value === "new";
 
@@ -500,6 +1236,7 @@ function StructureDialog({ value, onClose, onSaved }: { value: SalaryStructure |
     if (value === "new") {
       setD({ code: "", name: "", description: "", minSalary: "", maxSalary: "", isActive: true });
       setComps([]);
+      setSampleBase("50000");
     } else {
       setD({
         code: value.code,
@@ -510,10 +1247,17 @@ function StructureDialog({ value, onClose, onSaved }: { value: SalaryStructure |
         isActive: value.isActive,
       });
       setComps(value.components.map((c) => ({ name: c.name, kind: c.kind, calc: c.calc, value: c.value })));
+      setSampleBase(String(value.minSalary ?? 50000));
     }
   }, [value]);
 
-  const upd = (i: number, patch: Partial<SalaryComponent>) => setComps((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)));
+  const upd = (i: number, patch: Partial<SalaryComponent>) =>
+    setComps((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)));
+
+  const sample = useMemo(
+    () => computeSamplePay(Number(sampleBase) || 0, comps),
+    [sampleBase, comps],
+  );
 
   const save = async () => {
     setBusy(true);
@@ -545,77 +1289,169 @@ function StructureDialog({ value, onClose, onSaved }: { value: SalaryStructure |
         <DialogHeader>
           <DialogTitle>{isNew ? "New salary structure" : "Edit salary structure"}</DialogTitle>
           <DialogDescription>
-            Allowances add to the basic salary; deductions (statutory or otherwise) come off it. Percentages are of the basic salary.
+            Allowances add to the basic salary; deductions come off it. Percentages are calculated against basic pay.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-2 gap-3">
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <Label>Code</Label>
-            <Input disabled={!isNew} value={d.code} onChange={(e) => setD((x) => ({ ...x, code: e.target.value }))} />
+            <Label>Code *</Label>
+            <Input
+              disabled={!isNew}
+              placeholder="e.g. GRD-A"
+              value={d.code}
+              onChange={(e) => setD((x) => ({ ...x, code: e.target.value }))}
+            />
           </div>
           <div>
-            <Label>Name</Label>
-            <Input value={d.name} onChange={(e) => setD((x) => ({ ...x, name: e.target.value }))} />
+            <Label>Name *</Label>
+            <Input
+              placeholder="e.g. Junior Staff Grade"
+              value={d.name}
+              onChange={(e) => setD((x) => ({ ...x, name: e.target.value }))}
+            />
           </div>
           <div>
-            <Label>Grade minimum</Label>
-            <Input type="number" value={d.minSalary} onChange={(e) => setD((x) => ({ ...x, minSalary: e.target.value }))} />
+            <Label>Grade minimum (KSh)</Label>
+            <Input
+              type="number"
+              value={d.minSalary}
+              onChange={(e) => setD((x) => ({ ...x, minSalary: e.target.value }))}
+            />
           </div>
           <div>
-            <Label>Grade maximum</Label>
-            <Input type="number" value={d.maxSalary} onChange={(e) => setD((x) => ({ ...x, maxSalary: e.target.value }))} />
+            <Label>Grade maximum (KSh)</Label>
+            <Input
+              type="number"
+              value={d.maxSalary}
+              onChange={(e) => setD((x) => ({ ...x, maxSalary: e.target.value }))}
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <Label>Description</Label>
+            <Input
+              placeholder="Optional note on who belongs in this grade"
+              value={d.description}
+              onChange={(e) => setD((x) => ({ ...x, description: e.target.value }))}
+            />
           </div>
         </div>
-        <div className="space-y-2">
+
+        <div className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <Label>Pay components</Label>
-            <Button size="sm" variant="outline" onClick={() => setComps((c) => [...c, { name: "", kind: "ALLOWANCE", calc: "FIXED", value: 0 }])}>
-              <Plus className="mr-1 h-4 w-4" /> Add
+            <Label className="text-sm font-semibold">Pay components</Label>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                setComps((c) => [...c, { name: "", kind: "ALLOWANCE", calc: "FIXED", value: 0 }])
+              }
+            >
+              <Plus className="mr-1 h-4 w-4" /> Add component
             </Button>
           </div>
+          {comps.length === 0 && (
+            <div className="rounded-lg border border-dashed py-6 text-center text-xs text-muted-foreground">
+              No allowances or deductions yet. Click &ldquo;Add component&rdquo; to build this grade.
+            </div>
+          )}
           {comps.map((c, i) => (
-            <div key={i} className="grid grid-cols-[1fr_8rem_9rem_6rem_auto] items-center gap-2">
-              <Input placeholder="Name (e.g. House allowance)" value={c.name} onChange={(e) => upd(i, { name: e.target.value })} />
-              <Select value={c.kind} onValueChange={(v) => upd(i, { kind: v as SalaryComponent["kind"] })}>
-                <SelectTrigger>
+            <div
+              key={i}
+              className="grid grid-cols-1 gap-2 rounded-lg border border-border/70 bg-muted/25 p-2.5 md:grid-cols-12 md:items-center"
+            >
+              <Input
+                className="md:col-span-4"
+                placeholder="Name (e.g. House allowance)"
+                value={c.name}
+                onChange={(e) => upd(i, { name: e.target.value })}
+              />
+              <Select
+                value={c.kind}
+                onValueChange={(v) => upd(i, { kind: v as SalaryComponent["kind"] })}
+              >
+                <SelectTrigger className="md:col-span-3">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALLOWANCE">Allowance</SelectItem>
-                  <SelectItem value="DEDUCTION">Deduction</SelectItem>
+                  <SelectItem value="ALLOWANCE">Allowance (+)</SelectItem>
+                  <SelectItem value="DEDUCTION">Deduction (−)</SelectItem>
                 </SelectContent>
               </Select>
-              <Select value={c.calc} onValueChange={(v) => upd(i, { calc: v as SalaryComponent["calc"] })}>
-                <SelectTrigger>
+              <Select
+                value={c.calc}
+                onValueChange={(v) => upd(i, { calc: v as SalaryComponent["calc"] })}
+              >
+                <SelectTrigger className="md:col-span-2">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="FIXED">Fixed amount</SelectItem>
-                  <SelectItem value="PERCENT_OF_BASE">% of basic</SelectItem>
+                  <SelectItem value="FIXED">Fixed</SelectItem>
+                  <SelectItem value="PERCENT_OF_BASE">% base</SelectItem>
                 </SelectContent>
               </Select>
-              <Input type="number" value={c.value} onChange={(e) => upd(i, { value: Number(e.target.value) })} />
-              <Button size="icon" variant="ghost" onClick={() => setComps((cs) => cs.filter((_, j) => j !== i))}>
-                <Trash2 className="h-4 w-4" />
-              </Button>
+              <Input
+                type="number"
+                className="md:col-span-2"
+                value={c.value}
+                onChange={(e) => upd(i, { value: Number(e.target.value) })}
+              />
+              <div className="flex justify-end md:col-span-1">
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="text-muted-foreground hover:text-destructive"
+                  onClick={() => setComps((cs) => cs.filter((_, j) => j !== i))}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
           ))}
         </div>
+
+        {/* Sample Pay Calculator */}
+        <div className="rounded-lg border border-border/80 bg-muted/40 p-3.5">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Live sample pay preview
+            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">Test base:</span>
+              <Input
+                type="number"
+                className="h-8 w-28 text-xs tabular-nums"
+                value={sampleBase}
+                onChange={(e) => setSampleBase(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-3 gap-2 text-xs tabular-nums">
+            <div>
+              <span className="text-muted-foreground">Allowances</span>
+              <div className="font-semibold text-success-strong">+ {kes(sample.allowances)}</div>
+            </div>
+            <div>
+              <span className="text-muted-foreground">Deductions</span>
+              <div className="font-semibold text-destructive-strong">− {kes(sample.deductions)}</div>
+            </div>
+            <div>
+              <span className="text-muted-foreground">Estimated Net</span>
+              <div className="font-bold text-foreground">{kes(sample.net)}</div>
+            </div>
+          </div>
+        </div>
+
         <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
           <Button onClick={save} disabled={busy || !d.name || (isNew && !d.code)}>
-            {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Save
+            {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Save structure
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function KV({ k, v, strong }: { k: string; v: string; strong?: boolean }) {
-  return (
-    <div className={`flex justify-between gap-4 ${strong ? "font-semibold" : ""}`}>
-      <span className="text-muted-foreground">{k}</span>
-      <span className="text-right tabular-nums">{v}</span>
-    </div>
   );
 }

@@ -142,6 +142,32 @@ export const NAVIGATION_MODULES: NavigationModule[] = [
     ],
   },
   {
+    id: "executive",
+    label: "Executive",
+    icon: Crown,
+    showSubNavigation: true,
+    section: "operations",
+    accent: sharedAccent(
+      "text-amber-700 dark:text-amber-300",
+      "text-amber-600 dark:text-amber-400",
+      "bg-amber-50 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200",
+      "bg-amber-500 dark:bg-amber-400"
+    ),
+    roles: ["admin", "ceo", "director", "manager", "branch_manager", "finance_manager"],
+    pages: [
+      { id: "exec-overview", label: "Overview", href: "/dashboard/executive", icon: LayoutDashboard },
+      { id: "exec-finance", label: "Finance", href: "/dashboard/executive/finance", icon: Wallet },
+      { id: "exec-branches", label: "Branches", href: "/dashboard/executive/branches", icon: Building2 },
+      { id: "exec-sales", label: "Sales & POS", href: "/dashboard/executive/sales", icon: BarChart3 },
+      { id: "exec-inventory", label: "Inventory", href: "/dashboard/executive/inventory", icon: Package },
+      { id: "exec-procurement", label: "Procurement", href: "/dashboard/executive/procurement", icon: ShoppingCart },
+      { id: "exec-approvals", label: "Approvals", href: "/dashboard/executive/approvals", icon: ClipboardCheck },
+      { id: "exec-risks", secondary: true, label: "Risk & Audit", href: "/dashboard/executive/risks", icon: Shield },
+      { id: "exec-workforce", secondary: true, label: "Workforce", href: "/dashboard/executive/workforce", icon: Users },
+      { id: "exec-reports", secondary: true, label: "Reports", href: "/dashboard/executive/reports", icon: BookOpen },
+    ],
+  },
+  {
     id: "sales",
     label: "Sales",
     icon: ShoppingCart,
