@@ -149,7 +149,7 @@ export class CashierSessionController {
       const userId = authUser?.userId;
 
       // Validate session ID
-      const idString = (id as string) || '';
+      const idString = typeof id === 'string' ? id.trim() : '';
       const idValidation = validateSessionId(idString);
       if (!idValidation.valid) {
         throw new AppError(ErrorCode.BAD_REQUEST, 400, idValidation.errors[0] || 'Invalid session ID');

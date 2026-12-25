@@ -10,7 +10,6 @@ import type { Prisma } from "../../../generated/index.js";
 import { SequenceService } from "../../sequences/sequence.service";
 import { AccountingService, DEFAULT_ACCOUNTS } from "../../finance/services/accounting.service";
 import { JournalEntryService } from "../../finance/services/journal-entry.service";
-import { PeriodService } from "../../finance/services/period.service";
 import { BankTreasuryService } from "../../finance/services/bank-treasury.service";
 import { StockValidationService } from "./stock-validation.service";
 import { AppError, ErrorCode } from "@core/errors/errors";
@@ -1124,7 +1123,7 @@ export class SalesService {
 
         return { ...invoice, change };
       },
-      { timeout: 30000 },
+      { timeout: 60000 },
     );
     } catch (error: any) {
       // Two simultaneous requests with the same Idempotency-Key: the unique
@@ -1377,7 +1376,10 @@ export class SalesService {
    *  - what the customer still owed on the invoice comes off their balance.
    * Nothing can be reversed twice: a void document is refused, and an invoice
    * with credit notes against it cannot be voided (credit the rest instead).
-   * The reversal is dated today, so it needs an open fiscal period.
+   * The reversal is dated today. If there is no open fiscal period the void still goes
+   * through (a sale can always be cancelled at the till): the stock, cash and balances are
+   * put right, the ledger reversal is logged as a gap and posted later by
+   * backfill-sale-journals.ts.
    */
   static async voidDocument(id: string, reason?: string, actingUserId?: string) {
     return prisma.$transaction(
@@ -1478,18 +1480,26 @@ export class SalesService {
           }
 
           // 2. The ledger: reverse the sale and every collection posted against it.
-          await JournalEntryService.reverseEntriesBySource(tx, {
-            sources: [
-              { sourceType: "SALES_DOCUMENT", sourceId: id },
-              { sourceType: "SALES_COGS", sourceId: id },
-              ...document.payments.map((p) => ({
-                sourceType: "AR_PAYMENT",
-                sourceId: p.id,
-              })),
-            ],
-            reason: `void of ${document.documentId}${reason ? `: ${reason}` : ""}`,
-            userId,
-          });
+          try {
+            await JournalEntryService.reverseEntriesBySource(tx, {
+              sources: [
+                { sourceType: "SALES_DOCUMENT", sourceId: id },
+                { sourceType: "SALES_COGS", sourceId: id },
+                ...document.payments.map((p) => ({
+                  sourceType: "AR_PAYMENT",
+                  sourceId: p.id,
+                })),
+              ],
+              reason: `void of ${document.documentId}${reason ? `: ${reason}` : ""}`,
+              userId,
+            });
+          } catch (err) {
+            if (!AccountingService.isFiscalPeriodError(err)) throw err;
+            logger.error(
+              { documentId: document.id, err: (err as Error).message, ledgerGap: true },
+              "LEDGER GAP: sale voided but its journal entries were not reversed (no open fiscal period). Open the period, then run npm run backfill:sale-journals:apply.",
+            );
+          }
 
           // 3. Stock goes back to the warehouses it was taken from (the sale's own
           // movements say which), or to the branch's first active warehouse for
@@ -2264,7 +2274,9 @@ export class SalesService {
    *  - the customer's balance comes down;
    *  - the money goes into the treasury account for its payment method;
    *  - the ledger is posted: Dr cash / M-Pesa / bank, Cr accounts receivable.
-   * It needs an open fiscal period and fails before changing anything without one.
+   * A customer paying is never refused for want of an open fiscal period: the payment
+   * is taken and, if the ledger cannot be posted, the gap is logged and the entry is
+   * posted later (npm run backfill:payment-journals).
    * Sending the same `idempotencyKey` again returns the payment already recorded.
    */
   static async recordPayment(input: {
@@ -2312,9 +2324,7 @@ export class SalesService {
       }
     }
 
-    // Refuse before changing anything if accounting has no open period to post into.
     const entryDate = new Date();
-    const period = await PeriodService.getActivePeriod(entryDate);
 
     const openStatuses: SalesDocumentStatus[] = [
       SalesDocumentStatus.SENT,
@@ -2425,7 +2435,6 @@ export class SalesService {
         amount: paid,
         paymentMethod,
         entryDate,
-        periodId: period.id,
       });
 
       return payment;

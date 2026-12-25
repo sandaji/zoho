@@ -4,11 +4,15 @@ import { SalesController } from "../modules/pos/controllers/sales.controller";
 import { PDFController } from "../modules/pos/controllers/pdf.controller";
 import { authMiddleware } from "@core/middleware/auth";
 import { requirePermission, hasAnyPermission } from "../middleware/rbac.middleware";
-import { validateFiscalPeriod } from "../middleware/fiscal-period.middleware";
 import { PrefixedDocumentController } from "../modules/pos/controllers/prefixed-document.controller";
 import { SalesPerformanceController } from "../modules/pos/controllers/sales-performance.controller";
 
 const router = Router();
+
+// No sales route is guarded by the fiscal period. A customer is always served, whatever the
+// state of the books: if the ledger cannot be posted (no open period), the sale still goes
+// through, the gap is logged as "LEDGER GAP", flagged on the finance dashboards and posted
+// later with the backfill scripts (npm run backfill:sale-journals, backfill:payment-journals).
 
 // Use authMiddleware (canonical) consistently across all routes
 const authenticate = authMiddleware;
@@ -22,7 +26,6 @@ router.post(
   "/documents",
   authenticate,
   requirePermission("sales.order.create"),
-  validateFiscalPeriod("issueDate"),
   SalesController.createDocument,
 );
 
@@ -44,7 +47,6 @@ router.post(
   "/documents/:id/convert",
   authenticate,
   requirePermission("sales.order.manage"),
-  validateFiscalPeriod(),
   SalesController.convertDocument,
 );
 
@@ -53,7 +55,6 @@ router.patch(
   "/documents/:id/items",
   authenticate,
   requirePermission("sales.order.create"),
-  validateFiscalPeriod(),
   SalesController.updateDocumentItems,
 );
 
@@ -68,7 +69,6 @@ router.post(
   "/documents/:id/payments",
   authenticate,
   requirePermission("finance.payment.record"),
-  validateFiscalPeriod(),
   SalesController.recordPayment,
 );
 
@@ -77,7 +77,6 @@ router.post(
   "/invoices/:invoiceId/credit-notes",
   authenticate,
   hasAnyPermission(["sales.order.manage", "sales.refund.request"]),
-  validateFiscalPeriod(),
   SalesController.createCreditNote,
 );
 
@@ -85,7 +84,6 @@ router.post(
   "/documents/:id/approve",
   authenticate,
   requirePermission("sales.order.manage"),
-  validateFiscalPeriod(),
   SalesController.approveCreditNote,
 );
 
@@ -94,7 +92,6 @@ router.post(
   "/pos/sales",
   authenticate,
   requirePermission("sales.order.create"),
-  validateFiscalPeriod(),
   SalesController.createPOSSale,
 );
 
@@ -117,7 +114,6 @@ router.post(
   "/sales/park",
   authenticate,
   requirePermission("sales.order.create"),
-  validateFiscalPeriod(),
   SalesController.parkSale,
 );
 
@@ -126,7 +122,6 @@ router.post(
   "/sales/hold",
   authenticate,
   requirePermission("sales.order.create"),
-  validateFiscalPeriod(),
   SalesController.holdSale,
 );
 
@@ -151,7 +146,6 @@ router.post(
   "/invoices/prefixed",
   authenticate,
   requirePermission("sales.order.create"),
-  validateFiscalPeriod("issueDate"),
   (req, res, next) => prefixedCtrl.createPrefixedInvoice(req, res, next),
 );
 
@@ -160,7 +154,6 @@ router.post(
   "/quotations/prefixed",
   authenticate,
   requirePermission("sales.order.create"),
-  validateFiscalPeriod("issueDate"),
   (req, res, next) => prefixedCtrl.createPrefixedQuotation(req, res, next),
 );
 

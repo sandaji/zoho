@@ -22,6 +22,7 @@ import { prisma } from "@core/database/db";
 import { Prisma } from "../../../generated";
 import { AppError, ErrorCode } from "@core/errors/errors";
 import { DEFAULT_ACCOUNTS } from "./accounting.service";
+import { PeriodService } from "./period.service";
 
 // ─── Account classification ──────────────────────────────────────────────────
 
@@ -239,6 +240,85 @@ function daysOf(avgBalance: number, flow: number, days: number): number | null {
   if (avgBalance <= 0.5) return 0;
   if (flow <= 0.5) return null;
   return (avgBalance / flow) * days;
+}
+
+// ─── Ledger completeness ─────────────────────────────────────────────────────
+
+/**
+ * Warnings that the figures on a dashboard are incomplete because something never
+ * reached the ledger: sales and approved credit notes with no journal entry (made
+ * while no fiscal period was open), and no open fiscal period for today.
+ */
+async function ledgerGapAlerts(
+  start: Date,
+  end: Date,
+  branchIds?: string[],
+): Promise<DashboardAlert[]> {
+  const alerts: DashboardAlert[] = [];
+  const now = new Date();
+  const branch =
+    branchIds && branchIds.length > 0
+      ? Prisma.sql`AND d."branchId" IN (${Prisma.join(branchIds)})`
+      : Prisma.empty;
+
+  const findOpenToday = () =>
+    prisma.fiscalPeriod.findFirst({
+      where: { startDate: { lte: now }, endDate: { gte: now }, status: "open" },
+      select: { id: true },
+    });
+
+  const [gaps, openFirst] = await Promise.all([
+    prisma.$queryRaw<{ kind: string; count: number; total: number }[]>(Prisma.sql`
+      SELECT CASE WHEN d.type = 'INVOICE' THEN 'sale' ELSE 'credit_note' END AS kind,
+             COUNT(*)::INT AS count,
+             COALESCE(SUM(ABS(d.total)), 0)::FLOAT8 AS total
+      FROM sales_documents d
+      WHERE d.issue_date >= ${start} AND d.issue_date <= ${end}
+        AND (
+          (d.type = 'INVOICE' AND d.status IN ('PAID', 'PARTIALLY_PAID', 'SENT'))
+          OR (d.type = 'CREDIT_NOTE' AND d.status = 'CLOSED')
+        )
+        ${branch}
+        AND NOT EXISTS (
+          SELECT 1 FROM journal_headers h
+          WHERE h.source_type = 'SALES_DOCUMENT' AND h.source_id = d.id
+        )
+      GROUP BY 1
+    `),
+    findOpenToday(),
+  ]);
+
+  // A new calendar year has no fiscal year until something creates it; do that now so the
+  // alert below only appears when a period really cannot be opened (closed on purpose, or locked).
+  let openToday = openFirst;
+  if (!openToday) {
+    await PeriodService.ensureFiscalYearFor(now);
+    openToday = await findOpenToday();
+  }
+
+  if (!openToday) {
+    alerts.push({
+      id: "no-open-period",
+      severity: "critical",
+      title: "No open fiscal period for today",
+      message:
+        "New sales will not reach the ledger, and goods receipts, invoice payments and voids will be refused, until a fiscal period is open. Open one under Finance settings.",
+    });
+  }
+
+  for (const g of gaps) {
+    const n = Number(g.count);
+    const isSale = g.kind === "sale";
+    alerts.push({
+      id: `ledger-gap-${g.kind}`,
+      severity: "critical",
+      title: isSale
+        ? `${n} sale${n === 1 ? " is" : "s are"} not in the ledger`
+        : `${n} credit note${n === 1 ? " is" : "s are"} not in the ledger`,
+      message: `${fmtKes(Number(g.total))} ${isSale ? "of sales" : "of credit notes"} in this period ${n === 1 ? "was" : "were"} recorded while no fiscal period was open, so revenue, cash and cost of goods here are understated. Open the period, then run "npm run backfill:sale-journals:apply" in the backend.`,
+    });
+  }
+  return alerts;
 }
 
 // ─── Cash flow ───────────────────────────────────────────────────────────────
@@ -677,7 +757,7 @@ export class FinanceDashboardsService {
     })).filter((c) => c.net !== 0 || c.previous !== 0);
 
     // Alerts
-    const alerts: DashboardAlert[] = [];
+    const alerts: DashboardAlert[] = await ledgerGapAlerts(startDate, endDate, branchIds);
     if (cur.closing < target.value) {
       alerts.push({
         id: "cash-below-target",
@@ -1046,7 +1126,7 @@ export class FinanceDashboardsService {
       .sort((a, b) => b.amount - a.amount);
 
     // Alerts: unfavourable variances against budget when there is one, else the prior period
-    const alerts: DashboardAlert[] = [];
+    const alerts: DashboardAlert[] = await ledgerGapAlerts(startDate, endDate, branchIds);
     const minImpact = Math.max(1000, Math.abs(cur.revenue) * 0.01);
     const candidates: Array<{ line: PnlLine; c: Cmp }> = [];
     for (const l of [...revenueLines, ...cogsLines, ...opexGroups.flatMap((g) => g.accounts)]) {

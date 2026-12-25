@@ -173,10 +173,10 @@ router.post(
 router.get("/ar/list", requirePermission("finance.gl.view"), (req, res, next) =>
   financeController.getReceivables(req, res, next),
 );
+// A customer paying is never refused for want of an open fiscal period (see sales.routes.ts).
 router.post(
   "/ar/payment",
   requirePermission("finance.payment.record"),
-  validateFiscalPeriod(),
   (req, res, next) => financeController.recordARPayment(req, res, next),
 );
 router.get(

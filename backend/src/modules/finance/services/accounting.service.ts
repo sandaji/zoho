@@ -4,6 +4,7 @@ import { Prisma } from "../../../generated";
 import { AccountType } from "../../../generated/enums.js";
 import { JournalEntryService, JournalLineInput } from "./journal-entry.service";
 import { BankTreasuryService } from "./bank-treasury.service";
+import { logger } from '@core/utils/logger';
 
 export const DEFAULT_ACCOUNTS = {
   CASH_ON_HAND: {
@@ -111,6 +112,40 @@ export class AccountingService {
     return account;
   }
 
+  /** True for the errors that mean "there is no open fiscal period to post into". */
+  static isFiscalPeriodError(err: unknown): boolean {
+    const message = (err as { message?: unknown } | null)?.message;
+    return (
+      typeof message === "string" &&
+      (message.includes("No open fiscal period") || message.includes("Fiscal period is closed"))
+    );
+  }
+
+  /**
+   * Posts a ledger entry for something that has already happened (a customer paid, goods
+   * arrived). A missing fiscal period must never undo or refuse that, so the entry is
+   * skipped, logged as a "LEDGER GAP" and posted later by the matching backfill script.
+   * Returns null when it was skipped; any other error still propagates.
+   */
+  private static async postOrLogGap<T>(
+    what: string,
+    ref: string,
+    post: () => Promise<T>,
+  ): Promise<T | null> {
+    try {
+      return await post();
+    } catch (err) {
+      if (this.isFiscalPeriodError(err)) {
+        logger.error(
+          { what, ref, err: (err as Error).message, ledgerGap: true },
+          `LEDGER GAP: ${what} was recorded but its journal entry was skipped (no open fiscal period). Open the period, then run the matching backfill script.`,
+        );
+        return null;
+      }
+      throw err;
+    }
+  }
+
   /**
    * Record a Sales Transaction through JournalEntryService (Proper Double-Entry)
    * - Debit: Cash/Bank/M-Pesa (Asset)
@@ -131,6 +166,12 @@ export class AccountingService {
       userId: string;
       branchId: string;
       cogs?: number;
+      /** Backfill only: the cash movement was booked in the treasury when the sale was made. */
+      skipTreasury?: boolean;
+      /** Backfill only: post into this fiscal period instead of the one the date falls in. */
+      periodId?: string;
+      /** Backfill only: replaces the default wording of the entry. */
+      description?: string;
     },
   ) {
     const revenueAccount = await this.getEnsureAccount(
@@ -237,7 +278,7 @@ export class AccountingService {
     // journal entry below succeeds (a missing fiscal period must never
     // block a POS sale, but the cash was still actually received and
     // should still be reconcilable against the bank).
-    if (received > 0) {
+    if (received > 0 && !data.skipTreasury) {
       await BankTreasuryService.recordTransaction(tx, {
         paymentMethod: data.paymentMethod,
         type: "income",
@@ -252,11 +293,13 @@ export class AccountingService {
       return await JournalEntryService.createJournalEntry(
         {
           entryDate: data.date,
+          periodId: data.periodId,
           branchId: data.branchId,
-          description: `POS Sale #${data.saleId}`,
+          description: data.description ?? `POS Sale #${data.saleId}`,
           lines,
           sourceType: "SALES_DOCUMENT",
           sourceId: data.saleId,
+          idempotencyKey: `sale:${data.saleId}`,
           createdBy: data.userId,
         },
         tx,
@@ -269,9 +312,11 @@ export class AccountingService {
         err?.message?.includes("Fiscal period is closed")
       ) {
         const { logger } = await import('@core/utils/logger');
-        logger.warn(
-          { saleId: data.saleId, err: err.message },
-          "POS journal entry skipped — no open fiscal period. Sale completed successfully. Reconcile manually.",
+        // An error, not a warning: the sale is real but missing from the ledger until it is
+        // posted. The finance dashboards flag these, and scripts/backfill-sale-journals.ts posts them.
+        logger.error(
+          { saleId: data.saleId, err: err.message, ledgerGap: true },
+          "LEDGER GAP: POS sale completed but its journal entry was skipped (no open fiscal period). Open the period, then run npm run backfill:sale-journals:apply.",
         );
         return null;
       }
@@ -301,6 +346,12 @@ export class AccountingService {
       userId: string;
       branchId: string;
       cogsReversal?: number;
+      /** Backfill only: the cash refund was booked in the treasury when it was approved. */
+      skipTreasury?: boolean;
+      /** Backfill only: post into this fiscal period instead of the one the date falls in. */
+      periodId?: string;
+      /** Backfill only: replaces the default wording of the entry. */
+      description?: string;
     },
   ) {
     const total = Math.round(Math.abs(data.total));
@@ -365,7 +416,7 @@ export class AccountingService {
     }
 
     // Cash that physically leaves the business is a treasury movement, reconcilable like any other.
-    if (data.settlement === "CASH") {
+    if (data.settlement === "CASH" && !data.skipTreasury) {
       await BankTreasuryService.recordTransaction(tx, {
         paymentMethod: "cash",
         type: "expense",
@@ -380,11 +431,13 @@ export class AccountingService {
       return await JournalEntryService.createJournalEntry(
         {
           entryDate: data.date,
+          periodId: data.periodId,
           branchId: data.branchId,
-          description: `Credit Note ${data.creditNoteNo}`,
+          description: data.description ?? `Credit Note ${data.creditNoteNo}`,
           lines,
           sourceType: "SALES_DOCUMENT",
           sourceId: data.creditNoteId,
+          idempotencyKey: `credit-note:${data.creditNoteId}`,
           createdBy: data.userId,
         },
         tx,
@@ -396,9 +449,9 @@ export class AccountingService {
         err?.message?.includes("Fiscal period is closed")
       ) {
         const { logger } = await import('@core/utils/logger');
-        logger.warn(
-          { creditNoteId: data.creditNoteId, err: err.message },
-          "Credit note journal entry skipped - no open fiscal period. Reconcile manually.",
+        logger.error(
+          { creditNoteId: data.creditNoteId, err: err.message, ledgerGap: true },
+          "LEDGER GAP: credit note approved but its journal entry was skipped (no open fiscal period). Open the period, then run npm run backfill:sale-journals:apply.",
         );
         return null;
       }
@@ -444,7 +497,7 @@ export class AccountingService {
           : DEFAULT_ACCOUNTS.BANK_ACCOUNT;
     const asset = await this.getEnsureAccount(assetDef, tx);
 
-    return JournalEntryService.createJournalEntry(
+    return this.postOrLogGap("invoice payment", data.paymentId, () => JournalEntryService.createJournalEntry(
       {
         entryDate: data.entryDate,
         periodId: data.periodId,
@@ -472,7 +525,7 @@ export class AccountingService {
         createdBy: data.userId,
       },
       tx,
-    );
+    ));
   }
 
   /**
@@ -482,10 +535,11 @@ export class AccountingService {
    *   Dr VAT control (2001)   input VAT on the purchase
    *   Cr Accounts Payable     the vendor bill, VAT included
    *
-   * Unlike a till sale this does NOT skip a missing fiscal period: the stock
-   * received and the vendor bill have to reach the ledger together, so the
-   * receipt is refused until an open period exists. The entry is keyed on the
-   * GRN, so posting it again returns the original instead of a duplicate.
+   * A missing fiscal period does not stop the goods being received (stock that
+   * cannot be received cannot be sold): the stock and the vendor bill are recorded,
+   * the gap is logged and the entry is posted later by backfill-grn-journals.ts.
+   * The entry is keyed on the GRN, so posting it again returns the original
+   * instead of a duplicate.
    * Amounts are rounded here so debits and credits balance by construction.
    */
   static async recordGoodsReceipt(
@@ -560,7 +614,7 @@ export class AccountingService {
       description: `Vendor bill ${data.grnNumber} - ${data.vendorName}`,
     });
 
-    return JournalEntryService.createJournalEntry(
+    return this.postOrLogGap("goods receipt", data.grnId, () => JournalEntryService.createJournalEntry(
       {
         entryDate: data.entryDate ?? new Date(),
         periodId: data.periodId,
@@ -575,7 +629,7 @@ export class AccountingService {
         createdBy: data.userId,
       },
       tx,
-    );
+    ));
   }
 
   // ============================================

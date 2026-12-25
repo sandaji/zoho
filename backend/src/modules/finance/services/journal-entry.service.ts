@@ -115,11 +115,14 @@ export class JournalEntryService {
     });
 
     // 5. Create journal lines
-    const lines = [];
-    for (const [index, line] of input.lines.entries()) {
-      const account = await client.chartOfAccount.findUnique({
-        where: { id: line.accountId },
-      });
+    const accountIds = [...new Set(input.lines.map((line) => line.accountId))];
+    const accounts = await client.chartOfAccount.findMany({
+      where: { id: { in: accountIds } },
+    });
+    const accountsById = new Map(accounts.map((account) => [account.id, account]));
+
+    for (const line of input.lines) {
+      const account = accountsById.get(line.accountId);
 
       if (!account) {
         throw new AppError(
@@ -137,17 +140,25 @@ export class JournalEntryService {
         );
       }
 
-      lines.push(await client.journalLine.create({
-        data: {
+    }
+
+    if (input.lines.length > 0) {
+      await client.journalLine.createMany({
+        data: input.lines.map((line, index) => ({
           header_id: header.id,
           account_id: line.accountId,
           line_no: index + 1,
           description: line.description || input.description,
           debit: line.debit.toDecimalPlaces(0),
           credit: line.credit.toDecimalPlaces(0),
-        },
-      }));
+        })),
+      });
     }
+
+    const lines = await client.journalLine.findMany({
+      where: { header_id: header.id },
+      orderBy: { line_no: "asc" },
+    });
 
     // 6. Update account balances using natural sign conventions
     await this.updateAccountBalances(client, input.lines);
@@ -172,14 +183,17 @@ export class JournalEntryService {
     client: Prisma.TransactionClient,
     lines: JournalLineInput[],
   ) {
+    const accountIds = [...new Set(lines.map((line) => line.accountId))];
+    const accounts = await client.chartOfAccount.findMany({
+      where: { id: { in: accountIds } },
+      select: { id: true, account_type: true },
+    });
+    const accountsById = new Map(accounts.map((account) => [account.id, account]));
+    const netByAccount = new Map<string, Prisma.Decimal>();
+
     for (const line of lines) {
-      const account = await client.chartOfAccount.findUnique({
-        where: { id: line.accountId },
-        select: { account_type: true },
-      });
-
+      const account = accountsById.get(line.accountId);
       if (!account) continue;
-
       const isNormalDebit =
         account.account_type === AccountType.asset ||
         account.account_type === AccountType.expense;
@@ -188,11 +202,18 @@ export class JournalEntryService {
         ? line.debit.minus(line.credit)
         : line.credit.minus(line.debit);
 
+      netByAccount.set(
+        line.accountId,
+        (netByAccount.get(line.accountId) ?? new Prisma.Decimal(0)).add(netAmount),
+      );
+    }
+
+    for (const [accountId, amount] of netByAccount) {
       await client.chartOfAccount.update({
-        where: { id: line.accountId },
+        where: { id: accountId },
         data: {
           current_balance: {
-            increment: netAmount.toDecimalPlaces(0).toNumber(),
+            increment: amount.toDecimalPlaces(0).toNumber(),
           },
         },
       });

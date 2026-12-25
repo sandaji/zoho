@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth-context";
+import { authFetch } from "@/lib/api-client";
 import { frontendEnv } from "@/lib/env";
 
 const API_BASE = () => frontendEnv.NEXT_PUBLIC_API_URL;
@@ -84,7 +85,7 @@ export function useCashierSession(): CashierSessionHookState {
       setIsLoading(true);
       setError(null);
 
-      const response = await fetch(`${API_BASE()}/v1/cashier/sessions/current`, {
+      const response = await authFetch(`${API_BASE()}/v1/cashier/sessions/current`, {
         method: "GET",
         headers: authHeaders(token),
       });
@@ -105,7 +106,13 @@ export function useCashierSession(): CashierSessionHookState {
       }
 
       const data = await response.json();
-      setSession(data.data);
+      const currentSession = data.data ?? null;
+      if (currentSession && typeof currentSession.id !== "string") {
+        setSession(null);
+        setError("The cashier session response was missing its ID. Refresh the session and try again.");
+        return;
+      }
+      setSession(currentSession);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to fetch session");
     } finally {
@@ -123,7 +130,7 @@ export function useCashierSession(): CashierSessionHookState {
         setIsLoading(true);
         setError(null);
 
-        const response = await fetch(`${API_BASE()}/v1/cashier/sessions/open`, {
+        const response = await authFetch(`${API_BASE()}/v1/cashier/sessions/open`, {
           method: "POST",
           headers: authHeaders(token),
           body: JSON.stringify({ openingBalance, notes }),
@@ -140,6 +147,9 @@ export function useCashierSession(): CashierSessionHookState {
         }
 
         const data = await response.json();
+        if (typeof data.data?.id !== "string" || !data.data.id) {
+          throw new Error("The server returned an invalid cashier session. Refresh and try again.");
+        }
         setSession(data.data);
         return data.data;
       } catch (err) {
@@ -156,12 +166,15 @@ export function useCashierSession(): CashierSessionHookState {
   const closeSession = useCallback(
     async (actualCash: number, notes?: string) => {
       if (!token) throw new Error("Not authenticated");
-      if (!session) throw new Error("No active session");
+      if (!session?.id) {
+        setSession(null);
+        throw new Error("No valid active session. Refresh the session and try again.");
+      }
       try {
         setIsLoading(true);
         setError(null);
 
-        const response = await fetch(`${API_BASE()}/v1/cashier/sessions/${session.id}/close`, {
+        const response = await authFetch(`${API_BASE()}/v1/cashier/sessions/${session.id}/close`, {
           method: "POST",
           headers: authHeaders(token),
           body: JSON.stringify({ actualCash, notes }),
@@ -174,6 +187,9 @@ export function useCashierSession(): CashierSessionHookState {
         }
 
         const data = await response.json();
+        if (typeof data.data?.id !== "string" || !data.data.id) {
+          throw new Error("The server returned an invalid cashier session. Refresh and try again.");
+        }
         setSession(data.data);
         return data.data;
       } catch (err) {
@@ -195,7 +211,7 @@ export function useCashierSession(): CashierSessionHookState {
         setIsLoading(true);
         setError(null);
 
-        const response = await fetch(`${API_BASE()}/v1/cashier/sessions/${session.id}/reconcile`, {
+        const response = await authFetch(`${API_BASE()}/v1/cashier/sessions/${session.id}/reconcile`, {
           method: "POST",
           headers: authHeaders(token),
           body: JSON.stringify({ notes }),

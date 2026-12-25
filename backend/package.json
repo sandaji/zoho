@@ -31,6 +31,8 @@
     "backfill:stock-batches:dry-run": "tsx scripts/backfill-stock-batches.ts --dry-run",
     "backfill:grn-journals": "tsx scripts/backfill-grn-journals.ts",
     "backfill:grn-journals:apply": "tsx scripts/backfill-grn-journals.ts --apply",
+    "backfill:sale-journals": "tsx scripts/backfill-sale-journals.ts",
+    "backfill:sale-journals:apply": "tsx scripts/backfill-sale-journals.ts --apply",
     "backfill:payment-journals": "tsx scripts/backfill-invoice-payment-journals.ts",
     "backfill:payment-journals:apply": "tsx scripts/backfill-invoice-payment-journals.ts --apply",
     "migrate:sales": "tsx scripts/migrate-sales-to-documents.ts",

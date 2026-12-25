@@ -124,7 +124,7 @@ export function validateSessionListQuery(input: any): { valid: boolean; errors: 
 export function validateSessionId(sessionId: string): { valid: boolean; errors: string[] } {
   const errors: string[] = [];
 
-  if (!sessionId || typeof sessionId !== 'string') {
+  if (!sessionId || typeof sessionId !== 'string' || sessionId === 'undefined' || sessionId === 'null') {
     errors.push('sessionId is required and must be a string');
   } else if (!/^[a-z0-9]+$/.test(sessionId)) {
     errors.push('sessionId format is invalid');
