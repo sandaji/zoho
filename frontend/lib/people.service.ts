@@ -112,9 +112,9 @@ export const peopleService = {
 };
 
 export const CONTRACT_STATUS_COLORS: Record<string, string> = {
-  DRAFT: "bg-slate-100 text-slate-700",
-  ACTIVE: "bg-emerald-100 text-emerald-700",
-  EXPIRED: "bg-amber-100 text-amber-700",
-  TERMINATED: "bg-rose-100 text-rose-700",
-  SUPERSEDED: "bg-slate-100 text-slate-500",
+  DRAFT: "bg-muted text-muted-foreground border-border",
+  ACTIVE: "bg-success-muted text-success-strong border-success-border",
+  EXPIRED: "bg-warning-muted text-warning-strong border-warning-border",
+  TERMINATED: "bg-destructive-muted text-destructive-strong border-destructive-border",
+  SUPERSEDED: "bg-muted text-muted-foreground border-border",
 };

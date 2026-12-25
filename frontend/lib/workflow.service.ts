@@ -142,10 +142,10 @@ export const workflowService = {
 };
 
 export const WF_STATUS_COLORS: Record<string, string> = {
-  PENDING: "bg-amber-100 text-amber-700",
-  APPROVED: "bg-emerald-100 text-emerald-700",
-  REJECTED: "bg-rose-100 text-rose-700",
-  CANCELLED: "bg-slate-100 text-slate-600",
-  WAITING: "bg-slate-100 text-slate-500",
-  SKIPPED: "bg-slate-100 text-slate-400",
+  PENDING: "bg-warning-muted text-warning-strong border-warning-border",
+  APPROVED: "bg-success-muted text-success-strong border-success-border",
+  REJECTED: "bg-destructive-muted text-destructive-strong border-destructive-border",
+  CANCELLED: "bg-muted text-muted-foreground border-border",
+  WAITING: "bg-muted text-muted-foreground border-border",
+  SKIPPED: "bg-muted/60 text-muted-foreground border-border",
 };
