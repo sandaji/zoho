@@ -345,7 +345,7 @@ export default function PayrollDashboard() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
             <div className="space-y-1.5"><Label htmlFor="payroll-month">Payroll period</Label><Input id="payroll-month" type="month" value={selectedMonth} onChange={(event) => { setPage(1); setSelectedMonth(event.target.value || getCurrentMonth()); }} className="w-full sm:w-52" /></div>
@@ -410,7 +410,7 @@ export default function PayrollDashboard() {
             </TableBody></Table></div>
           </CardContent>
         </Card>
-      </main>
+      </div>
 
       <Dialog open={createOpen} onOpenChange={(open) => { setCreateOpen(open); if (!open) setEditingRecord(null); }}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">

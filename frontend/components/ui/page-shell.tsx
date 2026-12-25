@@ -1,5 +1,5 @@
 import type { ComponentType, ReactNode } from "react";
-import { Card, CardContent } from "@/components/ui/card";
+import { KpiCard } from "@/components/dashboard/metrics-primitives";
 import { cn } from "@/lib/utils";
 
 /**
@@ -41,7 +41,7 @@ export function PageShell({
   className,
 }: PageShellProps) {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="bg-background">
       <header className="border-b border-border bg-card px-4 py-5 sm:px-6 lg:px-8">
         <div className={cn("mx-auto flex flex-wrap items-center justify-between gap-4", maxWidth)}>
           <div>
@@ -51,21 +51,21 @@ export function PageShell({
                 {breadcrumb}
               </div>
             )}
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">{title}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
             {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
       </header>
 
-      <main className={cn("mx-auto space-y-6 px-4 py-6 sm:px-6 lg:px-8", maxWidth, className)}>
+      <div className={cn("mx-auto space-y-6 px-4 py-6 sm:px-6 lg:px-8", maxWidth, className)}>
         {children}
-      </main>
+      </div>
     </div>
   );
 }
 
-/** Metric tile used on the Payroll page (title, big value, detail, tinted icon). */
+/** Metric tile backed by the canonical KpiCard primitive. */
 export function MetricCard({
   title,
   value,
@@ -78,20 +78,12 @@ export function MetricCard({
   icon?: ComponentType<{ className?: string }>;
 }) {
   return (
-    <Card className="border-border bg-card shadow-sm">
-      <CardContent className="flex items-start justify-between p-5">
-        <div>
-          <p className="text-sm text-muted-foreground">{title}</p>
-          <p className="mt-2 text-2xl font-bold tracking-tight text-foreground">{value}</p>
-          {detail && <p className="mt-1 text-xs text-muted-foreground">{detail}</p>}
-        </div>
-        {Icon && (
-          <div className="rounded-lg bg-primary/10 p-2.5 text-primary">
-            <Icon className="h-5 w-5" />
-          </div>
-        )}
-      </CardContent>
-    </Card>
+    <KpiCard
+      label={title}
+      value={value}
+      sub={detail}
+      icon={Icon ? <Icon className="h-4 w-4" /> : undefined}
+    />
   );
 }
 

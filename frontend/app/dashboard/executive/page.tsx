@@ -122,12 +122,8 @@ export default function ExecutiveOverviewPage() {
 
       {/* Row 1: North-Star Hero Band */}
       <div className="grid gap-4 lg:grid-cols-12">
-        <Card className="relative overflow-hidden border-primary/20 bg-primary text-primary-foreground shadow-sm lg:col-span-6">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-white/10 blur-2xl"
-          />
-          <CardContent className="relative flex h-full flex-col justify-between gap-6 p-6">
+        <Card className="border-primary/20 bg-primary text-primary-foreground shadow-sm lg:col-span-6">
+          <CardContent className="flex h-full flex-col justify-between gap-6 p-6">
             <div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold uppercase tracking-wider text-primary-foreground/75">

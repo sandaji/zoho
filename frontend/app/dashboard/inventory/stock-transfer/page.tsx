@@ -518,7 +518,7 @@ export default function TransfersPage() {
             </div>
           </header>
 
-          <main className="flex-1 space-y-5 p-4 sm:space-y-6 sm:p-6">
+          <div className="flex-1 space-y-5 p-4 sm:space-y-6 sm:p-6">
             <section className="rounded-xl border border-border bg-card p-4 shadow-sm sm:p-6">
               <div className="mb-4">
                 <h2 className="font-semibold text-foreground">Transfer route</h2>
@@ -650,7 +650,7 @@ export default function TransfersPage() {
                 className="border-border bg-background text-foreground"
               />
             </section>
-          </main>
+          </div>
 
           <footer className="sticky bottom-0 flex flex-col gap-3 border-t border-border bg-card/95 px-4 py-4 backdrop-blur sm:flex-row sm:justify-end sm:px-6">
             <Button variant="outline" onClick={() => handleRequestTransfer(true)} disabled={submitting || !transferForm.sourceWarehouseId || !transferForm.destinationWarehouseId || transferForm.items.length === 0}>

@@ -302,7 +302,7 @@ async function ledgerGapAlerts(
       severity: "critical",
       title: "No open fiscal period for today",
       message:
-        "New sales will not reach the ledger, and goods receipts, invoice payments and voids will be refused, until a fiscal period is open. Open one under Finance settings.",
+        "Customers are still being served, but new sales, payments and receipts will not reach the ledger until a fiscal period is open. Open or unlock one under Finance settings; the missed entries can be posted afterwards with the backfill scripts.",
     });
   }
 

@@ -9,15 +9,12 @@ import {
   DollarSign,
   Receipt,
   Tag,
-  Package,
   Users,
   Store,
   AlertCircle,
   RefreshCw,
-  ArrowUp,
   MoreHorizontal,
   Activity,
-  Crown,
 } from "lucide-react";
 import {
   Table,
@@ -57,29 +54,14 @@ const safeNumber = (value: any, defaultValue = 0): number => {
 };
 const formatNumber = (value: any) => safeNumber(value).toLocaleString();
 
-// ── CVA: KPI card accent bar ──────────────────────────────────────────────────
-const kpiAccent = cva("absolute left-0 top-0 h-full w-1 rounded-l-xl", {
-  variants: {
-    color: {
-      emerald: "bg-primary",
-      yellow: "bg-warning",
-      teal: "bg-info",
-      rose: "bg-destructive",
-    },
-  },
-  defaultVariants: { color: "emerald" },
-});
-
 // ── CVA: product status badge ────────────────────────────────────────────────
 const productBadge = cva("text-[11px] font-semibold", {
   variants: {
     level: {
       hot: "bg-warning-muted text-warning-strong hover:bg-warning-muted",
       popular: "bg-success-muted text-success-strong hover:bg-success-muted",
-      regular: "bg-muted text-muted-foreground hover:bg-muted",
     },
   },
-  defaultVariants: { level: "regular" },
 });
 
 export default function AdminOverview() {
@@ -159,53 +141,38 @@ export default function AdminOverview() {
       value: formatCurrency(safe.total_revenue),
       subtitle: "Before credit notes",
       icon: DollarSign,
-      color: "emerald" as const,
     },
     {
       title: "Transaction Count",
       value: formatNumber(safe.total_sales),
       subtitle: "Sales orders",
       icon: Receipt,
-      color: "yellow" as const,
     },
     {
       title: "Tax Collected",
       value: formatCurrency(safe.total_tax),
       subtitle: "VAT & levies",
       icon: TrendingUp,
-      color: "teal" as const,
     },
     {
       title: "Discounts Given",
       value: formatCurrency(safe.total_discount),
       subtitle: "Total deductions",
       icon: Tag,
-      color: "rose" as const,
     },
   ];
-
-  const totalProductsSold = safe.top_products.reduce((a, p) => a + p.quantity, 0);
-  const avgOrderValue =
-    safe.total_sales > 0
-      ? formatCurrency(safe.total_revenue / safe.total_sales)
-      : formatCurrency(0);
 
   return (
     <div className="space-y-6 pb-6">
       {/* ── Command header ───────────────────────────────────────────────── */}
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-warning">
-            <Crown className="h-5 w-5 text-warning-foreground" />
-          </div>
-          <div>
-            <h2 className="text-lg font-bold text-foreground">Administration Command Center</h2>
-            {lastUpdated && (
-              <p className="text-xs text-muted-foreground">
-                Last synced: {lastUpdated.toLocaleTimeString()}
-              </p>
-            )}
-          </div>
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">Overview</h1>
+          {lastUpdated && (
+            <p className="text-xs text-muted-foreground">
+              Last synced: {lastUpdated.toLocaleTimeString()}
+            </p>
+          )}
         </div>
         <Button
           onClick={handleRefresh}
@@ -226,23 +193,19 @@ export default function AdminOverview() {
           return (
             <Card
               key={kpi.title}
-              className="relative overflow-hidden rounded-xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md"
+              className="rounded-xl border border-border bg-card shadow-xs"
             >
-              <span className={cn(kpiAccent({ color: kpi.color }))} />
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2 pl-5">
-                <CardTitle className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 px-4 pb-2 pt-4">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
                   {kpi.title}
                 </CardTitle>
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary/10">
                   <Icon className="h-4 w-4 text-primary" />
                 </div>
               </CardHeader>
-              <CardContent className="pl-5">
-                <p className="text-2xl font-bold text-foreground">{kpi.value}</p>
-                <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                  <ArrowUp className="h-3 w-3 text-primary" />
-                  {kpi.subtitle}
-                </div>
+              <CardContent className="px-4 pb-4 pt-0">
+                <p className="text-2xl font-semibold tabular-nums text-foreground">{kpi.value}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{kpi.subtitle}</p>
               </CardContent>
             </Card>
           );
@@ -261,18 +224,14 @@ export default function AdminOverview() {
         {permissions.canViewSystemHealth && <SystemHealthWidget />}
       </div>
       {/* ── Today's Top Products ────────────────────────────────────────── */}
-      <Card className="rounded-xl border border-border bg-card shadow-sm">
-        <CardHeader className="flex flex-row items-center justify-between pb-3">
-          <CardTitle className="text-sm text-foreground">Today's Top Products</CardTitle>
-          <Badge className="bg-primary/10 text-primary hover:bg-primary/10">
-            {safe.top_products.length} products
-          </Badge>
+      <Card className="rounded-xl border border-border bg-card shadow-xs">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base font-semibold text-foreground">Top products today</CardTitle>
         </CardHeader>
         <CardContent>
           {safe.top_products.length === 0 ? (
-            <div className="py-10 text-center">
-              <Package className="mx-auto mb-2 h-10 w-10 text-muted-foreground" />
-              <p className="text-sm text-muted-foreground">No sales data available</p>
+            <div className="py-6 text-sm text-muted-foreground">
+              No sales data available.
             </div>
           ) : (
             <Table>
@@ -287,8 +246,8 @@ export default function AdminOverview() {
               <TableBody>
                 {safe.top_products.slice(0, 8).map((product, index) => {
                   const qty = product.quantity;
-                  const level = qty > 20 ? "hot" : qty > 10 ? "popular" : "regular";
-                  const statusLabel = qty > 20 ? "Hot" : qty > 10 ? "Popular" : "Regular";
+                  const level = qty > 20 ? "hot" : qty > 10 ? "popular" : null;
+                  const statusLabel = qty > 20 ? "Hot" : qty > 10 ? "Popular" : null;
 
                   return (
                     <TableRow
@@ -309,7 +268,11 @@ export default function AdminOverview() {
                         </div>
                       </TableCell>
                       <TableCell className="text-center">
-                        <Badge className={cn(productBadge({ level }))}>{statusLabel}</Badge>
+                        {level && statusLabel ? (
+                          <Badge className={cn(productBadge({ level }))}>{statusLabel}</Badge>
+                        ) : (
+                          <span className="text-sm text-muted-foreground">—</span>
+                        )}
                       </TableCell>
                       <TableCell className="text-right">
                         <span className="text-sm font-bold text-foreground">

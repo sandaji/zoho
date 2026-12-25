@@ -23,6 +23,10 @@
  *
  * Entries are dated the day of the sale when that fiscal period is open, otherwise today.
  *
+ * It also reverses the ledger entries of voided invoices whose void was made while no fiscal
+ * period was open (a sale can always be voided at the till; the reversal is what was skipped).
+ * Reversals are dated today and are keyed on the entry they undo, so none is ever posted twice.
+ *
  * Run this BEFORE backfill-invoice-payment-journals.ts: payments taken later on these
  * invoices can only be posted once the invoice itself is in the ledger.
  *
@@ -36,6 +40,7 @@ import "dotenv/config";
 import { prisma } from "../src/core/database/db";
 import { AccountingService } from "../src/modules/finance/services/accounting.service";
 import { PeriodService } from "../src/modules/finance/services/period.service";
+import { JournalEntryService } from "../src/modules/finance/services/journal-entry.service";
 
 const apply = process.argv.includes("--apply");
 const CHUNK = 300;
@@ -211,7 +216,7 @@ async function main() {
         await prisma.$transaction(
           async (tx) => {
             if (p.kind === "sale") {
-              await AccountingService.recordSaleTransaction(tx, {
+              const entry = await AccountingService.recordSaleTransaction(tx, {
                 saleId: p.doc.id,
                 date: p.entryDate,
                 amountPaid: p.amountPaid,
@@ -226,8 +231,10 @@ async function main() {
                 periodId: p.periodId,
                 description: `POS Sale #${p.doc.documentId} (backfill${p.note}; cost of goods estimated at current cost price)`,
               });
+              // The accounting service skips (and logs) a missing fiscal period instead of throwing.
+              if (!entry) throw new Error("not posted: no open fiscal period");
             } else {
-              await AccountingService.recordCreditNoteTransaction(tx, {
+              const entry = await AccountingService.recordCreditNoteTransaction(tx, {
                 creditNoteId: p.doc.id,
                 creditNoteNo: p.doc.documentId,
                 date: p.entryDate,
@@ -241,6 +248,7 @@ async function main() {
                 periodId: p.periodId,
                 description: `Credit Note ${p.doc.documentId} (backfill${p.note}; refund method and cost estimated)`,
               });
+              if (!entry) throw new Error("not posted: no open fiscal period");
             }
           },
           { timeout: 30000 },
@@ -249,6 +257,81 @@ async function main() {
       } catch (err) {
         failed++;
         console.error(`  FAILED ${p.doc.documentId}:`, err instanceof Error ? err.message : err);
+      }
+    }
+  }
+
+  // ── Voided invoices whose ledger entries were never reversed ──
+  const voided = await prisma.salesDocument.findMany({
+    where: { type: "INVOICE", status: "VOID" },
+    select: {
+      id: true,
+      documentId: true,
+      createdById: true,
+      payments: { select: { id: true } },
+    },
+  });
+  const pendingReversal: typeof voided = [];
+  for (let i = 0; i < voided.length; i += CHUNK) {
+    const chunk = voided.slice(i, i + CHUNK);
+    const docIds = chunk.map((d) => d.id);
+    const payIds = chunk.flatMap((d) => d.payments.map((p) => p.id));
+    const headers = await prisma.journalHeader.findMany({
+      where: {
+        OR: [
+          { source_type: { in: ["SALES_DOCUMENT", "SALES_COGS"] }, source_id: { in: docIds } },
+          ...(payIds.length > 0 ? [{ source_type: "AR_PAYMENT", source_id: { in: payIds } }] : []),
+        ],
+      },
+      select: { id: true, source_id: true },
+    });
+    if (headers.length === 0) continue;
+
+    const reversals = await prisma.journalHeader.findMany({
+      where: { idempotencyKey: { in: headers.map((h) => `reversal:${h.id}`) } },
+      select: { idempotencyKey: true },
+    });
+    const reversed = new Set(reversals.map((r) => r.idempotencyKey));
+    const docOfPayment = new Map(chunk.flatMap((d) => d.payments.map((p) => [p.id, d.id] as const)));
+    const docSet = new Set(docIds);
+
+    const pending = new Set<string>();
+    for (const h of headers) {
+      if (reversed.has(`reversal:${h.id}`) || !h.source_id) continue;
+      const docId = docSet.has(h.source_id) ? h.source_id : docOfPayment.get(h.source_id);
+      if (docId) pending.add(docId);
+    }
+    for (const d of chunk) if (pending.has(d.id)) pendingReversal.push(d);
+  }
+
+  console.log(
+    `\nVoided invoices with entries still to be reversed: ${pendingReversal.length}${pendingReversal.length > SHOW ? ` (showing the first ${SHOW})` : ""}`,
+  );
+  for (const d of pendingReversal.slice(0, SHOW)) console.log(`  ${d.documentId}`);
+
+  let reversalsPosted = 0;
+  let reversalsFailed = 0;
+  if (apply) {
+    for (const d of pendingReversal) {
+      try {
+        await prisma.$transaction(
+          async (tx) => {
+            await JournalEntryService.reverseEntriesBySource(tx, {
+              sources: [
+                { sourceType: "SALES_DOCUMENT", sourceId: d.id },
+                { sourceType: "SALES_COGS", sourceId: d.id },
+                ...d.payments.map((p) => ({ sourceType: "AR_PAYMENT", sourceId: p.id })),
+              ],
+              reason: `void of ${d.documentId} (backfill)`,
+              userId: d.createdById,
+            });
+          },
+          { timeout: 30000 },
+        );
+        reversalsPosted++;
+      } catch (err) {
+        reversalsFailed++;
+        console.error(`  FAILED reversing ${d.documentId}:`, err instanceof Error ? err.message : err);
       }
     }
   }
@@ -265,7 +348,11 @@ async function main() {
   console.log(
     `  ${notes.length} credit notes: ${kes(sum(notes, (p) => Math.abs(p.doc.total)))} credited, cost returned ~${kes(sum(notes, (p) => p.cogs))}`,
   );
+  console.log(
+    `  ${apply ? "Reversed" : "Would reverse"} the entries of ${apply ? reversalsPosted : pendingReversal.length} voided invoices (dated today).`,
+  );
   if (noPeriod) console.log(`${noPeriod} skipped: no open fiscal period to post into. Open one and run this again.`);
+  if (reversalsFailed) console.log(`${reversalsFailed} reversals failed; see the errors above (they need an open fiscal period today).`);
   if (failed) console.log(`${failed} entries failed; see the errors above. None was partly posted.`);
   if (apply && posted > 0) {
     console.log("\nNext: run  npm run backfill:payment-journals  for payments taken later on these invoices.");

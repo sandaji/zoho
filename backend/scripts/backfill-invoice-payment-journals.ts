@@ -216,7 +216,7 @@ async function main() {
       try {
         await prisma.$transaction(
           async (tx) => {
-            await AccountingService.recordInvoicePayment(tx, {
+            const entry = await AccountingService.recordInvoicePayment(tx, {
               paymentId: p.payment.id,
               invoiceNo: p.doc.documentId,
               branchId: p.doc.branchId,
@@ -227,6 +227,8 @@ async function main() {
               periodId: p.periodId,
               description: `AR Payment Collection for Invoice #${p.doc.documentId} (${p.payment.id})${p.note}`,
             });
+            // The accounting service skips (and logs) a missing fiscal period instead of throwing.
+            if (!entry) throw new Error("not posted: no open fiscal period");
           },
           { timeout: 30000 },
         );

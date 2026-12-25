@@ -3,8 +3,6 @@
 import { useAuth } from "@/lib/auth-context";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo } from "react";
-import { Crown, Shield } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { AdminBranchProvider } from "@/lib/AdminBranchContext";
 import { useHasPermission } from "@/hooks/use-permissions";
 import { ADMIN_SECTION_PERMISSIONS } from "@/lib/navigation";
@@ -21,56 +19,6 @@ import FinanceSection from "@/components/admin/FinanceSection";
 import PayrollSection from "@/components/admin/PayrollSection";
 import RolesSection from "@/components/admin/RolesSection";
 import CreditNotesSection from "@/components/admin/CreditNotesSection";
-
-const SECTION_META: Record<string, { title: string; subtitle: string; icon: React.ElementType }> = {
-  overview: {
-    title: "System Overview",
-    subtitle: "Live snapshot across all operations",
-    icon: Crown,
-  },
-  branches: {
-    title: "Branch Management",
-    subtitle: "Monitor and manage all branch locations",
-    icon: Shield,
-  },
-  warehouses: {
-    title: "Warehouse Management",
-    subtitle: "Storage facilities and inventory allocation",
-    icon: Shield,
-  },
-  users: {
-    title: "User Management",
-    subtitle: "Staff accounts, roles, and access levels",
-    icon: Shield,
-  },
-  products: {
-    title: "Product Catalog",
-    subtitle: "SKUs, pricing, and stock management",
-    icon: Shield,
-  },
-  sales: { title: "Sales Orders", subtitle: "All POS and manual transactions", icon: Shield },
-  deliveries: {
-    title: "Delivery Management",
-    subtitle: "Fleet dispatch and delivery tracking",
-    icon: Shield,
-  },
-  finance: {
-    title: "Finance & Transactions",
-    subtitle: "Ledger entries, income and expenses",
-    icon: Shield,
-  },
-  payroll: {
-    title: "Payroll Management",
-    subtitle: "Employee salary records and disbursements",
-    icon: Shield,
-  },
-  roles: {
-    title: "Roles & Permissions",
-    subtitle: "Define access control for all system roles",
-    icon: Shield,
-  },
-  credit_notes: { title: "Credit Notes", subtitle: "Manage returns and refunds", icon: Shield },
-};
 
 export default function AdminDashboardPage() {
   const { user, isLoading, isAuthenticated } = useAuth();
@@ -155,14 +103,11 @@ export default function AdminDashboardPage() {
     }
   };
 
-  const meta = SECTION_META[section as keyof typeof SECTION_META] || SECTION_META["overview"];
-  const MetaIcon = meta!.icon;
-
   return (
     <AdminBranchProvider>
       <div className="admin-dashboard flex min-h-full flex-col bg-background">
         {/* ── Section content ─────────────────────────────────────────────── */}
-        <main className="flex-1 p-5">{renderSection()}</main>
+        <div className="flex-1 p-5">{renderSection()}</div>
       </div>
     </AdminBranchProvider>
   );

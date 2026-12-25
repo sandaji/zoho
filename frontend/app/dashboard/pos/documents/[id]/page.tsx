@@ -151,10 +151,7 @@ export default function DocumentDetailPage() {
     return (
       <div className="flex h-screen items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-4">
-          <div className="relative">
-            <div className="absolute inset-0 rounded-full bg-primary/20 blur-xl" />
-            <Loader2 className="relative h-12 w-12 animate-spin text-primary" />
-          </div>
+          <Loader2 className="h-10 w-10 animate-spin text-primary" />
           <p className="text-sm text-muted-foreground">Loading document...</p>
         </div>
       </div>
@@ -192,7 +189,7 @@ export default function DocumentDetailPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <main className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">
         <div className="mb-6">
           <nav
             aria-label="Breadcrumb"
@@ -356,7 +353,7 @@ export default function DocumentDetailPage() {
             </Card>
           </aside>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

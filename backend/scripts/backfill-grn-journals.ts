@@ -178,7 +178,7 @@ async function main() {
     try {
       await prisma.$transaction(
         async (tx) => {
-          await AccountingService.recordGoodsReceipt(tx, {
+          const entry = await AccountingService.recordGoodsReceipt(tx, {
             grnId: grn.id,
             grnNumber: grn.grnNumber,
             poNumber: po.poNumber,
@@ -192,6 +192,8 @@ async function main() {
             periodId: period!.id,
             description: `Goods received ${grn.grnNumber} (${po.poNumber}) - ${po.vendor.name}${note}`,
           });
+          // The accounting service skips (and logs) a missing fiscal period instead of throwing.
+          if (!entry) throw new Error("not posted: no open fiscal period");
 
           if (ap && newBalance !== null && newStatus !== null) {
             await tx.accountPayable.update({

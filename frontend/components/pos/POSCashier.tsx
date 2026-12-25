@@ -49,7 +49,7 @@ export const POSCashier: React.FC<POSCashierProps> = ({ user }) => {
       <CardContent className="pt-4 space-y-4">
         <div className="flex items-center gap-3">
           <Avatar className="h-12 w-12">
-            <AvatarFallback className="bg-gradient-to-br from-blue-500 to-purple-600 text-white font-bold">
+            <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
               {getInitials(user.name)}
             </AvatarFallback>
           </Avatar>

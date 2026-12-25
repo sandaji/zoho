@@ -190,19 +190,19 @@ export default function PeriodManagementPage() {
     switch (status) {
       case "open":
         return (
-          <Badge className="bg-blue-50 text-blue-600 text-[10px] uppercase font-bold border-none px-2 py-0">
+          <Badge className="bg-blue-50 text-blue-600 text-xs font-medium border-none px-2 py-0.5">
             Open
           </Badge>
         );
       case "locked":
         return (
-          <Badge className="bg-amber-50 text-amber-600 text-[10px] uppercase font-bold border-none px-2 py-0">
+          <Badge className="bg-amber-50 text-amber-600 text-xs font-medium border-none px-2 py-0.5">
             Locked
           </Badge>
         );
       case "closed":
         return (
-          <Badge className="bg-slate-100 text-slate-600 text-[10px] uppercase font-bold border-none px-2 py-0">
+          <Badge className="bg-slate-100 text-slate-600 text-xs font-medium border-none px-2 py-0.5">
             Closed
           </Badge>
         );
@@ -253,7 +253,7 @@ export default function PeriodManagementPage() {
             </Button>
             <div className="p-3 bg-amber-50 rounded-lg flex gap-3">
               <AlertCircle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
-              <p className="text-[11px] text-amber-700 leading-relaxed">
+              <p className="text-xs text-amber-700 leading-relaxed">
                 Initializing a fiscal year will create 12 periods from January to December. Ensure
                 this matches your organization's accounting cycle.
               </p>
@@ -406,7 +406,7 @@ export default function PeriodManagementPage() {
                           </div>
                           <div>
                             <p className="font-bold text-slate-700">{period.name}</p>
-                            <p className="text-[10px] text-slate-400">
+                            <p className="text-xs text-slate-400">
                               {format(new Date(period.startDate), "MMM dd")} -{" "}
                               {format(new Date(period.endDate), "MMM dd, yyyy")}
                             </p>
@@ -486,7 +486,7 @@ export default function PeriodManagementPage() {
                 <CheckCircle2 className="w-7 h-7 text-green-500" />
               </div>
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                <p className="text-xs font-medium text-slate-500">
                   Audit Status
                 </p>
                 <p className="text-lg font-bold text-slate-700">All Reconciled</p>
@@ -497,7 +497,7 @@ export default function PeriodManagementPage() {
                 <Lock className="w-7 h-7 text-white" />
               </div>
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                <p className="text-xs font-medium text-slate-500">
                   Integrity Lock
                 </p>
                 <p className="text-lg font-bold text-slate-700">Internal Enabled</p>

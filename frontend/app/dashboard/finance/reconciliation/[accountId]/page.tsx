@@ -145,8 +145,8 @@ export default function ReconciliationMatchingPage() {
                     <div
                       key={line.id}
                       className={cn(
-                        "flex cursor-pointer items-center justify-between gap-3 border-l-4 border-transparent p-3 transition-colors hover:bg-info-muted/60",
-                        selectedBankLine === line.id && "border-info-border bg-info-muted"
+                        "flex cursor-pointer items-center justify-between gap-3 p-3 transition-colors hover:bg-info-muted/60",
+                        selectedBankLine === line.id && "bg-info-muted"
                       )}
                       onClick={() =>
                         setSelectedBankLine(line.id === selectedBankLine ? null : line.id)
@@ -187,9 +187,8 @@ export default function ReconciliationMatchingPage() {
                       <div
                         key={entry.id}
                         className={cn(
-                          "flex cursor-pointer items-center justify-between gap-3 border-l-4 border-transparent p-3 transition-colors hover:bg-success-muted/60",
-                          selectedLedgerEntry === entry.id &&
-                            "border-success-border bg-success-muted"
+                          "flex cursor-pointer items-center justify-between gap-3 p-3 transition-colors hover:bg-success-muted/60",
+                          selectedLedgerEntry === entry.id && "bg-success-muted"
                         )}
                         onClick={() =>
                           setSelectedLedgerEntry(entry.id === selectedLedgerEntry ? null : entry.id)

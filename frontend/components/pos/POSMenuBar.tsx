@@ -865,7 +865,7 @@ export function POSMenuBar({
                 <h2 className="text-sm font-semibold text-slate-800">Transactions</h2>
                 <Badge variant="secondary">{DOC_TYPE_LABELS[activeDocType]}</Badge>
                 {(fromDate || toDate) && (
-                  <Badge variant="outline" className="text-[10px]">
+                  <Badge variant="outline" className="text-xs">
                     {fromDate || "…"} → {toDate || "…"}
                   </Badge>
                 )}
@@ -918,7 +918,7 @@ export function POSMenuBar({
                         <TableCell>
                           <Badge
                             variant="outline"
-                            className={cn("capitalize text-[10px]", docTypeBadgeClass(doc))}
+                            className={cn("capitalize text-xs", docTypeBadgeClass(doc))}
                           >
                             {docTypeBadgeLabel(doc)}
                           </Badge>
@@ -927,7 +927,7 @@ export function POSMenuBar({
                           {doc.pendingApproval ? (
                             <Badge
                               variant="warning"
-                              className="text-[10px]"
+                              className="text-xs"
                               title={doc.pendingApproval.instanceNumber}
                             >
                               {doc.pendingApproval.label}
@@ -935,7 +935,7 @@ export function POSMenuBar({
                           ) : (
                             <Badge
                               variant={STATUS_VARIANT[doc.status] ?? "secondary"}
-                              className="text-[10px]"
+                              className="text-xs"
                             >
                               {doc.status}
                             </Badge>
@@ -1126,7 +1126,7 @@ export function POSMenuBar({
                 placeholder="e.g. INV-0042"
                 disabled={creditLookupLoading}
               />
-              <p className="text-[11px] text-slate-500">
+              <p className="text-xs text-slate-500">
                 A credit note is allowed for 6 months if the customer is in the system, and for only 3
                 days for a counter sale.
               </p>
@@ -1228,7 +1228,7 @@ export function POSMenuBar({
                                 {item.product?.name || item.description}
                               </p>
                               {item.product?.sku && (
-                                <p className="text-[11px] text-slate-400 font-mono">
+                                <p className="text-xs text-slate-400 font-mono">
                                   {item.product.sku}
                                 </p>
                               )}
@@ -1280,7 +1280,7 @@ export function POSMenuBar({
                       <SelectItem value="GOODS">Goods of the same value</SelectItem>
                     </SelectContent>
                   </Select>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-xs text-slate-500">
                     A manager must approve the credit note before anything is paid back, and the items
                     return to this branch's stock only then.
                   </p>

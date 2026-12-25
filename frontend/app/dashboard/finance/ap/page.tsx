@@ -8,15 +8,7 @@ import { getAuthHeadersWithToken } from "@/lib/api-utils";
 import {
   Plus,
   Search,
-  Filter,
-  ArrowUpDown,
-  MoreHorizontal,
-  Clock,
-  CheckCircle2,
-  ArrowDownLeft,
-  AlertCircle,
   TrendingDown,
-  Calendar,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,14 +20,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -61,6 +45,7 @@ import { DataTableColumnHeader } from "@/components/ui/data-table-column-header"
 import { tableFeaturesConfig, type AppTableFeatures } from "@/lib/table/table-features";
 import { cn } from "@/lib/utils";
 import { authFetch } from "@/lib/api-client";
+import { PageShell } from "@/components/ui/page-shell";
 
 export default function PayablesPage() {
   const { token } = useAuth();
@@ -112,25 +97,17 @@ export default function PayablesPage() {
     switch (status) {
       case "paid":
         return (
-          <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-none">
-            Paid
-          </Badge>
+          <Badge className="border-success-border bg-success-muted text-success-strong">Paid</Badge>
         );
       case "partial":
         return (
-          <Badge className="bg-blue-100 text-blue-700 hover:bg-blue-100 border-none">
-            Partial
-          </Badge>
+          <Badge className="border-info-border bg-info-muted text-info">Partial</Badge>
         );
       case "outstanding":
         return isOverdue ? (
-          <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border-none">
-            Overdue
-          </Badge>
+          <Badge className="border-destructive-border bg-destructive-muted text-destructive-strong">Overdue</Badge>
         ) : (
-          <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 border-none">
-            Outstanding
-          </Badge>
+          <Badge className="border-warning-border bg-warning-muted text-warning-strong">Outstanding</Badge>
         );
       default:
         return <Badge variant="outline">{status}</Badge>;
@@ -213,8 +190,8 @@ export default function PayablesPage() {
           header: ({ column }) => <DataTableColumnHeader column={column} title="Vendor Name" />,
           cell: (ctx) => (
             <div className="flex flex-col">
-              <span className="font-bold text-sm text-slate-700">{ctx.getValue()}</span>
-              <span className="text-[10px] text-slate-400">
+              <span className="text-sm font-semibold text-foreground">{ctx.getValue()}</span>
+              <span className="text-xs text-muted-foreground">
                 {ctx.row.original.vendor_email || "N/A"}
               </span>
             </div>
@@ -225,7 +202,7 @@ export default function PayablesPage() {
           id: "billNo",
           header: ({ column }) => <DataTableColumnHeader column={column} title="Bill Reference" />,
           cell: (ctx) => (
-            <span className="text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-md">
+            <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
               {ctx.getValue()}
             </span>
           ),
@@ -235,7 +212,7 @@ export default function PayablesPage() {
           id: "billDate",
           header: ({ column }) => <DataTableColumnHeader column={column} title="Bill Date" />,
           cell: (ctx) => (
-            <span className="text-[11px] text-slate-500">
+            <span className="text-xs text-muted-foreground">
               {format(new Date(ctx.row.original.bill_date), "MMM dd, yyyy")}
             </span>
           ),
@@ -247,10 +224,7 @@ export default function PayablesPage() {
           cell: (ctx) => {
             const ap = ctx.row.original;
             return (
-              <div className="flex items-center gap-1.5 text-[11px] text-slate-500 font-medium">
-                {new Date() > new Date(ap.due_date) && ap.status !== "paid" && (
-                  <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                )}
+              <div className="text-xs font-medium text-muted-foreground">
                 {format(new Date(ap.due_date), "MMM dd, yyyy")}
               </div>
             );
@@ -263,7 +237,7 @@ export default function PayablesPage() {
             <DataTableColumnHeader column={column} title="Total" className="w-full justify-end" />
           ),
           cell: (ctx) => (
-            <div className="text-right text-xs font-semibold text-slate-600">
+            <div className="text-right text-xs font-semibold text-foreground">
               KES {ctx.getValue()?.toLocaleString()}
             </div>
           ),
@@ -275,7 +249,7 @@ export default function PayablesPage() {
             <DataTableColumnHeader column={column} title="Balance" className="w-full justify-end" />
           ),
           cell: (ctx) => (
-            <div className="text-right text-sm font-black text-slate-800">
+            <div className="text-right text-sm font-semibold tabular-nums text-foreground">
               KES {ctx.getValue()?.toLocaleString()}
             </div>
           ),
@@ -299,38 +273,19 @@ export default function PayablesPage() {
             const ap = ctx.row.original;
             return (
               <div className="text-right pr-6">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-9 w-9 hover:bg-white hover:shadow-sm transition-all rounded-xl"
-                    >
-                      <MoreHorizontal className="w-4 h-4 text-slate-400" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="rounded-xl border-slate-100 shadow-xl">
-                    <DropdownMenuLabel className="text-[10px] uppercase text-slate-400 tracking-widest">
-                      Bill Options
-                    </DropdownMenuLabel>
-                    <DropdownMenuItem
-                      className="gap-2.5 py-2.5 cursor-pointer text-sm font-medium"
-                      onClick={() => handleOpenPayment(ap)}
-                    >
-                      <CheckCircle2 className="w-4 h-4 text-green-500" />
-                      Record Payment
-                    </DropdownMenuItem>
-                    <DropdownMenuItem className="gap-2.5 py-2.5 cursor-pointer text-sm font-medium">
-                      <Clock className="w-4 h-4 text-blue-500" />
-                      View History
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator className="bg-slate-50" />
-                    <DropdownMenuItem className="gap-2.5 py-2.5 cursor-pointer text-sm font-medium text-red-500">
-                      <AlertCircle className="w-4 h-4" />
-                      Dispute Bill
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+                {ap.status !== "paid" ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label={`Record payment for bill ${ap.bill_no}`}
+                    onClick={() => handleOpenPayment(ap)}
+                  >
+                    Pay
+                  </Button>
+                ) : (
+                  <span className="text-sm text-muted-foreground">—</span>
+                )}
               </div>
             );
           },
@@ -352,27 +307,14 @@ export default function PayablesPage() {
   const rows = table.getPrePaginatedRowModel().rows;
 
   return (
-    <div className="p-6 space-y-6 bg-slate-50/30 min-h-screen">
-      {/* Page Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-800">
-            Accounts Payable
-          </h1>
-          <p className="text-slate-500 text-sm mt-0.5">
-            Manage vendor bills, purchase orders, and outgoing payments.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+    <PageShell
+      icon={TrendingDown}
+      breadcrumb="Finance / Accounts Payable"
+      title="Accounts Payable"
+      description="Manage vendor bills and payment status."
+      actions={
           <Button
-            variant="outline"
-            className="text-slate-700 border-slate-200 hover:bg-slate-50 bg-white"
-          >
-            <Filter className="w-4 h-4 mr-2 text-slate-400" />
-            Vendor List
-          </Button>
-          <Button
-            className="bg-emerald-700 hover:bg-emerald-800 text-white shadow-md"
+            type="button"
             onClick={() => {
               setPickerQuery("");
               setIsPickerOpen(true);
@@ -381,116 +323,105 @@ export default function PayablesPage() {
             <Plus className="w-4 h-4 mr-2" />
             Record Payment
           </Button>
-        </div>
-      </div>
+      }
+    >
 
       {/* KPI Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
-        <Card className="shadow-sm border-slate-100 bg-white">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <Card className="border-border bg-card shadow-xs">
           <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
               Total Outstanding
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-slate-800">
+            <div className="text-2xl font-semibold tabular-nums text-foreground">
               {loading ? (
                 <Skeleton className="h-7 w-28" />
               ) : (
                 `KES ${totalPayable.toLocaleString()}`
               )}
             </div>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="mt-1 text-xs text-muted-foreground">
               {payables.filter((p) => p.status !== "paid").length} active bills
             </p>
           </CardContent>
         </Card>
 
-        <Card className="shadow-sm border-red-100 bg-red-50/40">
+        <Card className="border-destructive-border bg-destructive-muted/40 shadow-xs">
           <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-bold text-red-400 uppercase tracking-widest">
+            <CardTitle className="text-sm font-medium text-destructive-strong">
               Overdue Bills
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">
+            <div className="text-2xl font-semibold tabular-nums text-destructive-strong">
               {loading ? <Skeleton className="h-7 w-12" /> : overdueCount}
             </div>
-            <p className="text-xs text-red-400 mt-1">
+            <p className="mt-1 text-xs text-destructive-strong">
               {loading ? "—" : `KES ${overdueAmount.toLocaleString()} at risk`}
             </p>
           </CardContent>
         </Card>
 
-        <Card className="shadow-sm border-amber-100 bg-amber-50/40">
+        <Card className="border-warning-border bg-warning-muted/40 shadow-xs">
           <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-bold text-amber-500 uppercase tracking-widest">
+            <CardTitle className="text-sm font-medium text-warning-strong">
               Partially Paid
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-amber-600">
+            <div className="text-2xl font-semibold tabular-nums text-warning-strong">
               {loading ? <Skeleton className="h-7 w-12" /> : partialCount}
             </div>
-            <p className="text-xs text-amber-500 mt-1">Awaiting balance</p>
-          </CardContent>
-        </Card>
-
-        <Card className="shadow-sm border-slate-100 bg-white">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-              Payment Cycle
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-              <Calendar className="w-5 h-5 text-slate-400" />
-              30 Days
-            </div>
-            <p className="text-xs text-slate-400 mt-1">Standard terms</p>
+            <p className="mt-1 text-xs text-warning-strong">Awaiting balance</p>
           </CardContent>
         </Card>
       </div>
 
       {/* Bills Table */}
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-        <div className="p-5 border-b border-slate-50 flex flex-col md:flex-row gap-4 items-center justify-between">
+      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+        <div className="flex flex-col items-start justify-between gap-4 border-b border-border p-4 sm:flex-row sm:items-center">
           <div className="relative w-full md:w-96">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300" />
+            <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Search by vendor or bill number..."
-              className="pl-11 h-11 bg-slate-50 border-none focus-visible:ring-1 focus-visible:ring-slate-200 rounded-xl"
+              className="h-10 rounded-md border-border bg-background pl-11 focus-visible:ring-1 focus-visible:ring-ring"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto" role="group" aria-label="Filter bills by status">
             {(["all", "outstanding", "partial", "paid"] as const).map((s) => (
-              <Badge
+              <Button
                 key={s}
+                type="button"
                 variant="secondary"
-                className={`cursor-pointer capitalize text-xs transition-colors ${
+                size="sm"
+                aria-pressed={statusFilter === s}
+                className={cn(
+                  "capitalize",
                   statusFilter === s
-                    ? "bg-emerald-700 text-white hover:bg-emerald-800"
-                    : "bg-slate-100 text-slate-500 hover:bg-slate-200"
-                }`}
+                    ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                    : "bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+                )}
                 onClick={() => setStatusFilter(s)}
               >
                 {s === "all" ? "All" : s.charAt(0).toUpperCase() + s.slice(1)}
-              </Badge>
+              </Button>
             ))}
           </div>
         </div>
 
         <Table>
-          <TableHeader className="bg-slate-50/50">
+          <TableHeader className="bg-muted/50">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id} className="hover:bg-transparent border-none">
                 {headerGroup.headers.map((header) => (
                   <TableHead
                     key={header.id}
                     className={cn(
-                      "text-slate-400 font-bold text-[10px] uppercase",
+                      "text-muted-foreground font-medium text-xs",
                       header.column.id === "vendor" && "pl-6",
                       ["total", "balance"].includes(header.column.id) && "text-right",
                       header.column.id === "status" && "text-center",
@@ -506,7 +437,7 @@ export default function PayablesPage() {
           <TableBody>
             {loading ? (
               Array.from({ length: 5 }).map((_, i) => (
-                <TableRow key={i} className="border-slate-50">
+                <TableRow key={i} className="border-border">
                   <TableCell className="pl-6">
                     <Skeleton className="h-4 w-32" />
                   </TableCell>
@@ -540,16 +471,11 @@ export default function PayablesPage() {
                   className="h-48 text-center py-10 border-none"
                 >
                   <div className="flex flex-col items-center justify-center space-y-3">
-                    <div className="w-16 h-16 rounded-3xl bg-slate-50 flex items-center justify-center">
-                      <ArrowDownLeft className="w-8 h-8 text-slate-200" />
-                    </div>
-                    <p className="text-slate-400 font-semibold text-sm">
-                      No pending payables
-                    </p>
-                    <p className="text-slate-300 text-[10px]">
+                    <p className="text-sm font-medium text-foreground">No bills found.</p>
+                    <p className="text-xs text-muted-foreground">
                       {statusFilter !== "all"
                         ? `No bills with status "${statusFilter}"`
-                        : "Your balance with vendors is currently clear."}
+                        : "There are no vendor bills to display."}
                     </p>
                   </div>
                 </TableCell>
@@ -558,7 +484,7 @@ export default function PayablesPage() {
               rows.map((row) => (
                 <TableRow
                   key={row.id}
-                  className="hover:bg-slate-50/30 transition-colors border-slate-50"
+                  className="border-border transition-colors hover:bg-muted/30"
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell
@@ -588,7 +514,7 @@ export default function PayablesPage() {
           </DialogHeader>
           <div className="space-y-3 py-2">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 autoFocus
                 placeholder="Search vendor or bill number..."
@@ -597,9 +523,9 @@ export default function PayablesPage() {
                 onChange={(e) => setPickerQuery(e.target.value)}
               />
             </div>
-            <div className="max-h-72 overflow-y-auto rounded-md border border-slate-200 divide-y divide-slate-100">
+            <div className="max-h-72 divide-y divide-border overflow-y-auto rounded-md border border-border">
               {openPayables.length === 0 ? (
-                <p className="px-3 py-6 text-center text-sm text-slate-500">
+                <p className="px-3 py-6 text-center text-sm text-muted-foreground">
                   No open bills match.
                 </p>
               ) : (
@@ -607,19 +533,19 @@ export default function PayablesPage() {
                   <button
                     key={ap.id}
                     type="button"
-                    className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-slate-50"
+                    className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     onClick={() => {
                       setIsPickerOpen(false);
                       handleOpenPayment(ap);
                     }}
                   >
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-800">
+                      <p className="truncate text-sm font-semibold text-foreground">
                         {ap.vendor_name}
                       </p>
-                      <p className="text-xs font-mono text-slate-500">{ap.bill_no}</p>
+                      <p className="font-mono text-xs text-muted-foreground">{ap.bill_no}</p>
                     </div>
-                    <span className="shrink-0 text-sm font-bold text-slate-800">
+                    <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
                       KES {(ap.balance || 0).toLocaleString()}
                     </span>
                   </button>
@@ -653,7 +579,7 @@ export default function PayablesPage() {
                   })
                 }
               />
-              <p className="text-[10px] text-slate-400">
+              <p className="text-xs text-muted-foreground">
                 Remaining balance: KES {selectedAP?.balance?.toLocaleString()}
               </p>
             </div>
@@ -709,13 +635,12 @@ export default function PayablesPage() {
             </Button>
             <Button
               onClick={handleRecordPayment}
-              className="bg-emerald-700 hover:bg-emerald-800 text-white"
             >
               Submit Payment
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </PageShell>
   );
 }

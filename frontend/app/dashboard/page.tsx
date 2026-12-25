@@ -9,18 +9,18 @@ import { useSidebarStats } from "@/components/sidebar/hooks";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-/** Distinct colorful icon badges matching the card-launcher aesthetic. */
+/** Semantic icon badge surfaces aligned to the app theme. */
 const MODULE_ICON_STYLES: Record<string, string> = {
-  home: "bg-gradient-to-br from-teal-400 to-sky-500 text-white",
-  sales: "bg-gradient-to-br from-fuchsia-600 to-purple-800 text-white",
-  inventory: "bg-gradient-to-br from-sky-500 to-indigo-600 text-white",
-  procurement: "bg-gradient-to-br from-violet-500 to-purple-700 text-white",
-  finance: "bg-gradient-to-br from-amber-400 to-orange-500 text-white",
-  "human-resources": "bg-gradient-to-br from-emerald-400 to-teal-600 text-white",
-  fleet: "bg-gradient-to-br from-rose-400 to-orange-500 text-white",
-  reports: "bg-gradient-to-br from-cyan-400 to-blue-600 text-white",
-  system: "bg-gradient-to-br from-indigo-500 to-violet-700 text-white",
-  settings: "bg-gradient-to-br from-slate-500 to-slate-700 text-white",
+  home: "bg-primary/10 text-primary",
+  sales: "bg-info-muted text-info-strong",
+  inventory: "bg-accent text-accent-foreground",
+  procurement: "bg-muted text-foreground",
+  finance: "bg-warning-muted text-warning-strong",
+  "human-resources": "bg-success-muted text-success-strong",
+  fleet: "bg-destructive-muted text-destructive-strong",
+  reports: "bg-info-muted text-info-strong",
+  system: "bg-primary/10 text-primary",
+  settings: "bg-muted text-muted-foreground",
 };
 
 export default function DashboardPage() {
@@ -78,7 +78,7 @@ export default function DashboardPage() {
             const summary = module.summary?.(stats);
             const iconStyle =
               MODULE_ICON_STYLES[module.id] ??
-              "bg-gradient-to-br from-primary to-primary/80 text-primary-foreground";
+              "bg-primary/10 text-primary";
 
             return (
               <button

@@ -135,7 +135,7 @@ export default function CRMLayout({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* ── Content ────────────────────────────────────────────────────────────── */}
-      <main className="flex-1 p-6">{children}</main>
+      <div className="flex-1 p-6">{children}</div>
     </div>
   );
 }

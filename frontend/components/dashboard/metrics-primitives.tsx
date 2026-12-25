@@ -9,14 +9,6 @@ import { cn } from "@/lib/utils";
 
 export type KpiTone = "default" | "good" | "warn" | "bad" | "info";
 
-const TONE_ACCENT: Record<KpiTone, string> = {
-  default: "bg-primary/60",
-  good: "bg-success",
-  warn: "bg-warning",
-  bad: "bg-destructive",
-  info: "bg-info",
-};
-
 const TONE_VALUE: Record<KpiTone, string> = {
   default: "text-foreground",
   good: "text-success-strong",
@@ -59,18 +51,14 @@ export function KpiCard({
   const inner = (
     <Card
       className={cn(
-        "relative overflow-hidden border-border/80 bg-card shadow-xs transition-all",
+        "border-border/80 bg-card shadow-xs transition-colors",
         interactive && "cursor-pointer hover:border-primary/40 hover:shadow-sm",
         className,
       )}
     >
-      <span
-        aria-hidden
-        className={cn("absolute inset-x-0 top-0 h-0.5", TONE_ACCENT[tone])}
-      />
       <CardContent className="p-4">
         <div className="flex items-start justify-between gap-2">
-          <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          <span className="text-xs font-medium text-muted-foreground">
             {label}
           </span>
           {icon && (
@@ -106,14 +94,21 @@ export function KpiCard({
 
   if (href) {
     return (
-      <Link href={href} className="group block focus:outline-none">
+      <Link
+        href={href}
+        className="group block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      >
         {inner}
       </Link>
     );
   }
   if (onClick) {
     return (
-      <button type="button" onClick={onClick} className="group block w-full text-left focus:outline-none">
+      <button
+        type="button"
+        onClick={onClick}
+        className="group block w-full rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      >
         {inner}
       </button>
     );

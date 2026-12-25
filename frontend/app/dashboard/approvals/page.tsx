@@ -256,7 +256,6 @@ export default function ApprovalsPage() {
       icon={ClipboardCheck}
       breadcrumb="Workflow & Governance / Approvals"
       title="Approvals"
-      description="Review requests waiting on you, track your submissions, delegate authority, and manage approval stages."
       actions={
         <Button variant="outline" onClick={() => void refresh(true)} disabled={loading || refreshing}>
           <RefreshCw className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import {
   AlertTriangle,
   ArrowRight,
+  Calculator,
   CalendarClock,
   CheckCircle2,
   ChevronRight,
@@ -18,7 +19,6 @@ import {
   Plus,
   Search,
   ShieldCheck,
-  Sparkles,
   Trash2,
   Users,
   Wallet,
@@ -297,20 +297,20 @@ export default function ContractsPage() {
           <TabsTrigger value="contracts" className="gap-1.5">
             <FileText className="h-4 w-4" />
             Contracts
-            <Badge variant="secondary" className="ml-1 font-mono text-[11px] tabular-nums">
+            <Badge variant="secondary" className="ml-1 font-mono text-xs tabular-nums">
               {allContracts.length}
             </Badge>
           </TabsTrigger>
           <TabsTrigger value="structures" className="gap-1.5">
             <Layers className="h-4 w-4" />
             Salary structures
-            <Badge variant="secondary" className="ml-1 font-mono text-[11px] tabular-nums">
+            <Badge variant="secondary" className="ml-1 font-mono text-xs tabular-nums">
               {structures.length}
             </Badge>
           </TabsTrigger>
           {canPayroll && (
             <TabsTrigger value="payroll" className="gap-1.5">
-              <Sparkles className="h-4 w-4" />
+              <Calculator className="h-4 w-4" />
               Draft payroll
             </TabsTrigger>
           )}
@@ -557,16 +557,16 @@ export default function ContractsPage() {
                     <CardContent className="space-y-4">
                       {/* Grade Band Visual */}
                       <div className="rounded-lg border border-border/70 bg-muted/35 p-3">
-                        <div className="flex items-center justify-between text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                        <div className="flex items-center justify-between text-xs font-medium text-muted-foreground">
                           <span>Grade band</span>
                           {midpoint != null && (
-                            <span className="font-mono normal-case">Mid {kes(midpoint)}</span>
+                            <span className="font-mono">Mid {kes(midpoint)}</span>
                           )}
                         </div>
                         {hasBand ? (
                           <>
                             <div className="relative mt-2 h-2 rounded-full bg-border/80">
-                              <div className="absolute inset-0 rounded-full bg-gradient-to-r from-info/50 via-primary/70 to-success/60" />
+                              <div className="absolute inset-0 rounded-full bg-primary/70" />
                               <span
                                 aria-hidden
                                 className="absolute -top-0.5 left-1/2 h-3 w-0.5 -translate-x-1/2 rounded-full bg-foreground"
@@ -645,7 +645,7 @@ export default function ContractsPage() {
               <Card className="border-border/80 bg-card shadow-xs lg:col-span-6">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-lg">
-                    <Sparkles className="h-4 w-4 text-primary" />
+                    <Calculator className="h-4 w-4 text-primary" />
                     Draft Monthly Payroll
                   </CardTitle>
                   <CardDescription>

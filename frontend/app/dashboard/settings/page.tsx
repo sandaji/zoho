@@ -16,8 +16,8 @@ import {
   Save,
   Volume2,
   Mail,
+  Palette,
   Smartphone,
-  Sparkles,
   Wifi,
   WifiOff,
 } from "lucide-react";
@@ -114,7 +114,7 @@ export default function SettingsPage() {
         <Tabs defaultValue="appearance" className="space-y-6">
           <TabsList className="grid w-full grid-cols-4 max-w-md h-9 bg-muted/60 p-1">
             <TabsTrigger value="appearance" className="gap-2 text-xs">
-              <Sparkles className="h-3.5 w-3.5" />
+              <Palette className="h-3.5 w-3.5" />
               Appearance
             </TabsTrigger>
             <TabsTrigger value="notifications" className="gap-2 text-xs">

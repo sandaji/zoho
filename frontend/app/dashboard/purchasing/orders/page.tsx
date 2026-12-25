@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Search, Eye, Loader2 } from "lucide-react";
+import { Plus, Search, Eye, Loader2, ClipboardList } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -27,6 +27,7 @@ import { formatCurrency } from "@/lib/utils";
 import { purchasingService } from "@/lib/purchasing.service";
 import { DataTableColumnHeader } from "@/components/ui/data-table-column-header";
 import { tableFeaturesConfig, type AppTableFeatures } from "@/lib/table/table-features";
+import { PageShell } from "@/components/ui/page-shell";
 
 type PurchaseOrderStatus = "DRAFT" | "SUBMITTED" | "ACKNOWLEDGED" | "APPROVED" | "PARTIALLY_RECEIVED" | "RECEIVED" | "CLOSED" | "CANCELLED";
 
@@ -60,10 +61,10 @@ interface PurchaseOrder {
 const STATUS_COLOR_MAP: Record<PurchaseOrderStatus, string> = {
   DRAFT: "bg-muted text-muted-foreground border border-border",
   SUBMITTED: "bg-info-muted text-info-strong",
-  ACKNOWLEDGED: "bg-violet-100 text-violet-800",
+  ACKNOWLEDGED: "bg-info-muted text-info-strong border border-info-border",
   APPROVED: "bg-success-muted text-success-strong border border-success-border",
   PARTIALLY_RECEIVED: "bg-warning-muted text-warning-strong border border-warning-border",
-  RECEIVED: "bg-teal-100 text-teal-800",
+  RECEIVED: "bg-success-muted text-success-strong border border-success-border",
   CLOSED: "bg-muted text-foreground border border-border",
   CANCELLED: "bg-destructive-muted text-destructive-strong",
 };
@@ -143,12 +144,12 @@ const columns = columnHelper.columns([
     enableSorting: false,
     cell: (ctx) => (
       <div className="text-right">
-        <Link href={`/dashboard/purchasing/orders/${ctx.row.original.id}`}>
-          <Button variant="ghost" size="sm" className="hover:text-primary">
+        <Button variant="ghost" size="sm" className="hover:text-primary" asChild>
+          <Link href={`/dashboard/purchasing/orders/${ctx.row.original.id}`}>
             <Eye className="w-4 h-4" />
             <span className="sr-only">View purchase order</span>
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       </div>
     ),
   }),
@@ -213,24 +214,25 @@ export default function PurchaseOrdersPage() {
   const rows = table.getPrePaginatedRowModel().rows;
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Purchase Orders</h1>
-          <p className="text-muted-foreground">Manage your purchase orders and goods receipt</p>
-        </div>
-        <Link href="/dashboard/purchasing/orders/new">
-          <Button>
+    <PageShell
+      icon={ClipboardList}
+      breadcrumb="Purchasing / Orders"
+      title="Purchase Orders"
+      description="Create and track vendor orders."
+      actions={
+        <Button asChild>
+          <Link href="/dashboard/purchasing/orders/new">
             <Plus className="w-4 h-4 mr-2" />
             Create Purchase Order
-          </Button>
-        </Link>
-      </div>
+          </Link>
+        </Button>
+      }
+    >
 
-      <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-border flex gap-4 items-center">
-          <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+      <div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+        <div className="flex flex-col items-stretch gap-3 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="relative w-full max-w-sm">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Search by PO number, vendor, or warehouse..."
               className="pl-9"
@@ -240,7 +242,7 @@ export default function PurchaseOrdersPage() {
           </div>
 
           <Select value={statusFilter} onValueChange={(value) => setStatusFilter(value as PurchaseOrderStatus | "ALL")}>
-            <SelectTrigger className="w-48">
+            <SelectTrigger className="w-full sm:w-48">
               <SelectValue placeholder="Filter by Status" />
             </SelectTrigger>
             <SelectContent>
@@ -298,6 +300,6 @@ export default function PurchaseOrdersPage() {
           </TableBody>
         </Table>
       </div>
-    </div>
+    </PageShell>
   );
 }

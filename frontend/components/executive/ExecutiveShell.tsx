@@ -50,11 +50,11 @@ const count = (value: number) => new Intl.NumberFormat("en-KE").format(value);
 function ShellStat({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return (
     <div className="min-w-0 rounded-xl border border-border bg-card px-3.5 py-2.5">
-      <div className="truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+      <div className="truncate text-xs font-medium text-muted-foreground">
         {label}
       </div>
-      <div className="mt-0.5 truncate text-sm font-bold tabular-nums text-foreground">{value}</div>
-      {detail && <div className="mt-0.5 truncate text-[11px] text-muted-foreground">{detail}</div>}
+      <div className="mt-0.5 truncate text-sm font-semibold tabular-nums text-foreground">{value}</div>
+      {detail && <div className="mt-0.5 truncate text-xs text-muted-foreground">{detail}</div>}
     </div>
   );
 }
@@ -65,6 +65,8 @@ export function ExecutiveShell({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
   const [data, setData] = useState<ExecutiveDash | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const inExecutiveArea = pathname?.startsWith("/dashboard/executive") ?? false;
 
   const signOut = () => {
     logout();
@@ -83,50 +85,39 @@ export function ExecutiveShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    if (inExecutiveArea) return;
     const timer = window.setTimeout(() => void load(), 0);
     return () => window.clearTimeout(timer);
-  }, [load]);
-
-  const inExecutiveArea = pathname?.startsWith("/dashboard/executive") ?? false;
+  }, [inExecutiveArea, load]);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
-        <div className="mx-auto flex h-[68px] max-w-7xl items-center gap-4 px-4 sm:px-7 lg:px-8">
+        <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
           <Link
             href="/dashboard/executive"
             className="flex min-w-0 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             aria-label="Executive home"
           >
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-              <Crown className="h-5 w-5" strokeWidth={1.8} />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+              <Crown className="h-4.5 w-4.5" strokeWidth={1.8} />
             </span>
             <span className="min-w-0 leading-tight">
-              <span className="block truncate text-sm font-bold tracking-[0.12em] text-foreground">
+              <span className="block truncate text-sm font-semibold tracking-wide text-foreground">
                 SWIFT
               </span>
-              <span className="block truncate text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+              <span className="block truncate text-xs text-muted-foreground">
                 Executive Office
               </span>
             </span>
           </Link>
 
-          <div className="ml-3 hidden h-8 w-px bg-border sm:block" />
-          <div className="hidden min-w-0 sm:block">
-            <div className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
-              Executive Command Center
-            </div>
-            <div className="mt-0.5 text-xs text-muted-foreground">
-              Organization performance and decisions
-            </div>
-          </div>
-
-          <div className="ml-auto flex items-center gap-3 sm:gap-5">
+          <div className="ml-auto flex items-center gap-3 sm:gap-4">
             <div className="hidden text-right sm:block">
-              <div className="max-w-48 truncate text-sm font-semibold text-foreground">
+              <div className="max-w-48 truncate text-sm font-medium text-foreground">
                 {user?.name ?? "Executive"}
               </div>
-              <div className="text-[11px] font-medium text-muted-foreground">
+              <div className="text-xs text-muted-foreground">
                 Chief Executive Officer
               </div>
             </div>
@@ -143,7 +134,7 @@ export function ExecutiveShell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={signOut}
-              className="flex h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-xs font-semibold text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="flex h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-xs font-medium text-muted-foreground transition hover:bg-accent hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               title="Sign out"
             >
               <LogOut className="h-4 w-4" />
@@ -155,7 +146,7 @@ export function ExecutiveShell({ children }: { children: React.ReactNode }) {
         {inExecutiveArea && (
           <nav
             aria-label="Executive navigation"
-            className="mx-auto flex max-w-7xl gap-1 overflow-x-auto border-t border-border/70 px-4 py-2 sm:px-7 lg:px-8"
+            className="mx-auto flex max-w-7xl gap-1 overflow-x-auto border-t border-border/70 px-4 py-2 sm:px-6 lg:px-8"
           >
             {EXEC_NAV.map((item) => {
               const Icon = item.icon;
@@ -183,15 +174,15 @@ export function ExecutiveShell({ children }: { children: React.ReactNode }) {
         )}
       </header>
 
-      {data && (
+      {!inExecutiveArea && data && (
         <section className="border-b border-border bg-card/60">
-          <div className="mx-auto grid max-w-7xl grid-cols-2 gap-3 px-4 py-4 sm:px-7 lg:grid-cols-6 lg:px-8">
+          <div className="mx-auto grid max-w-7xl grid-cols-2 gap-3 px-4 py-4 sm:px-6 lg:grid-cols-6 lg:px-8">
             <ShellStat
-              label="Sales · MTD"
+              label="Sales (MTD)"
               value={money(data.sales.monthToDate.total)}
               detail={
                 data.sales.growthPct == null
-                  ? "No prior-period comparison"
+                  ? "No prior period"
                   : `${data.sales.growthPct >= 0 ? "+" : "−"}${Math.abs(data.sales.growthPct)}% vs last month`
               }
             />
@@ -203,27 +194,27 @@ export function ExecutiveShell({ children }: { children: React.ReactNode }) {
             <ShellStat
               label="Collected this month"
               value={money(data.cashflow.collectedThisMonth)}
-              detail="Recorded customer payments"
+              detail="Customer payments"
             />
             <ShellStat
               label="Receivables overdue"
               value={money(data.receivables.overdue)}
-              detail={`${count(data.receivables.overdueCount)} overdue accounts`}
+              detail={`${count(data.receivables.overdueCount)} overdue`}
             />
             <ShellStat
               label="Open approvals"
               value={count(data.pendingApprovalCount)}
-              detail={`${money(data.expenses.pendingAmount)} in expense reports`}
+              detail={`${money(data.expenses.pendingAmount)} pending`}
             />
             <ShellStat
               label="Stock alerts"
               value={count(data.inventory.lowStock + data.inventory.outOfStock)}
-              detail={`${money(data.inventory.value)} inventory value`}
+              detail={`${money(data.inventory.value)} on hand`}
             />
           </div>
         </section>
       )}
-      <div className="min-h-[calc(100vh-68px)]">{children}</div>
+      <div className="min-h-[calc(100vh-4rem)]">{children}</div>
     </div>
   );
 }

@@ -217,12 +217,7 @@ export default function ProfitLossPage() {
                 </div>
               </CardContent>
             </Card>
-            <Card
-              className={cn(
-                "border-l-4",
-                data.netIncome >= 0 ? "border-l-green-500" : "border-l-red-500"
-              )}
-            >
+            <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
                 <CardTitle className="text-sm font-medium">Net Income</CardTitle>
                 {data.netIncome >= 0 ? (

@@ -333,9 +333,6 @@ export default function PosTransactionsPage() {
             Overview
           </Button>
         )}
-        <Button variant="ghost" size="sm" onClick={exit}>
-          Exit
-        </Button>
       </div>
 
       {/* ── Header bar ── */}

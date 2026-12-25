@@ -21,7 +21,7 @@ const USER_KEY = "auth_user";
 /** Fired on `window` after the access token was refreshed (detail = new token). */
 export const TOKEN_REFRESHED_EVENT = "auth:token-refreshed";
 
-interface ApiResponse<T> {
+export interface ApiResponse<T> {
   success: boolean;
   data?: T;
   error?: {

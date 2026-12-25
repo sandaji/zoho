@@ -287,7 +287,7 @@ export function ExecutiveCommandCenter() {
             <FinancialTile icon={Banknote} title="Payments collected" value={money(dashboard.cashflow.collectedThisMonth)} note="This month" tone="emerald" href="/dashboard/finance/reports/cash-flow" />
           </div>
           <p className="mt-4 rounded-xl bg-slate-50 px-3.5 py-3 text-xs leading-5 text-slate-600">
-            Collections are recorded customer payments. They are not the same as the current cash and bank balance.
+            Recorded customer payments (separate from cash and bank balance).
           </p>
         </article>
       </section>
@@ -317,7 +317,7 @@ function AttentionItem({
       </span>
       <div className="min-w-0 flex-1">
         <div className="truncate text-xs font-semibold text-slate-800">{title}</div>
-        <div className="mt-0.5 line-clamp-2 text-[11px] leading-4 text-slate-500">{detail}</div>
+        <div className="mt-0.5 line-clamp-2 text-xs leading-4 text-slate-500">{detail}</div>
       </div>
       <div className={`shrink-0 text-right text-sm font-semibold tabular-nums ${active ? "text-slate-950" : "text-slate-400"}`}>{value}</div>
     </Link>
