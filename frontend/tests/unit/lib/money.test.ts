@@ -6,7 +6,7 @@ describe("KES currency formatting", () => {
   it("formats shared utility amounts as Kenyan shillings with two decimals", () => {
     const formatted = formatSharedCurrency(1234.5);
 
-    expect(formatted).toContain("Ksh");
+    expect(formatted).toContain("KSh");
     expect(formatted).toContain("1,234.50");
     expect(formatted).not.toContain("$");
   });
@@ -14,7 +14,7 @@ describe("KES currency formatting", () => {
   it("defaults the money utility to Kenyan shillings", () => {
     const formatted = formatMoneyCurrency(1234.5);
 
-    expect(formatted).toContain("Ksh");
+    expect(formatted).toContain("KSh");
     expect(formatted).toContain("1,234.50");
     expect(formatted).not.toContain("$");
   });

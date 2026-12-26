@@ -406,7 +406,8 @@ export default function POSPage() {
     toast("Item removed", "info");
   };
 
-  const clearCart = () => {
+  // Empties the till without a message; used after a sale or document is finished.
+  const resetSale = () => {
     setCart([]);
     setSelectedCustomer(null);
     setNotes("");
@@ -415,6 +416,11 @@ export default function POSPage() {
     setPaymentReference("");
     setPaymentConfirmed(false);
     setOrderDiscount(0);
+  };
+
+  // The cashier's own "Clear cart" action.
+  const clearCart = () => {
+    resetSale();
     toast("Cart cleared", "info");
   };
 
@@ -492,7 +498,14 @@ export default function POSPage() {
       const json = await res.json();
 
       if (!res.ok || !json.success) {
-        toast(json.error?.message || json.message || "Checkout failed", "error");
+        // Server faults carry internal details (queries, file paths) that are no use to a cashier.
+        if (res.status >= 500) console.error("Checkout failed:", json.error?.message || json.message);
+        toast(
+          res.status >= 500
+            ? "Couldn't complete the sale. Try again, and tell your administrator if it keeps failing."
+            : json.error?.message || json.message || "Checkout failed",
+          "error",
+        );
         return;
       }
 
@@ -553,7 +566,7 @@ export default function POSPage() {
   const handleNewSale = () => {
     setShowSuccessModal(false);
     setLastSale(null);
-    clearCart();
+    resetSale();
 
     // Auto-focus search input for next customer
     setTimeout(() => {
@@ -708,7 +721,7 @@ export default function POSPage() {
       // Exit document mode and return to normal sale mode
       setDocMode("SALE");
       setEditingDocId(null);
-      clearCart();
+      resetSale();
     } catch (error) {
       toast(`Failed to ${editingDocId ? "update" : "create"} document`, "error");
       console.error("Save document error:", error);
@@ -801,7 +814,7 @@ export default function POSPage() {
         );
         setDocMode("SALE");
         setEditingDocId(null);
-        clearCart();
+        resetSale();
         router.push("/dashboard/pos/transactions");
         return;
       }
@@ -809,7 +822,7 @@ export default function POSPage() {
       void refetchSession();
       setDocMode("SALE");
       setEditingDocId(null);
-      clearCart();
+      resetSale();
       router.push(`/dashboard/pos/documents/${convertedJson.data.id}`);
     } catch (error) {
       toast("Unable to convert to invoice", "error");
@@ -821,8 +834,7 @@ export default function POSPage() {
   const handleCancelDocumentMode = () => {
     setDocMode("SALE");
     setEditingDocId(null);
-    clearCart();
-    toast("Cancelled document mode", "info");
+    resetSale();
   };
 
   // ------------------ Keyboard Shortcuts ------------------
@@ -884,7 +896,7 @@ export default function POSPage() {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-muted/30 px-1 py-1">
+    <div className="min-h-screen bg-muted/30 px-3 py-2">
       <div className="mx-auto max-w-[1700px] space-y-4">
         {/* ================= MENU BAR ================= */}
         <Suspense fallback={null}>
@@ -919,11 +931,17 @@ export default function POSPage() {
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-4">
                 {docMode !== "SALE" && (
-                  <div className="text-lg text-primary">
-                    <span className="font-semibold">
-                      Sales {docMode === "DRAFT" ? "Draft" : "Quotation"}
-                    </span>
-                    {/* {editingDocId && ` - Editting: ${editingDocId}`} */}
+                  <div className="flex items-center gap-3">
+                    <h2 className="text-lg font-semibold text-foreground">
+                      {docMode === "DRAFT" ? "Draft" : "Quotation"}
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={handleCancelDocumentMode}
+                      className="rounded-md border border-border px-3 py-1 text-sm text-muted-foreground hover:bg-accent"
+                    >
+                      Cancel {docMode === "DRAFT" ? "draft" : "quotation"}
+                    </button>
                   </div>
                 )}
                 <POSCustomerSelect

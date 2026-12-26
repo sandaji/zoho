@@ -53,7 +53,6 @@ import {
   X,
   Plus,
   Trash2,
-  UserPlus,
 } from "lucide-react";
 import { getApiUrl, API_ENDPOINTS } from "@/lib/api-config";
 import { getAuthHeadersWithToken } from "@/lib/api-utils";
@@ -685,20 +684,10 @@ export function POSMenuBar({
             Transactions list
           </Button>
 
-          {/* 1 — Master */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm">
-                Master <ChevronDown className="ml-1 h-3.5 w-3.5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuItem onClick={() => setShowAddCustomer(true)}>
-                <UserPlus className="mr-2 h-4 w-4" />
-                New Customer
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {/* 1 — New customer */}
+          <Button variant="outline" size="sm" onClick={() => setShowAddCustomer(true)}>
+            New customer
+          </Button>
 
           {/* 2 — Transactions */}
           <DropdownMenu>
@@ -727,17 +716,16 @@ export function POSMenuBar({
             <PopoverTrigger asChild>
               <Button variant="outline" size="sm">
                 <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5" />
-                Filter
+                Dates
                 {(fromDate || toDate) && (
                   <span className="ml-1.5 h-1.5 w-1.5 rounded-full bg-amber-400" />
                 )}
               </Button>
             </PopoverTrigger>
             <PopoverContent align="start" className="w-64 space-y-3">
-              <p className="text-xs font-semibold text-slate-700">Date Range</p>
               <div className="space-y-2">
                 <div className="space-y-1">
-                  <Label className="text-xs">From Date</Label>
+                  <Label className="text-xs">From</Label>
                   <Input
                     type="date"
                     value={fromDate}
@@ -747,7 +735,7 @@ export function POSMenuBar({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs">To Date</Label>
+                  <Label className="text-xs">To</Label>
                   <Input
                     type="date"
                     value={toDate}
@@ -788,8 +776,8 @@ export function POSMenuBar({
                 }
               }}
             >
-              <Search className="mr-1.5 h-3.5 w-8" />
-              Search
+              <Search className="mr-1.5 h-3.5 w-3.5" />
+              Find document
             </Button>
             {searchOpen && (
               <div className="relative">
@@ -798,7 +786,7 @@ export function POSMenuBar({
                   value={searchValue}
                   onChange={(e) => setSearchValue(e.target.value)}
                   placeholder="Invoice no. or customer…"
-                  className="h-6 w-52 pr-7 text-xs "
+                  className="h-8 w-52 pr-7 text-sm"
                 />
                 {isSearching && (
                   <Loader2 className="absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-slate-400" />
@@ -823,11 +811,7 @@ export function POSMenuBar({
 
         <div className="flex flex-1 justify-end gap-2">
           {/* 6 — New document: choose Draft / Quote / Credit Note */}
-          <Button
-            size="sm"
-            className="bg-emerald-600 hover:bg-emerald-700 text-white"
-            onClick={openNewDocument}
-          >
+          <Button size="sm" variant="outline" onClick={openNewDocument}>
             <FilePlus2 className="mr-1.5 h-3.5 w-3.5" />
             New document
           </Button>

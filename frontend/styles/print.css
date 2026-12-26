@@ -2,12 +2,13 @@
 
 /* Default print styles apply to everything */
 @media print {
-  /* Hide everything in the body by default */
-  body > * {
+  /* When a page has a printable container, hide everything else. Pages without one (including
+     the frame react-to-print builds for receipts) must not be blanked. */
+  body:has(> .printable-container) > *:not(.printable-container) {
     display: none !important;
   }
 
-  /* Except for the printable container and its contents */
+  /* Show the printable container and its contents */
   body > .printable-container,
   body > .printable-container * {
     display: block !important;

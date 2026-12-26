@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback, forwardRef, useImperativeHandle } from "react";
-import { Search, User, UserPlus, X, Check, Store } from "lucide-react";
+import { Search, User, X, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -44,6 +44,7 @@ export const POSCustomerSelect = forwardRef<POSCustomerSelectHandle, POSCustomer
     const [showAddDialog, setShowAddDialog] = useState(false);
     const [newCustomer, setNewCustomer] = useState({ name: "", phone: "", email: "" });
     const [isAdding, setIsAdding] = useState(false);
+    const [addError, setAddError] = useState<string | null>(null);
 
     const searchInputRef = useRef<HTMLInputElement>(null);
     const debounceRef = useRef<NodeJS.Timeout | null>(null);
@@ -115,6 +116,7 @@ export const POSCustomerSelect = forwardRef<POSCustomerSelectHandle, POSCustomer
       if (!newCustomer.name.trim()) return;
 
       setIsAdding(true);
+      setAddError(null);
       try {
         const res = await authFetch(getApiUrl(API_ENDPOINTS.CUSTOMERS), {
           method: "POST",
@@ -132,9 +134,12 @@ export const POSCustomerSelect = forwardRef<POSCustomerSelectHandle, POSCustomer
           handleSelect(json.data);
           setShowAddDialog(false);
           setNewCustomer({ name: "", phone: "", email: "" });
+        } else {
+          setAddError(res.status < 500 && json.message ? json.message : "Couldn't add the customer. Try again.");
         }
       } catch (err) {
         console.error("Error adding customer:", err);
+        setAddError("Couldn't add the customer. Try again.");
       } finally {
         setIsAdding(false);
       }
@@ -183,7 +188,7 @@ export const POSCustomerSelect = forwardRef<POSCustomerSelectHandle, POSCustomer
                 variant="ghost"
                 size="icon-sm"
                 onClick={() => handleSelect(null)}
-                className="h-7 w-7 text-slate-400 hover:text-red-500 hover:bg-red-50"
+                className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
                 aria-label="Clear customer"
               >
                 <X className="h-3.5 w-3.5" />
@@ -196,7 +201,7 @@ export const POSCustomerSelect = forwardRef<POSCustomerSelectHandle, POSCustomer
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>Select Customer</DialogTitle>
+              <DialogTitle>Select customer</DialogTitle>
             </DialogHeader>
 
             {/* Search Input */}
@@ -211,59 +216,41 @@ export const POSCustomerSelect = forwardRef<POSCustomerSelectHandle, POSCustomer
               />
             </div>
 
-            {/* Counter Sale Option */}
-            <button
-              onClick={() => handleSelect(null)}
-              className="flex items-center justify-between w-full p-3 rounded-lg border-2 border-amber-200 bg-amber-50 hover:bg-amber-100 transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-amber-200 flex items-center justify-center">
-                  <Store className="h-5 w-5 text-amber-700" />
-                </div>
-                <div className="text-left">
-                  <p className="font-medium text-amber-900">Counter Sale</p>
-                  <p className="text-sm text-amber-700">Counter customer</p>
-                </div>
-              </div>
-              {!selectedCustomer && <Check className="h-5 w-5 text-amber-700" />}
-            </button>
+            {/* Counter sale (no named customer), then search results */}
+            <div className="max-h-72 overflow-auto">
+              <button
+                onClick={() => handleSelect(null)}
+                className="flex w-full items-center justify-between border-b border-border px-3 py-2 text-left hover:bg-accent"
+              >
+                <span className="font-medium">Counter Sale</span>
+                {!selectedCustomer && <Check className="h-4 w-4 text-primary" aria-label="Selected" />}
+              </button>
 
-            {/* Search Results */}
-            <div className="max-h-60 overflow-auto space-y-1">
               {isSearching ? (
                 <div className="flex items-center justify-center py-4">
-                  <div className="h-6 w-6 animate-spin rounded-full border-b-2 border-blue-600" />
+                  <div className="h-6 w-6 animate-spin rounded-full border-b-2 border-primary" />
                 </div>
               ) : searchResults.length > 0 ? (
                 searchResults.map((customer) => (
                   <button
                     key={customer.id}
                     onClick={() => handleSelect(customer)}
-                    className="flex items-center justify-between w-full p-3 rounded-lg border hover:bg-slate-50 transition-colors"
+                    className="flex w-full items-center justify-between border-b border-border px-3 py-2 text-left last:border-b-0 hover:bg-accent"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center">
-                        <User className="h-5 w-5 text-blue-700" />
-                      </div>
-                      <div className="text-left">
-                        <p className="font-medium text-slate-900">{customer.name}</p>
-                        <p className="text-sm text-slate-600">
-                          {customer.phone || customer.email || "No contact info"}
-                        </p>
-                      </div>
+                    <div>
+                      <p className="font-medium">{customer.name}</p>
+                      {(customer.phone || customer.email) && (
+                        <p className="text-sm text-muted-foreground">{customer.phone || customer.email}</p>
+                      )}
                     </div>
                     {selectedCustomer?.id === customer.id && (
-                      <Check className="h-5 w-5 text-blue-700" />
+                      <Check className="h-4 w-4 text-primary" aria-label="Selected" />
                     )}
                   </button>
                 ))
               ) : searchTerm.length >= 2 ? (
-                <p className="text-center text-sm text-slate-500 py-4">No customers found</p>
-              ) : (
-                <p className="text-center text-sm text-slate-500 py-4">
-                  Type to search customers...
-                </p>
-              )}
+                <p className="px-3 py-2 text-sm text-muted-foreground">No customers found</p>
+              ) : null}
             </div>
 
             {/* Add New Customer Button */}
@@ -272,11 +259,11 @@ export const POSCustomerSelect = forwardRef<POSCustomerSelectHandle, POSCustomer
               onClick={() => {
                 setShowAddDialog(true);
                 setNewCustomer({ name: searchTerm, phone: "", email: "" });
+                setAddError(null);
               }}
-              className="w-full gap-2"
+              className="w-full"
             >
-              <UserPlus className="h-4 w-4" />
-              Add New Customer
+              New customer
             </Button>
           </DialogContent>
         </Dialog>
@@ -285,7 +272,7 @@ export const POSCustomerSelect = forwardRef<POSCustomerSelectHandle, POSCustomer
         <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
           <DialogContent className="max-w-sm">
             <DialogHeader>
-              <DialogTitle>Add New Customer</DialogTitle>
+              <DialogTitle>New customer</DialogTitle>
             </DialogHeader>
 
             <div className="space-y-4">
@@ -321,12 +308,18 @@ export const POSCustomerSelect = forwardRef<POSCustomerSelectHandle, POSCustomer
               </div>
             </div>
 
+            {addError && (
+              <p role="alert" className="text-sm text-destructive">
+                {addError}
+              </p>
+            )}
+
             <DialogFooter>
               <Button variant="outline" onClick={() => setShowAddDialog(false)}>
                 Cancel
               </Button>
               <Button onClick={handleAddCustomer} disabled={!newCustomer.name.trim() || isAdding}>
-                {isAdding ? "Adding..." : "Add Customer"}
+                {isAdding ? "Adding..." : "Add customer"}
               </Button>
             </DialogFooter>
           </DialogContent>

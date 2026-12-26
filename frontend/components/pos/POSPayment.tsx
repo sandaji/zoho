@@ -289,7 +289,7 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
           {amountTendered > 0 && (
             <div className="rounded-lg border border-border/50 bg-card p-3">
               <div className="flex justify-between items-center">
-                <span className="text-sm font-medium text-muted-foreground">Change Due</span>
+                <span className="text-sm font-medium text-muted-foreground">Change due</span>
                 <span
                   className={`text-2xl font-bold ${
                     changeAmount < 0 ? "text-destructive" : "text-success"
@@ -299,7 +299,7 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
                 </span>
               </div>
               {amountTendered < grandTotal && (
-                <p className="text-xs text-red-600 mt-1">Amount received is less than the total</p>
+                <p className="text-xs text-destructive mt-1">Amount received is less than the total</p>
               )}
             </div>
           )}
@@ -316,14 +316,13 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
 
       {/* Notes */}
       {docMode !== "SALE" && <div>
-        <Label htmlFor="notes" className="text-xs text-emerald-700">
-          Notes (Optional)
+        <Label htmlFor="notes" className="text-sm font-semibold text-foreground">
+          Notes (optional)
         </Label>
         <Textarea
           id="notes"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
-          placeholder="Add sale notes..."
           className="mt-1 resize-none border-border/70 bg-background/70"
           rows={2}
         />
@@ -360,7 +359,7 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
         <Button
           onClick={onSaveDocument}
           disabled={loading || cartCount === 0}
-          className="w-full h-14 text-lg font-bold bg-blue-600 hover:bg-blue-700"
+          className="h-12 w-full text-lg font-bold"
           size="lg"
         >
           {loading ? (
@@ -386,7 +385,7 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
             variant="outline"
             className="w-full h-12"
           >
-            Convert to Invoice
+            Convert to invoice
           </Button>
         )}
         </>

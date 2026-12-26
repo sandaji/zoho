@@ -75,13 +75,15 @@ export const POSCart: React.FC<POSCartProps> = ({
           <Table>
             <TableHeader className="sticky top-0 z-10 bg-muted/80 backdrop-blur-sm">
               <TableRow>
-                <TableHead className="w-[20%]">Item Code</TableHead>
+                <TableHead className="w-[20%]">Item code</TableHead>
                 <TableHead className="w-[30%]">Name</TableHead>
                 <TableHead className="text-center w-[10%]">Qty</TableHead>
-                <TableHead className="text-center ">Price</TableHead>
-                <TableHead className="text-center w-[5%]">Discount</TableHead>
-                <TableHead className="text-center w-[20%]">Total</TableHead>
-                <TableHead className="text-center w-[5%]">Action</TableHead>
+                <TableHead className="text-right">Price</TableHead>
+                <TableHead className="text-right w-[5%]">Discount</TableHead>
+                <TableHead className="text-right w-[20%]">Total</TableHead>
+                <TableHead className="w-[5%]">
+                  <span className="sr-only">Remove</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

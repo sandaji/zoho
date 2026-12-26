@@ -13,6 +13,7 @@
 
 import { prisma } from "../core/database/db";
 import { AppError, ErrorCode } from "../core/errors/errors";
+import { logger } from "../core/utils/logger";
 import { PDFGenerator } from "./pdf-generator";
 import { getCompanyInfo } from "../config/company.config";
 
@@ -176,7 +177,8 @@ export class DocumentService {
         filename: `${document.documentId}.pdf`,
       };
     } catch (err) {
-      // Puppeteer not available — fall back to HTML
+      // Puppeteer not available — fall back to HTML, and say why in the server log
+      logger.warn({ err, documentId: document.documentId }, "PDF generation failed");
       return {
         format: "html",
         content: html,

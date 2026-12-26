@@ -259,13 +259,15 @@ export class JournalEntryService {
     year: number,
   ): Promise<string> {
     const prefix = `JE-${year}-`;
+    // SPLIT_PART, not SUBSTRING(... FROM $n): an untyped parameter there is read as a
+    // regex pattern instead of a start position, so the highest number was never found.
     const [result] = await client.$queryRaw<
       Array<{ max_sequence: bigint | null }>
     >`
-      SELECT MAX(CAST(SUBSTRING("entry_no" FROM ${prefix.length + 1}) AS BIGINT)) AS max_sequence
+      SELECT MAX(CAST(SPLIT_PART("entry_no", '-', 3) AS BIGINT)) AS max_sequence
       FROM "journal_headers"
       WHERE "entry_no" LIKE ${`${prefix}%`}
-        AND SUBSTRING("entry_no" FROM ${prefix.length + 1}) ~ '^[0-9]+$'
+        AND SPLIT_PART("entry_no", '-', 3) ~ '^[0-9]+$'
     `;
     const nextSequence = (result?.max_sequence ?? 0n) + 1n;
     return `${prefix}${nextSequence.toString().padStart(6, "0")}`;

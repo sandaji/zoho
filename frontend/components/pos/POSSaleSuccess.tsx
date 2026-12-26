@@ -12,16 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import {
-  CheckCircle,
-  Printer,
-  Mail,
-  Download,
-  ShoppingBag,
-  ArrowRight,
-  Loader2,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Printer, Mail, Download, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SaleData } from "@/app/dashboard/pos/page";
@@ -86,13 +77,13 @@ export const POSSaleSuccess: React.FC<POSSaleSuccessProps> = ({
   const handleDownloadPDF = async () => {
     try {
       setIsLoadingPDF(true);
-      const res = await authFetch(`${getApiUrl("/v1/pos/sales")}/${sale.id}/pdf`, {
+      const res = await authFetch(`${getApiUrl("/v1/pos/sales")}/${sale.id}/pdf?format=pdf`, {
         headers: getAuthHeadersWithToken(token || ""),
       });
 
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || "Failed to download PDF");
+      // The server answers with a web page when it cannot build a PDF; never save that as .pdf.
+      if (!res.ok || !res.headers.get("content-type")?.includes("application/pdf")) {
+        throw new Error("Couldn't create the PDF. Press Print and choose Save as PDF instead.");
       }
 
       // Create blob and trigger download
@@ -115,51 +106,43 @@ export const POSSaleSuccess: React.FC<POSSaleSuccessProps> = ({
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={() => {}}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-auto">
+    // Closing (the X or Escape) moves on to the next sale; a stray click outside does nothing.
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onNewSale()}>
+      <DialogContent
+        className="flex max-h-[90vh] max-w-lg flex-col gap-4 sm:max-w-lg"
+        onInteractOutside={(e) => e.preventDefault()}
+      >
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 text-2xl">
-            <CheckCircle className="h-8 w-8 text-green-600" />
-            Sale Completed Successfully!
-          </DialogTitle>
-          <DialogDescription className="sr-only">
-            Summary and receipt for invoice {sale.invoice_no}
-          </DialogDescription>
+          <DialogTitle className="text-xl">Sale complete</DialogTitle>
+          <DialogDescription>Invoice {sale.invoice_no}</DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-6 py-4">
-          {/* Sale Summary */}
-          <div className="rounded-lg bg-green-50 p-6 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-slate-600">Invoice Number</span>
-              <Badge className="text-lg px-4 py-1">{sale.invoice_no}</Badge>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-slate-600">Total Amount</span>
-              <span className="text-3xl font-bold text-green-600">
-                {formatCurrency(sale.total)}
-              </span>
-            </div>
-            {sale.payment_method === "cash" && changeAmount > 0 && (
-              <div className="flex items-center justify-between pt-2 border-t">
-                <span className="text-sm text-slate-600">Change Given</span>
-                <span className="text-2xl font-bold text-blue-600">
-                  {formatCurrency(changeAmount)}
-                </span>
-              </div>
+        {/* What the cashier needs now: the change to hand back, otherwise the total taken */}
+        <div className="flex items-end justify-between gap-4">
+          <span className="text-sm text-muted-foreground">
+            {sale.payment_method === "cash" && changeAmount > 0
+              ? `Change due on ${formatCurrency(sale.total)}`
+              : "Total paid"}
+          </span>
+          <span className="text-3xl font-bold tabular-nums text-success">
+            {formatCurrency(
+              sale.payment_method === "cash" && changeAmount > 0 ? changeAmount : sale.total
             )}
-          </div>
+          </span>
+        </div>
 
-          {/* Receipt Preview */}
-          <div ref={receiptRef} className="rounded-lg border bg-white p-8 shadow-inner">
+        {/* Receipt preview scrolls; the actions below stay in view */}
+        <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border border-border">
+          <div ref={receiptRef} className="bg-white p-5 print:mx-auto print:max-w-[80mm] print:p-2">
             <ReceiptContent sale={sale} changeAmount={changeAmount} />
           </div>
+        </div>
 
-          {/* Action Buttons */}
-          <div className="grid grid-cols-2 gap-3">
-            <Button variant="outline" onClick={handlePrint} className="h-12">
+        <div className="space-y-2">
+          <div className="grid grid-cols-3 gap-2">
+            <Button variant="outline" onClick={handlePrint}>
               <Printer className="mr-2 h-4 w-4" />
-              Print Receipt
+              Print
             </Button>
             <Button
               variant="outline"
@@ -167,36 +150,29 @@ export const POSSaleSuccess: React.FC<POSSaleSuccessProps> = ({
                 setEmailAddress(channel === "EMAIL" ? "" : sale.customer?.phone ?? "");
                 setEmailDialogOpen(true);
               }}
-              className="h-12"
             >
               <Mail className="mr-2 h-4 w-4" />
-              Send Receipt
+              Send
             </Button>
-            <Button
-              variant="outline"
-              onClick={handleDownloadPDF}
-              disabled={isLoadingPDF}
-              className="h-12"
-            >
+            <Button variant="outline" onClick={handleDownloadPDF} disabled={isLoadingPDF}>
               {isLoadingPDF ? (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               ) : (
                 <Download className="mr-2 h-4 w-4" />
               )}
-              {isLoadingPDF ? "Downloading..." : "Download PDF"}
-            </Button>
-            <Button onClick={onNewSale} className="h-12 bg-green-600 hover:bg-green-700">
-              <ShoppingBag className="mr-2 h-4 w-4" />
-              New Sale
-              <ArrowRight className="ml-2 h-4 w-4" />
+              PDF
             </Button>
           </div>
+          <Button autoFocus onClick={onNewSale} className="h-12 w-full text-lg font-bold">
+            New sale
+          </Button>
+        </div>
 
           {/* Email Receipt Dialog */}
           <Dialog open={emailDialogOpen} onOpenChange={setEmailDialogOpen}>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Send Receipt</DialogTitle>
+                <DialogTitle>Send receipt</DialogTitle>
                 <DialogDescription>
                   Send the receipt for invoice {sale.invoice_no} by SMS, WhatsApp or email
                 </DialogDescription>
@@ -220,7 +196,7 @@ export const POSSaleSuccess: React.FC<POSSaleSuccessProps> = ({
                   </select>
                 </div>
                 <div>
-                  <Label htmlFor="email">{channel === "EMAIL" ? "Customer Email" : "Customer Phone"}</Label>
+                  <Label htmlFor="email">{channel === "EMAIL" ? "Customer email" : "Customer phone"}</Label>
                   <Input
                     id="email"
                     type={channel === "EMAIL" ? "email" : "tel"}
@@ -261,11 +237,13 @@ export const POSSaleSuccess: React.FC<POSSaleSuccessProps> = ({
               </div>
             </DialogContent>
           </Dialog>
-        </div>
       </DialogContent>
     </Dialog>
   );
 };
+
+const amount = (value: number) =>
+  value.toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 // Receipt Content Component for Printing
 const ReceiptContent: React.FC<{
@@ -328,11 +306,9 @@ const ReceiptContent: React.FC<{
 
       {/* Items */}
       <div className="space-y-2">
-        <div className="grid grid-cols-12 gap-1 font-bold text-xs border-b pb-1">
-          <div className="col-span-6">Item</div>
-          <div className="col-span-2 text-center">Qty</div>
-          <div className="col-span-2 text-right">Price</div>
-          <div className="col-span-2 text-right">Total</div>
+        <div className="flex justify-between font-bold text-xs border-b pb-1">
+          <span>Item</span>
+          <span>Total (KSh)</span>
         </div>
         {sale.items.map((item, index) => {
           // The totals section subtracts the combined line and order discounts,
@@ -343,12 +319,16 @@ const ReceiptContent: React.FC<{
             item.subtotal !== undefined && item.tax_amount !== undefined
               ? item.subtotal + item.tax_amount
               : Math.floor(item.quantity * item.unit_price);
+          // Name on its own line so long amounts can never overlap, on screen or on a narrow slip.
           return (
-            <div key={index} className="grid grid-cols-12 gap-1 text-xs">
-              <div className="col-span-6">{item.name}</div>
-              <div className="col-span-2 text-center">{item.quantity}</div>
-              <div className="col-span-2 text-right">{formatCurrency(item.unit_price)}</div>
-              <div className="col-span-2 text-right">{formatCurrency(lineTotal)}</div>
+            <div key={index} className="text-xs">
+              <div>{item.name}</div>
+              <div className="flex justify-between gap-2">
+                <span>
+                  {item.quantity} x {amount(item.unit_price)}
+                </span>
+                <span>{amount(lineTotal)}</span>
+              </div>
             </div>
           );
         })}
@@ -396,9 +376,10 @@ const ReceiptContent: React.FC<{
         )}
         {sale.payment_method === "cash" && (
           <>
+            {/* The server records the amount applied to the sale; the slip shows the cash handed over. */}
             <div className="flex justify-between">
-              <span>Amount Paid:</span>
-              <span>{formatCurrency(sale.amount_paid)}</span>
+              <span>Cash received:</span>
+              <span>{formatCurrency(sale.total + Math.max(0, changeAmount))}</span>
             </div>
             {changeAmount > 0 && (
               <div className="flex justify-between font-bold">

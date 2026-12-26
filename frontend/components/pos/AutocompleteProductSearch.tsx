@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { getApiUrl, API_ENDPOINTS } from "@/lib/api-config";
 import { getAuthHeadersWithToken } from "@/lib/api-utils";
-import { Package, Loader2, Search, AlertCircle } from "lucide-react";
+import { Loader2, Search, AlertCircle } from "lucide-react";
 import { authFetch } from "@/lib/api-client";
 
 interface Product {
@@ -239,16 +239,17 @@ export function AutocompleteProductSearch({
     }, 100);
   };
 
+  // Only low and empty stock are coloured; normal stock is plain text.
   const getStockColor = (available: number) => {
-    if (available === 0) return "text-red-600";
-    if (available <= 5) return "text-orange-600";
-    return "text-green-600";
+    if (available === 0) return "text-destructive";
+    if (available <= 5) return "text-warning";
+    return "text-muted-foreground";
   };
 
   const getStockLabel = (available: number) => {
-    if (available === 0) return "Out of Stock";
-    if (available <= 5) return "Low Stock";
-    return "In Stock";
+    if (available === 0) return "Out of stock";
+    const count = available.toLocaleString("en-KE");
+    return available <= 5 ? `Only ${count} left` : `${count} in stock`;
   };
 
   return (
@@ -280,7 +281,7 @@ export function AutocompleteProductSearch({
 
       {/* Error message */}
       {error && (
-        <div className="mt-2 flex items-center gap-2 rounded-md bg-red-50 p-2 text-sm text-red-600">
+        <div role="alert" className="mt-2 flex items-center gap-2 text-sm text-destructive">
           <AlertCircle className="h-4 w-4" />
           <span>{error}</span>
         </div>
@@ -296,76 +297,41 @@ export function AutocompleteProductSearch({
                 onClick={() => selectProduct(product)}
                 onMouseEnter={() => setActiveIndex(index)}
                 className={cn(
-                  "flex w-full items-center justify-between gap-4 border-b p-3 text-left transition-colors last:border-b-0",
-                  index === activeIndex ? "bg-primary text-primary-foreground" : "hover:bg-muted",
-                  product.available === 0 && "opacity-50"
+                  "flex w-full items-center justify-between gap-4 border-b border-border border-l-2 border-l-transparent px-3 py-2 text-left last:border-b-0",
+                  index === activeIndex && "border-l-primary bg-accent",
+                  product.available === 0 && "cursor-not-allowed"
                 )}
                 disabled={product.available === 0}
               >
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <div
-                    className={cn(
-                      "flex h-10 w-10 shrink-0 items-center justify-center rounded-md",
-                      index === activeIndex ? "bg-primary-foreground/10" : "bg-muted"
-                    )}
-                  >
-                    <Package
-                      className={cn(
-                        "h-5 w-5",
-                        index === activeIndex ? "text-primary-foreground" : "text-muted-foreground"
-                      )}
-                    />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium">{product.name}</p>
+                  <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                    <span className="font-mono">{product.sku}</span>
+                    {product.category && <span className="truncate">{product.category}</span>}
                   </div>
-
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium">{product.name}</p>
-                    <div className="flex items-center gap-2 text-sm opacity-90">
-                      <span className="font-mono">{product.sku}</span>
-                      {product.category && (
-                        <>
-                          <span>•</span>
-                          <span className="truncate">{product.category}</span>
-                        </>
-                      )}
-                    </div>
-                    {showDescription && product.description && (
-                      <p className="mt-0.5 truncate text-xs opacity-75">{product.description}</p>
-                    )}
-                  </div>
+                  {showDescription && product.description && (
+                    <p className="mt-0.5 truncate text-xs text-muted-foreground">{product.description}</p>
+                  )}
                 </div>
 
-                <div className="flex shrink-0 flex-col items-end gap-1">
-                  <span className="text-lg font-bold">
-                    KSh {(product.unit_price || 0).toLocaleString()}
+                <div className="flex shrink-0 flex-col items-end tabular-nums">
+                  <span className="font-semibold">
+                    KSh {(product.unit_price || 0).toLocaleString("en-KE")}
                   </span>
-                  <span
-                    className={cn(
-                      "text-xs font-medium",
-                      index === activeIndex ? "opacity-90" : getStockColor(product.available)
-                    )}
-                  >
-                    {product.available} {getStockLabel(product.available)}
+                  <span className={cn("text-xs", getStockColor(product.available))}>
+                    {getStockLabel(product.available)}
                   </span>
                 </div>
               </button>
             ))}
-          </div>
-
-          {/* Navigation hint */}
-          <div className="border-t bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
-            Use <kbd className="rounded bg-background px-1 py-0.5 font-mono">↑↓</kbd> to navigate •{" "}
-            <kbd className="rounded bg-background px-1 py-0.5 font-mono">Enter</kbd> to select •{" "}
-            <kbd className="rounded bg-background px-1 py-0.5 font-mono">Esc</kbd> to close
           </div>
         </Card>
       )}
 
       {/* No results message */}
       {isOpen && !loading && results.length === 0 && query && (
-        <Card className="absolute z-50 mt-2 w-full p-4 text-center">
-          <Package className="mx-auto mb-2 h-8 w-8 text-muted-foreground" />
-          <p className="text-sm font-medium">No products found</p>
-          <p className="text-xs text-muted-foreground">Try searching by name, SKU, or barcode</p>
+        <Card className="absolute z-50 mt-2 w-full p-3">
+          <p className="text-sm text-muted-foreground">No products found</p>
         </Card>
       )}
     </div>

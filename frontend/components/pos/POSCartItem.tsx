@@ -4,9 +4,8 @@
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Table, TableCell, TableRow } from "@/components/ui/table";
-import { Trash2, Plus, Minus, Percent, DollarSign } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { TableCell, TableRow } from "@/components/ui/table";
+import { Trash2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -72,17 +71,7 @@ export const POSCartItem: React.FC<POSCartItemProps> = ({
 
   return (
     <TableRow className="odd:bg-muted/25 even:bg-transparent border-b border-border/50 hover:bg-accent/70">
-      <TableCell>
-        <div>
-          <p className="text-xs font-bold text-foreground">{item.sku}</p>
-          {/*   <Badge
-             variant="success"
-            className="mt-1 text-xs bg-green-400/10 px-1 py-1 text-green-400"
-          >
-             {item.available} Available 
-          </Badge>*/}
-        </div>
-      </TableCell>
+      <TableCell className="text-xs text-muted-foreground">{item.sku}</TableCell>
       <TableCell>
         <div>
           <p className="font-medium text-foreground">{item.name}</p>
@@ -95,12 +84,13 @@ export const POSCartItem: React.FC<POSCartItemProps> = ({
             value={item.quantity}
             onChange={(e) => onUpdateQuantity(item.productId, parseInt(e.target.value) || 0)}
             className="w-16 text-center h-8"
+            aria-label={`Quantity of ${item.name}`}
             min="1"
             max={item.available}
           />
         </div>
       </TableCell>
-      <TableCell className="text-right font-medium">
+      <TableCell className="text-right font-medium tabular-nums">
         <div className="flex flex-col items-end gap-1">
           {editablePrice && onUpdatePrice ? (
             <Input
@@ -114,25 +104,28 @@ export const POSCartItem: React.FC<POSCartItemProps> = ({
                 if (Number.isFinite(n) && n >= 0) onUpdatePrice(item.productId, n);
               }}
               className="h-8 w-24 text-right"
+              aria-label={`Price of ${item.name}`}
             />
           ) : (
-            <span>{item.unit_price}</span>
+            <span>{item.unit_price.toLocaleString("en-KE")}</span>
           )}
           {/* A lower price or any discount needs an approved request before the sale or document is saved. */}
           {priceStatus !== "none" && (
             <div className="text-[11px] font-normal leading-tight">
               {item.catalog_price != null && (
-                <span className="text-muted-foreground">List {item.catalog_price}</span>
+                <span className="block text-muted-foreground">
+                  List {item.catalog_price.toLocaleString("en-KE")}
+                </span>
               )}
-              {priceStatus === "approved" && <span className="ml-1 text-success">· approved</span>}
-              {priceStatus === "pending" && <span className="ml-1 text-amber-600">· awaiting approval</span>}
+              {priceStatus === "approved" && <span className="block text-success">Approved</span>}
+              {priceStatus === "pending" && <span className="block text-warning">Awaiting approval</span>}
               {priceStatus === "needed" && (
                 <button
                   type="button"
-                  className="ml-1 text-primary underline"
+                  className="block text-primary underline"
                   onClick={() => onRequestOverride?.(item)}
                 >
-                  needs approval - request
+                  Request approval
                 </button>
               )}
             </div>
@@ -145,23 +138,24 @@ export const POSCartItem: React.FC<POSCartItemProps> = ({
             <Button
               variant="ghost"
               size="sm"
-              className="h-8 px-2"
+              className="h-8 px-2 tabular-nums"
               onClick={handleOpenDiscountDialog}
+              aria-label={`Discount on ${item.name}`}
             >
               {item.discount > 0 ? (
-                <span className="font-medium text-success">{item.discount}</span>
+                <span className="font-medium text-success">{item.discount.toLocaleString("en-KE")}</span>
               ) : (
-                <span className="text-muted-foreground">0</span>
+                <span className="text-muted-foreground">Add</span>
               )}
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Apply Discount to {item.name}</DialogTitle>
+              <DialogTitle>Discount for {item.name}</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div>
-                <Label>Discount Type</Label>
+                <Label>Discount type</Label>
                 <div className="flex gap-2 mt-2">
                   <Button
                     type="button"
@@ -169,8 +163,7 @@ export const POSCartItem: React.FC<POSCartItemProps> = ({
                     className="flex-1"
                     onClick={() => setDiscountType("percent")}
                   >
-                    <Percent className="h-4 w-4 mr-2" />
-                    Percentage
+                    Percent
                   </Button>
                   <Button
                     type="button"
@@ -178,13 +171,12 @@ export const POSCartItem: React.FC<POSCartItemProps> = ({
                     className="flex-1"
                     onClick={() => setDiscountType("amount")}
                   >
-                    <DollarSign className="h-4 w-4 mr-2" />
-                    Fixed Amount
+                    Amount (KSh)
                   </Button>
                 </div>
               </div>
               <div>
-                <Label>Discount Value</Label>
+                <Label>{discountType === "percent" ? "Discount (%)" : "Discount (KSh)"}</Label>
                 <Input
                   type="number"
                   value={discountValue}
@@ -193,25 +185,28 @@ export const POSCartItem: React.FC<POSCartItemProps> = ({
                   className="mt-2"
                 />
               </div>
-              <div className="text-sm text-slate-600 bg-slate-50 p-3 rounded">
-                Line Total: {formatCurrency(item.quantity * item.unit_price)}
+              <div className="text-sm text-muted-foreground">
+                Line total: {formatCurrency(item.quantity * item.unit_price)}
                 <br />
-                After Discount: {formatCurrency(lineTotal)}
+                After discount: {formatCurrency(lineTotal)}
               </div>
               <Button onClick={handleApplyDiscount} className="w-full">
-                Apply Discount
+                Apply discount
               </Button>
             </div>
           </DialogContent>
         </Dialog>
       </TableCell>
-      <TableCell className="text-center font-medium text-foreground">{lineTotal}</TableCell>
+      <TableCell className="text-right font-semibold tabular-nums text-foreground">
+        {lineTotal.toLocaleString("en-KE")}
+      </TableCell>
       <TableCell className="text-center">
         <Button
           variant="ghost"
           size="icon"
           className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:text-destructive"
           onClick={() => onRemove(item.productId)}
+          aria-label={`Remove ${item.name}`}
         >
           <Trash2 className="h-4 w-4" />
         </Button>
