@@ -91,6 +91,13 @@ const COLUMNS: { key: SortKey; label: string; align?: "right"; className?: strin
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+/** Turns a stored code such as CREDIT_NOTE into "Credit note". */
+function label(code: string): string {
+  if (code === "QUOTE") return "Quotation";
+  const text = (code ?? "").replace(/_/g, " ").toLowerCase();
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 function todayISO(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -154,12 +161,7 @@ export default function PosTransactionsPage() {
     key: "issueDate",
     dir: "desc",
   });
-  const [now, setNow] = useState(new Date());
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(timer);
-  }, []);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) router.push("/auth/pos-login");
@@ -177,6 +179,7 @@ export default function PosTransactionsPage() {
   const fetchDocuments = useCallback(async () => {
     if (!token || !branchId) return;
     setLoading(true);
+    setLoadError(false);
     try {
       const params = new URLSearchParams({ branchId });
       // A salesman only ever sees their own transactions
@@ -192,6 +195,8 @@ export default function PosTransactionsPage() {
       const json = await res.json();
       if (!res.ok || !json.success) {
         toast(json.error?.message || json.message || "Failed to load transactions", "error");
+        setLoadError(true);
+        setDocuments([]);
         return;
       }
       const raw = json.data;
@@ -199,6 +204,8 @@ export default function PosTransactionsPage() {
       setSelectedId(null);
     } catch {
       toast("Failed to load transactions", "error");
+      setLoadError(true);
+      setDocuments([]);
     } finally {
       setLoading(false);
     }
@@ -276,8 +283,8 @@ export default function PosTransactionsPage() {
         safeFormatDate(d.issueDate, { dateStyle: "short" }),
         d.customer?.name ?? "Counter Customer",
         d.customer?.phone ?? "",
-        d.type,
-        d.status,
+        label(d.type),
+        label(d.status),
         d.total,
         d.balance,
         d.notes ?? "",
@@ -313,21 +320,23 @@ export default function PosTransactionsPage() {
     <div className="flex min-h-screen flex-col bg-background">
       {/* ── Menu ── */}
       <div className="flex items-center gap-1 border-b bg-card px-3 py-1">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="sm" disabled={isOverview}>
-              Transactions <ChevronDown className="ml-1 h-3.5 w-3.5" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuItem onClick={() => router.push("/dashboard/pos?new=quote")}>
-              Sales Quotation
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => router.push("/dashboard/pos?view=credit_note")}>
-              Credit Note
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {!isOverview && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm">
+                Transactions <ChevronDown className="ml-1 h-3.5 w-3.5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem onClick={() => router.push("/dashboard/pos?new=quote")}>
+                Sales Quotation
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => router.push("/dashboard/pos?view=credit_note")}>
+                Credit Note
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
         {isOverview && (
           <Button variant="ghost" size="sm" onClick={() => router.push("/dashboard/pos/overview")}>
             Overview
@@ -340,9 +349,9 @@ export default function PosTransactionsPage() {
         <div>
           <h1 className="text-2xl font-extrabold tracking-wide">SWIFTPOS</h1>
           <p className="text-xs text-cyan-300">
-            Welcome, {user.name}
-            {user.branch?.name ? ` [${user.branch.name}]` : ""}
-            {isOverview ? " · all salesmen (view only)" : ""}
+            {user.name}
+            {user.branch?.name ? `, ${user.branch.name}` : ""}
+            {isOverview ? " (view only)" : ""}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -360,7 +369,7 @@ export default function PosTransactionsPage() {
             className="text-white hover:bg-white/10 hover:text-white"
             onClick={exportCsv}
           >
-            <Download className="mr-1.5 h-4 w-4" /> Excel
+            <Download className="mr-1.5 h-4 w-4" /> Export CSV
           </Button>
           <Button
             variant="ghost"
@@ -456,14 +465,6 @@ export default function PosTransactionsPage() {
             className="h-9"
           />
         </label>
-
-        <div className="text-right text-xs leading-tight text-muted-foreground">
-          <div>{now.toLocaleDateString("en-US", { weekday: "long" })}</div>
-          <div>
-            {now.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}
-          </div>
-          <div>{now.toLocaleTimeString("en-GB")}</div>
-        </div>
       </div>
 
       {/* ── Row actions ── */}
@@ -501,14 +502,16 @@ export default function PosTransactionsPage() {
                 {COLUMNS.map((c) => (
                   <th
                     key={c.key}
-                    onClick={() => toggleSort(c.key)}
+                    aria-sort={sort.key === c.key ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
                     className={cn(
-                      "cursor-pointer select-none whitespace-nowrap border-b px-3 py-2 font-semibold",
+                      "select-none whitespace-nowrap border-b px-3 py-2 font-semibold",
                       c.align === "right" ? "text-right" : "text-left",
                     )}
                   >
-                    {c.label}
-                    {sort.key === c.key && (sort.dir === "asc" ? " ▲" : " ▼")}
+                    <button type="button" className="cursor-pointer font-semibold" onClick={() => toggleSort(c.key)}>
+                      {c.label}
+                      {sort.key === c.key && (sort.dir === "asc" ? " ▲" : " ▼")}
+                    </button>
                   </th>
                 ))}
               </tr>
@@ -518,6 +521,15 @@ export default function PosTransactionsPage() {
                 <tr>
                   <td colSpan={COLUMNS.length} className="p-10 text-center">
                     <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />
+                  </td>
+                </tr>
+              ) : loadError ? (
+                <tr>
+                  <td colSpan={COLUMNS.length} className="p-10 text-center">
+                    <p className="mb-3 text-muted-foreground">Couldn't load transactions</p>
+                    <Button variant="outline" size="sm" onClick={() => void fetchDocuments()}>
+                      Try again
+                    </Button>
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
@@ -532,6 +544,12 @@ export default function PosTransactionsPage() {
                     key={d.id}
                     onClick={() => setSelectedId(d.id)}
                     onDoubleClick={() => openDocument(d)}
+                    tabIndex={0}
+                    aria-selected={d.id === selectedId}
+                    onFocus={() => setSelectedId(d.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") openDocument(d);
+                    }}
                     className={cn(
                       "cursor-pointer border-b",
                       d.id === selectedId ? "bg-amber-200 dark:bg-amber-500/30" : "hover:bg-muted/60",
@@ -544,7 +562,7 @@ export default function PosTransactionsPage() {
                     </td>
                     <td className="px-3 py-1.5">{d.customer?.name ?? "Counter Customer"}</td>
                     <td className="px-3 py-1.5">{d.customer?.phone || "-"}</td>
-                    <td className="px-3 py-1.5">{d.type}</td>
+                    <td className="px-3 py-1.5">{label(d.type)}</td>
                     <td className="px-3 py-1.5">
                       {d.pendingApproval ? (
                         <span
@@ -554,11 +572,11 @@ export default function PosTransactionsPage() {
                           {d.pendingApproval.label}
                         </span>
                       ) : (
-                        d.status
+                        label(d.status)
                       )}
                     </td>
-                    <td className="px-3 py-1.5 text-right">{formatCurrency(d.total)}</td>
-                    <td className="px-3 py-1.5 text-right">{formatCurrency(d.balance)}</td>
+                    <td className="px-3 py-1.5 text-right tabular-nums">{formatCurrency(d.total)}</td>
+                    <td className="px-3 py-1.5 text-right tabular-nums">{formatCurrency(d.balance)}</td>
                     <td className="px-3 py-1.5">{d.notes || "-"}</td>
                     <td className="px-3 py-1.5">{d.createdBy?.name || "-"}</td>
                   </tr>
@@ -572,7 +590,7 @@ export default function PosTransactionsPage() {
       {/* ── Footer ── */}
       <div className="flex items-center justify-between border-t bg-card px-4 py-2 text-xs text-muted-foreground">
         <span>
-          {rows.length} transaction{rows.length !== 1 ? "s" : ""} · double-click a row to open it
+          {rows.length} transaction{rows.length !== 1 ? "s" : ""}. Double-click a row or press Enter to open it.
         </span>
         <span className="font-medium text-foreground">Total {formatCurrency(totalAmount)}</span>
       </div>

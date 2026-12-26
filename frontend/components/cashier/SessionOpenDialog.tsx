@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -85,7 +85,7 @@ export function SessionOpenDialog({
       }
 
       if (balance > 1000000) {
-        setLocalError('Opening balance cannot exceed 1,000,000 KES');
+        setLocalError('Opening balance cannot exceed KSh 1,000,000');
         return;
       }
 
@@ -112,16 +112,19 @@ export function SessionOpenDialog({
     onOpenChange(false);
   };
 
-  const displayError = localError || error;
+  // Show permission refusals in plain words, without the internal permission code
+  const rawError = localError || error;
+  const displayError = rawError?.startsWith('Permission denied')
+    ? "Your account isn't allowed to open a cashier session. Ask your administrator."
+    : rawError === 'Failed to fetch'
+      ? "Can't reach the server. Try again in a moment."
+      : rawError;
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Open Cashier Session</DialogTitle>
-          <DialogDescription>
-            Enter your opening balance to start a new cashier session.
-          </DialogDescription>
+          <DialogTitle>Open cashier session</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
@@ -135,7 +138,7 @@ export function SessionOpenDialog({
 
           {/* Opening Balance Input */}
           <div className="space-y-2">
-            <Label htmlFor="opening-balance">Opening Balance (KES)</Label>
+            <Label htmlFor="opening-balance">Opening cash (KSh)</Label>
             <Input
               id="opening-balance"
               type="number"
@@ -148,17 +151,13 @@ export function SessionOpenDialog({
               step="0.01"
               className="text-lg"
             />
-            <p className="text-sm text-gray-500">
-              Enter the amount of cash you are starting with
-            </p>
           </div>
 
           {/* Notes Input */}
           <div className="space-y-2">
-            <Label htmlFor="notes">Notes (Optional)</Label>
+            <Label htmlFor="notes">Notes (optional)</Label>
             <Textarea
               id="notes"
-              placeholder="e.g., Starting with petty cash, etc."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               disabled={isLoading}
@@ -178,7 +177,7 @@ export function SessionOpenDialog({
           </Button>
           <Button onClick={handleSubmit} disabled={isLoading}>
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {isLoading ? 'Opening...' : 'Open Session'}
+            {isLoading ? 'Opening...' : 'Open session'}
           </Button>
         </DialogFooter>
       </DialogContent>

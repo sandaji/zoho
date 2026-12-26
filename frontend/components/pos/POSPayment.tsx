@@ -124,15 +124,9 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
   ];
 
   return (
-    <div className="space-y-4">
-      {/* Header */}
-      <div className="flex items-center gap-2 border-b border-border/50 pb-3">
-        <CreditCard className="h-5 w-5 text-primary" />
-        <h3 className="font-semibold text-foreground">Payment & Checkout</h3>
-      </div>
-
-      {/* Order Summary - Strong Emerald */}
-      <div className="space-y-2 rounded-xl border border-primary/15 bg-primary/5 p-4">
+    <div className="space-y-3">
+      {/* Order summary */}
+      <div className="space-y-1 border-b border-border/50 pb-3">
         <div className="flex justify-between text-sm">
           <span className="text-muted-foreground">Subtotal (excl. VAT)</span>
           <span className="font-medium text-foreground">{formatCurrency(subtotal)}</span>
@@ -156,10 +150,11 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
         </div>
       </div>
 
-      {/* Whole-Order Discount — separate from per-item discounts above */}
-      {showPaymentControls && <div className="space-y-2">
+      {/* Whole-order discount and payment method share a row to keep the panel short */}
+      {showPaymentControls && <div className="grid grid-cols-2 items-start gap-3">
+      <div className="space-y-1">
         <Label htmlFor="orderDiscount" className="text-sm font-semibold text-foreground">
-          Order Discount (KES)
+          Order discount (KSh)
         </Label>
         <Input
           id="orderDiscount"
@@ -183,11 +178,11 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
           <p className="text-xs text-amber-700">Awaiting approval. It will unlock here once approved.</p>
         )}
         {orderDiscountStatus === "approved" && <p className="text-xs text-success">Discount approved.</p>}
-      </div>}
+      </div>
 
-      {/* Payment Method */}
-      {showPaymentControls && <div className="space-y-2">
-        <Label className="text-sm font-semibold text-foreground">Payment Method</Label>
+      {/* Payment method */}
+      <div className="space-y-1">
+        <Label className="text-sm font-semibold text-foreground">Payment method</Label>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
@@ -224,6 +219,7 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
+      </div>
       </div>}
 
       {showPaymentControls && needsExternalConfirmation && (
@@ -256,10 +252,10 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
 
       {/* Cash Payment Details */}
       {docMode === "SALE" && paymentMethod === "cash" && (
-        <div className="space-y-3 rounded-xl border border-border/60 bg-muted/35 p-4">
+        <div className="space-y-2">
           <div>
             <Label htmlFor="amountTendered" className="text-sm font-semibold text-foreground">
-              Amount Tendered
+              Amount received (KSh)
             </Label>
             <Input
               id="amountTendered"
@@ -267,7 +263,7 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
               value={amountTendered || ""}
               onChange={(e) => setAmountTendered(parseFloat(e.target.value) || 0)}
               placeholder="0.00"
-              className="mt-2 border-border/70 bg-background/70 text-lg font-bold"
+              className="mt-1 border-border/70 bg-background/70 text-lg font-bold"
               min="0"
               step="0.01"
             />
@@ -303,7 +299,7 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
                 </span>
               </div>
               {amountTendered < grandTotal && (
-                <p className="text-xs text-red-600 mt-1">Insufficient amount tendered</p>
+                <p className="text-xs text-red-600 mt-1">Amount received is less than the total</p>
               )}
             </div>
           )}
@@ -312,7 +308,7 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
 
       {canConvertDocument && docMode !== "SALE" && (
         <div className="space-y-2 rounded-lg border border-border/60 bg-muted/30 p-3">
-          <Label htmlFor="invoiceAmountPaid">Amount received (KES)</Label>
+          <Label htmlFor="invoiceAmountPaid">Amount received (KSh)</Label>
           <Input id="invoiceAmountPaid" type="number" min="0" step="1" value={amountTendered || ""} onChange={(e) => setAmountTendered(Math.max(0, Number(e.target.value) || 0))} placeholder="0" />
           <p className="text-xs text-muted-foreground">Outstanding balance and any change are calculated automatically.</p>
         </div>
@@ -333,8 +329,9 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
         />
       </div>}
 
-      {/* Checkout Button - changes based on document mode */}
+      {/* Checkout button, kept in view while the panel scrolls */}
       {docMode === "SALE" ? (
+        <div className="sticky bottom-0 bg-card py-1">
         <Button
           onClick={onCheckout}
           disabled={
@@ -342,7 +339,7 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
             || (needsExternalConfirmation && !externalPaymentReady)
             || orderDiscountStatus === "needed" || orderDiscountStatus === "pending"
           }
-          className="h-14 w-full text-lg font-bold"
+          className="h-12 w-full text-lg font-bold"
           size="lg"
         >
           {loading ? (
@@ -353,10 +350,11 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
           ) : (
             <>
               <CheckCircle2 className="mr-2 h-5 w-5" />
-              Complete Sale
+              Complete sale
             </>
           )}
         </Button>
+        </div>
       ) : (
         <>
         <Button
@@ -373,7 +371,7 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
           ) : (
             <>
               <FileText className="mr-2 h-5 w-5" />
-              Save {docMode === "DRAFT" ? "Draft" : "Quote"}
+              Save {docMode === "DRAFT" ? "draft" : "quotation"}
             </>
           )}
         </Button>
@@ -395,15 +393,9 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
       )}
 
       {/* Keyboard Shortcut Hints */}
-      <div className="text-xs text-center text-emerald-700 space-y-1">
-        {canConvertDocument ? (
-          <p>F9: Convert to Invoice • F4: Clear Cart • ESC: Focus Search</p>
-        ) : docMode === "SALE" ? (
-          <p>F4: Clear Cart • ESC: Focus Search</p>
-        ) : (
-          <p>F4: Clear Cart • ESC: Focus Search</p>
-        )}
-      </div>
+      <p className="text-center text-xs text-muted-foreground">
+        {canConvertDocument && "F9 converts to invoice. "}F4 clears the cart. Esc returns to search.
+      </p>
     </div>
   );
 };

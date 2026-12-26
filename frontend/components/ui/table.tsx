@@ -5,6 +5,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const TableSectionContext = React.createContext<"header" | "body" | null>(null);
+const TableNumberedContext = React.createContext(false);
 
 function hasColSpanChild(children: React.ReactNode) {
   const rows = React.Children.toArray(children);
@@ -13,15 +14,18 @@ function hasColSpanChild(children: React.ReactNode) {
     "colSpan" in rows[0].props;
 }
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+/** Set `numbered` to add a "#" column, for lists where staff refer to line numbers. */
+function Table({ className, numbered = false, ...props }: React.ComponentProps<"table"> & { numbered?: boolean }) {
   return (
-    <div data-slot="table-container" className="relative w-full overflow-x-auto">
-      <table
-        data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
-        {...props}
-      />
-    </div>
+    <TableNumberedContext.Provider value={numbered}>
+      <div data-slot="table-container" className="relative w-full overflow-x-auto">
+        <table
+          data-slot="table"
+          className={cn("w-full caption-bottom text-sm", className)}
+          {...props}
+        />
+      </div>
+    </TableNumberedContext.Provider>
   );
 }
 
@@ -61,7 +65,8 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
 
 function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
   const section = React.useContext(TableSectionContext);
-  const addIndex = section !== null && !hasColSpanChild(props.children);
+  const numbered = React.useContext(TableNumberedContext);
+  const addIndex = numbered && section !== null && !hasColSpanChild(props.children);
   return (
     <tr
       data-slot="table-row"

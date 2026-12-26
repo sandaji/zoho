@@ -600,7 +600,7 @@ export default function PurchaseOrderDetailPage() {
             <CardTitle className="text-lg">Line Items</CardTitle>
           </CardHeader>
           <CardContent className="pt-0 p-0">
-            <Table>
+            <Table numbered>
               <TableHeader>
                 <TableRow className="border-slate-200 hover:bg-transparent">
                   <TableHead className="h-12 text-slate-700 font-semibold pl-6">Product</TableHead>

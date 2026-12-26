@@ -197,6 +197,7 @@ export class CashierSessionController {
    */
   async getCurrentSession(req: Request, res: Response, next: NextFunction) {
     try {
+      res.setHeader("Cache-Control", "no-store");
       const userId = (req as any).user?.userId;
       const branchId = (req as any).user?.branchId;
 

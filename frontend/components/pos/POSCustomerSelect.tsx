@@ -4,7 +4,6 @@ import { useState, useEffect, useRef, useCallback, forwardRef, useImperativeHand
 import { Search, User, UserPlus, X, Check, Store } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -144,21 +143,18 @@ export const POSCustomerSelect = forwardRef<POSCustomerSelectHandle, POSCustomer
     return (
       <>
         {/* Customer display — single row */}
-        <div className="flex items-center gap-3 rounded-lg border border-border/50 bg-card px-3 py-2 shadow-sm">
+        <div className="flex items-center gap-3">
           {/* Icon + label */}
           <div className="flex items-center gap-1.5 text-slate-400 shrink-0">
             <User className="h-4 w-4" />
             <span className="text-xs font-medium text-slate-500 hidden sm:inline">Customer</span>
           </div>
 
-          {/* Divider */}
-          <div className="h-4 w-px shrink-0 bg-border/70" />
-
-          {/* Customer info or walk-in badge */}
+          {/* Customer info */}
           <div className="flex-1 min-w-0">
             {selectedCustomer ? (
               <div className="flex items-baseline gap-2 min-w-0">
-                <span className="text-sm font-semibold text-slate-900 truncate leading-none">
+                <span className="text-sm font-semibold text-foreground truncate leading-none">
                   {selectedCustomer.name}
                 </span>
                 {selectedCustomer.phone && (
@@ -168,13 +164,7 @@ export const POSCustomerSelect = forwardRef<POSCustomerSelectHandle, POSCustomer
                 )}
               </div>
             ) : (
-              <Badge
-                variant="secondary"
-                className="bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-50 font-medium"
-              >
-                <Store className="h-3 w-3 mr-1" />
-                Counter Sale
-              </Badge>
+              <span className="text-sm font-semibold text-foreground">Counter Sale</span>
             )}
           </div>
 

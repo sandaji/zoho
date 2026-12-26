@@ -4,8 +4,7 @@
 import React from "react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Trash2, ShoppingCart } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Trash2 } from "lucide-react";
 import { POSCartItem } from "./POSCartItem";
 import { CartItem } from "@/app/dashboard/pos/page";
 
@@ -37,9 +36,9 @@ export const POSCart: React.FC<POSCartProps> = ({
   onRequestOverride,
 }) => {
   return (
-    <div className="space-y-4">
+    <div className="space-y-2">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-border/50 pb-3">
+      <div className="flex items-center justify-between">
         {/* {docMode !== "SALE" && (
           <div className="text-lg text-primary">
             <span className="font-semibold">
@@ -48,12 +47,11 @@ export const POSCart: React.FC<POSCartProps> = ({
              {editingDocId && ` - Editting: ${editingDocId}`} 
           </div>
         )} */}
-        <div className="flex items-center gap-5">
-          <ShoppingCart className="h-5 w-5 text-primary" />
-          <h3 className="font-semibold text-foreground">Shopping Cart</h3>
-          <Badge variant="secondary" className="ml-2">
+        <div className="flex items-baseline gap-3">
+          <h3 className="font-semibold text-foreground">Cart</h3>
+          <span className="text-sm text-muted-foreground">
             {cart.length} {cart.length === 1 ? "item" : "items"}
-          </Badge>
+          </span>
         </div>
 
         {cart.length > 0 && (
@@ -64,20 +62,14 @@ export const POSCart: React.FC<POSCartProps> = ({
             className="text-destructive hover:bg-destructive/10"
           >
             <Trash2 className="h-4 w-4 mr-2" />
-            Clear Cart
+            Clear cart
           </Button>
         )}
       </div>
 
       {/* Cart Content */}
       {cart.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 text-center">
-          <ShoppingCart className="mb-4 h-16 w-16 text-muted-foreground/30" />
-          <p className="text-lg font-medium text-muted-foreground">Cart is empty</p>
-          <p className="mt-1 text-sm text-muted-foreground/70">
-            Search and add products to get started
-          </p>
-        </div>
+        <p className="py-10 text-center text-sm text-muted-foreground">Cart is empty</p>
       ) : (
         <div className="max-h-[500px] overflow-auto table-auto">
           <Table>

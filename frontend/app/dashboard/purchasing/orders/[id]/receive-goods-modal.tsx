@@ -257,7 +257,7 @@ export default function ReceiveGoodsModal({
           {/* Line Items Table */}
           <div>
             <Label className="text-base font-semibold mb-3 block">Line Items</Label>
-            <Table>
+            <Table numbered>
               <TableHeader>
                 <TableRow className="bg-slate-50 hover:bg-slate-50">
                   <TableHead className="font-semibold text-slate-700">Product</TableHead>

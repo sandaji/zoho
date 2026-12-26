@@ -84,12 +84,9 @@ export default function PosLoginPage() {
       <div className="w-full max-w-md">
         <div className="rounded-xl border border-border bg-card p-8 shadow-sm">
           <div className="text-center mb-8">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground mb-2 sm:text-3xl">
-              POS Sign In
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              POS sign in
             </h1>
-            <p className="text-sm text-muted-foreground">
-              Enter your salesman username and password
-            </p>
           </div>
 
           {error && (

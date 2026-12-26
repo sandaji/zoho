@@ -41,8 +41,8 @@ export class CashierSessionService {
 
     if (existingSession) {
       throw new AppError(
-        ErrorCode.BAD_REQUEST,
-        400,
+        ErrorCode.CONFLICT,
+        409,
         `Session ${existingSession.sessionNo} is already open. Close it before opening a new one.`
       );
     }
@@ -72,7 +72,7 @@ export class CashierSessionService {
       });
     } catch (error: any) {
       if (error?.code === 'P2002') {
-        throw new AppError(ErrorCode.BAD_REQUEST, 409, 'A cashier session is already open for this branch.');
+        throw new AppError(ErrorCode.CONFLICT, 409, 'A cashier session is already open for this branch.');
       }
       throw error;
     }

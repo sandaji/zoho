@@ -169,7 +169,7 @@ export async function authFetch(
   const send = (token: string | null): Promise<Response> => {
     const headers = new Headers(init.headers);
     if (token) headers.set("Authorization", `Bearer ${token}`);
-    return fetch(input, { ...init, headers });
+    return fetch(input, { ...init, headers, cache: "no-store" });
   };
 
   let response = await send(sentToken);

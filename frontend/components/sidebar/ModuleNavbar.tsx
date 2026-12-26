@@ -102,7 +102,7 @@ export function ModuleNavbar() {
   return (
     <div className="w-full border-b border-border bg-card text-card-foreground">
       <div className="flex min-w-0 items-center gap-4 px-4 py-2 sm:px-6">
-        <span className="hidden shrink-0 text-xs font-semibold uppercase tracking-wide text-muted-foreground md:block">
+        <span className="hidden shrink-0 text-sm font-semibold text-muted-foreground md:block">
           {currentModule.label}
         </span>
         <nav

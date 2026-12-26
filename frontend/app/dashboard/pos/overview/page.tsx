@@ -246,7 +246,7 @@ export default function PosOverviewPage() {
       <div className="flex items-center justify-between bg-slate-900 px-5 py-3 text-white">
         <div>
           <h1 className="text-2xl font-extrabold tracking-wide">SWIFTPOS</h1>
-          <p className="text-xs text-cyan-300">Welcome, {user.name} · Overview (view only)</p>
+          <p className="text-xs text-cyan-300">{user.name}, overview (view only)</p>
         </div>
         <div className="flex items-center gap-2">
           <Button
@@ -271,7 +271,7 @@ export default function PosOverviewPage() {
             className="text-white hover:bg-white/10 hover:text-white"
             onClick={exportCsv}
           >
-            <Download className="mr-1.5 h-4 w-4" /> Excel
+            <Download className="mr-1.5 h-4 w-4" /> Export CSV
           </Button>
           <Button
             variant="ghost"
@@ -334,10 +334,10 @@ export default function PosOverviewPage() {
       {/* ── Summary ── */}
       <div className="grid grid-cols-2 gap-3 border-b px-4 py-3 md:grid-cols-4">
         {[
-          { label: "Total sales", value: formatCurrency(data?.summary.totalRevenue ?? 0) },
-          { label: "Orders", value: (data?.summary.totalOrders ?? 0).toLocaleString("en-KE") },
-          { label: "Average order", value: formatCurrency(data?.summary.avgOrderValue ?? 0) },
-          { label: "Discounts given", value: formatCurrency(data?.summary.totalDiscount ?? 0) },
+          { label: "Total sales", value: data ? formatCurrency(data.summary.totalRevenue) : "-" },
+          { label: "Orders", value: data ? data.summary.totalOrders.toLocaleString("en-KE") : "-" },
+          { label: "Average order", value: data ? formatCurrency(data.summary.avgOrderValue) : "-" },
+          { label: "Discounts given", value: data ? formatCurrency(data.summary.totalDiscount) : "-" },
         ].map((card) => (
           <div key={card.label} className="rounded-lg border bg-card px-4 py-3">
             <div className="text-xs text-muted-foreground">{card.label}</div>
@@ -354,42 +354,27 @@ export default function PosOverviewPage() {
               <th className="w-10 border-b px-3 py-2 text-left font-semibold">
                 <span className="sr-only">Compare</span>
               </th>
-              <th
-                onClick={() => toggleSort("rank")}
-                className="cursor-pointer select-none border-b px-3 py-2 text-left font-semibold"
-              >
-                Rank{sortMark("rank")}
-              </th>
-              <th
-                onClick={() => toggleSort("name")}
-                className="cursor-pointer select-none border-b px-3 py-2 text-left font-semibold"
-              >
-                Salesman{sortMark("name")}
-              </th>
-              <th
-                onClick={() => toggleSort("totalRevenue")}
-                className="cursor-pointer select-none border-b px-3 py-2 text-right font-semibold"
-              >
-                Sales{sortMark("totalRevenue")}
-              </th>
-              <th
-                onClick={() => toggleSort("orderCount")}
-                className="cursor-pointer select-none border-b px-3 py-2 text-right font-semibold"
-              >
-                Orders{sortMark("orderCount")}
-              </th>
-              <th
-                onClick={() => toggleSort("avgOrderValue")}
-                className="cursor-pointer select-none border-b px-3 py-2 text-right font-semibold"
-              >
-                Average order{sortMark("avgOrderValue")}
-              </th>
-              <th
-                onClick={() => toggleSort("share")}
-                className="cursor-pointer select-none border-b px-3 py-2 text-left font-semibold"
-              >
-                Share{sortMark("share")}
-              </th>
+              {(
+                [
+                  ["rank", "Rank", "text-left"],
+                  ["name", "Salesman", "text-left"],
+                  ["totalRevenue", "Sales", "text-right"],
+                  ["orderCount", "Orders", "text-right"],
+                  ["avgOrderValue", "Average order", "text-right"],
+                  ["share", "Share", "text-left"],
+                ] as [SortKey, string, string][]
+              ).map(([key, heading, align]) => (
+                <th
+                  key={key}
+                  aria-sort={sort.key === key ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
+                  className={cn("select-none border-b px-3 py-2 font-semibold", align)}
+                >
+                  <button type="button" className="cursor-pointer font-semibold" onClick={() => toggleSort(key)}>
+                    {heading}
+                    {sortMark(key)}
+                  </button>
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -498,9 +483,9 @@ export default function PosOverviewPage() {
       {/* ── Footer ── */}
       <div className="flex items-center justify-between border-t bg-card px-4 py-2 text-xs text-muted-foreground">
         <span>
-          {rows.length} salesm{rows.length === 1 ? "an" : "en"} · click a heading to sort
+          {rows.length} salesm{rows.length === 1 ? "an" : "en"}
         </span>
-        <span>View only. Sales are before credit notes.</span>
+        <span>Sales are before credit notes.</span>
       </div>
     </div>
   );

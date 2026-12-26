@@ -310,7 +310,7 @@ export default function RequisitionDetailPage() {
             <CardTitle className="text-lg">Line Items</CardTitle>
           </CardHeader>
           <CardContent>
-            <Table>
+            <Table numbered>
               <TableHeader>
                 <TableRow>
                   <TableHead>Description</TableHead>

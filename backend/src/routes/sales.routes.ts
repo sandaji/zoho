@@ -1,11 +1,15 @@
 // backend/src/modules/sales/sales.routes.ts
-import { Router } from "express";
+import { Router, Request, Response, NextFunction } from "express";
 import { SalesController } from "../modules/pos/controllers/sales.controller";
 import { PDFController } from "../modules/pos/controllers/pdf.controller";
 import { authMiddleware } from "@core/middleware/auth";
 import { requirePermission, hasAnyPermission } from "../middleware/rbac.middleware";
 import { PrefixedDocumentController } from "../modules/pos/controllers/prefixed-document.controller";
 import { SalesPerformanceController } from "../modules/pos/controllers/sales-performance.controller";
+import { PermissionService } from "../modules/auth/services/permission.service";
+import { AppError, ErrorCode } from "@core/errors/errors";
+import { hasAdminRole } from "@core/utils/role.helper";
+import { TokenPayload } from "../types";
 
 const router = Router();
 
@@ -18,6 +22,54 @@ const router = Router();
 const authenticate = authMiddleware;
 const prefixedCtrl = new PrefixedDocumentController();
 const performanceCtrl = new SalesPerformanceController();
+
+interface AuthenticatedSalesRequest extends Request {
+  user?: TokenPayload;
+  authorizedBranchIds?: string[];
+  onlyOwnedRecords?: boolean;
+}
+
+const requireDocumentView = async (
+  req: Request,
+  _res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const authReq = req as AuthenticatedSalesRequest;
+    if (!authReq.user) {
+      throw new AppError(ErrorCode.UNAUTHORIZED, 401, "User not authenticated");
+    }
+
+    if (hasAdminRole(authReq.user)) {
+      return requirePermission("sales.order.view_all")(req, _res, next);
+    }
+
+    const permissions = await PermissionService.getUserPermissions(
+      authReq.user.userId,
+    );
+    if (permissions.includes("sales.order.view_all")) {
+      return requirePermission("sales.order.view_all")(req, _res, next);
+    }
+
+    if (
+      !permissions.includes("sales.order.view_own") ||
+      !authReq.user.branchId
+    ) {
+      throw new AppError(
+        ErrorCode.FORBIDDEN,
+        403,
+        "Permission denied: sales.order.view_own",
+        { requiredPermission: "sales.order.view_own" },
+      );
+    }
+
+    authReq.onlyOwnedRecords = true;
+    authReq.authorizedBranchIds = [authReq.user.branchId];
+    next();
+  } catch (error) {
+    next(error);
+  }
+};
 
 // Get available document types
 router.get("/documents/types", authenticate, SalesController.getDocumentTypes);
@@ -32,14 +84,14 @@ router.post(
 router.get(
   "/documents",
   authenticate,
-  requirePermission("sales.order.view_all"),
+  requireDocumentView,
   SalesController.listDocuments,
 );
 
 router.get(
   "/documents/:id",
   authenticate,
-  requirePermission("sales.order.view_all"),
+  requireDocumentView,
   SalesController.getDocumentById,
 );
 

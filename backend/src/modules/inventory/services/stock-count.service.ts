@@ -148,7 +148,9 @@ export class StockCountService {
     if (inv.length > 5000) throw bad("That is more than 5,000 lines. Count by category instead.");
 
     const created = await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${wh.id})::bigint)`;
+      await tx.$queryRaw<Array<{ locked: string }>>`
+        SELECT pg_advisory_xact_lock(hashtext(${wh.id})::bigint)::text AS locked
+      `;
       const openCount = await tx.stockCount.findFirst({
         where: { warehouseId: wh.id, status: { in: ["DRAFT", "COUNTING", "REVIEW", "PENDING_APPROVAL"] } },
         select: { countNumber: true },

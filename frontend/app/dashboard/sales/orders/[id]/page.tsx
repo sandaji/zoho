@@ -253,7 +253,7 @@ function SalesOrderDetailContent() {
           </CardHeader>
           <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <Table>
+              <Table numbered>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Product</TableHead>

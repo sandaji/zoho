@@ -776,7 +776,7 @@ html {
     @apply text-sm;
   }
   thead tr th {
-    @apply h-9 px-3 text-xs font-semibold uppercase tracking-wide;
+    @apply h-9 px-3 text-xs font-semibold;
   }
   tbody tr td {
     @apply px-3 py-2;

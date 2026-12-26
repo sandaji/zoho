@@ -571,7 +571,7 @@ export default function POSPage() {
   const onNewQuote = () => {
     setDocMode("QUOTE");
     setEditingDocId(null);
-    toast("Quote mode activated", "info");
+    toast("Quotation mode activated", "info");
   };
 
   const onEditDocument = async (docId: string) => {
@@ -703,7 +703,7 @@ export default function POSPage() {
 
       const savedDoc = json.data;
       setEditingDocId(savedDoc.id);
-      toast(`${docMode === "DRAFT" ? "Draft" : "Quote"} saved successfully`, "success");
+      toast(`${docMode === "DRAFT" ? "Draft" : "Quotation"} saved`, "success");
 
       // Exit document mode and return to normal sale mode
       setDocMode("SALE");
@@ -899,13 +899,24 @@ export default function POSPage() {
         </Suspense>
 
         {/* ================= SESSION WARNING ================= */}
+        {!sessionLoading && !session && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning-border bg-warning-muted px-4 py-2">
+            <p className="text-sm text-foreground">Open a cashier session to start selling.</p>
+            <button
+              onClick={() => setShowOpenDialog(true)}
+              className="whitespace-nowrap rounded-md bg-warning px-4 py-1.5 text-sm font-medium text-warning-foreground transition hover:opacity-90"
+            >
+              Open session
+            </button>
+          </div>
+        )}
 
         {/* ================= MAIN RESPONSIVE GRID LAYOUT ================= */}
         <div className="grid grid-cols-1 lg:grid-cols-10  gap-4 items-start">
           {/* ================= LEFT SIDE (70% - 7 Cols out of 10) ================= */}
           <div className="lg:col-span-7 space-y-4">
-            {/* Product Search - Blue tint */}
-            <div className="space-y-4 rounded-xl border border-border/50 bg-card/80 px-4 py-3 shadow-sm">
+            {/* Customer and product search */}
+            <div className="space-y-2">
               <div className="flex items-center justify-between gap-4">
                 {docMode !== "SALE" && (
                   <div className="text-lg text-primary">
@@ -933,7 +944,7 @@ export default function POSPage() {
 
             {promoTotal > 0 && (
               <div className="rounded-xl border border-emerald-300/60 bg-emerald-50 px-4 py-2 text-sm text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200">
-                <div className="font-medium">Promotions applied: -KES {promoTotal.toLocaleString()}</div>
+                <div className="font-medium">Promotions applied: -KSh {promoTotal.toLocaleString()}</div>
                 <ul className="mt-1 space-y-0.5 text-xs">
                   {cart
                     .filter((c) => promoByProduct[c.productId])
@@ -946,8 +957,8 @@ export default function POSPage() {
               </div>
             )}
 
-            {/* Cart - Neutral */}
-            <div className="rounded-xl border border-border/50 bg-card p-4 shadow-sm">
+            {/* Cart */}
+            <div>
               <POSCart
                 cart={cart}
                 onUpdateQuantity={updateQuantity}
@@ -1020,19 +1031,6 @@ export default function POSPage() {
                 onRequestOrderDiscount={() => setOrderRequestAmount(orderDiscountWanted)}
               />
             </div>
-            {!sessionLoading && !session && (
-              <div className="flex items-center justify-between rounded-xl border border-warning-border/60 bg-warning-muted/45 p-4">
-                <div className="text-sm text-warning-foreground">
-                  No active cashier session. Open a session to start selling.
-                </div>
-                <button
-                  onClick={() => setShowOpenDialog(true)}
-                  className="rounded-md bg-warning px-4 py-2 text-sm font-medium text-warning-foreground transition hover:opacity-90"
-                >
-                  Open Session
-                </button>
-              </div>
-            )}
             {!sessionLoading && session && (
               <div className="flex justify-end">
                 <button

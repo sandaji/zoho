@@ -26,7 +26,9 @@ export function formatCurrency(
     currency,
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(isNaN(value) ? 0 : value);
+  })
+    .format(isNaN(value) ? 0 : value)
+    .replace("Ksh", "KSh");
 }
 
 /**

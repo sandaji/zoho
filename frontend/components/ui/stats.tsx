@@ -77,8 +77,7 @@ export function StatCard({
 
   return (
     <div
-      className={`border rounded-xl shadow-sm ${accent.bg} ${accent.border} ${sizeStyles[size]} flex flex-col justify-between transition-all hover:shadow-md`}
-      title={cardTooltip}
+      className={`border rounded-xl shadow-sm ${accent.bg} ${accent.border} ${sizeStyles[size]} flex flex-col justify-between`}
     >
       <div className="flex items-center justify-between gap-3">
         <span className={`text-muted-foreground ${titleSizeStyles[size]}`}>{cardTitle}</span>

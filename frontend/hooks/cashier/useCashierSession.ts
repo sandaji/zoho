@@ -13,6 +13,13 @@ const authHeaders = (token: string): HeadersInit => ({
   Authorization: `Bearer ${token}`,
 });
 
+// The cashier endpoints nest the session as { data: { data: session } }.
+// Accept that and the flat shape.
+const unwrapSession = (body: any) => {
+  const payload = body?.data;
+  return payload && typeof payload === "object" && "data" in payload ? payload.data : (payload ?? null);
+};
+
 /**
  * Cashier Session Data Structure
  */
@@ -106,7 +113,7 @@ export function useCashierSession(): CashierSessionHookState {
       }
 
       const data = await response.json();
-      const currentSession = data.data ?? null;
+      const currentSession = unwrapSession(data);
       if (currentSession && typeof currentSession.id !== "string") {
         setSession(null);
         setError("The cashier session response was missing its ID. Refresh the session and try again.");
@@ -143,15 +150,18 @@ export function useCashierSession(): CashierSessionHookState {
 
         if (!response.ok) {
           const data = await response.json();
-          throw new Error(data.error?.message || data.message || "Failed to open session");
+          const message = data.error?.message || data.message || "Failed to open session";
+          if (response.status === 409) await refetch();
+          throw new Error(message);
         }
 
         const data = await response.json();
-        if (typeof data.data?.id !== "string" || !data.data.id) {
+        const opened = unwrapSession(data);
+        if (typeof opened?.id !== "string" || !opened.id) {
           throw new Error("The server returned an invalid cashier session. Refresh and try again.");
         }
-        setSession(data.data);
-        return data.data;
+        setSession(opened);
+        return opened;
       } catch (err) {
         const message = err instanceof Error ? err.message : "Failed to open session";
         setError(message);
@@ -160,7 +170,7 @@ export function useCashierSession(): CashierSessionHookState {
         setIsLoading(false);
       }
     },
-    [router, token]
+    [refetch, router, token]
   );
 
   const closeSession = useCallback(
@@ -187,11 +197,12 @@ export function useCashierSession(): CashierSessionHookState {
         }
 
         const data = await response.json();
-        if (typeof data.data?.id !== "string" || !data.data.id) {
+        const closed = unwrapSession(data);
+        if (typeof closed?.id !== "string" || !closed.id) {
           throw new Error("The server returned an invalid cashier session. Refresh and try again.");
         }
-        setSession(data.data);
-        return data.data;
+        setSession(closed);
+        return closed;
       } catch (err) {
         const message = err instanceof Error ? err.message : "Failed to close session";
         setError(message);
@@ -225,8 +236,9 @@ export function useCashierSession(): CashierSessionHookState {
         }
 
         const data = await response.json();
-        setSession(data.data);
-        return data.data;
+        const reconciled = unwrapSession(data);
+        setSession(reconciled);
+        return reconciled;
       } catch (err) {
         const message = err instanceof Error ? err.message : "Failed to reconcile session";
         setError(message);

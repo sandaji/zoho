@@ -40,7 +40,20 @@ export class JournalEntryService {
     input: JournalEntryInput,
     tx?: Prisma.TransactionClient,
   ) {
-    const client = tx || prisma;
+    if (tx) {
+      return this.createJournalEntryInTransaction(input, tx);
+    }
+
+    return prisma.$transaction((client) =>
+      this.createJournalEntryInTransaction(input, client),
+    );
+  }
+
+  private static async createJournalEntryInTransaction(
+    input: JournalEntryInput,
+    client: Prisma.TransactionClient,
+  ) {
+    const year = new Date().getFullYear();
 
     // 0. Replay-safe posting: the same key returns the entry already posted.
     if (input.idempotencyKey) {
@@ -93,8 +106,26 @@ export class JournalEntryService {
       );
     }
 
+    // Serialize number allocation and keep the lock through the insert/commit.
+    await client.$queryRaw<Array<{ locked: string }>>`
+      SELECT pg_advisory_xact_lock(hashtext('journal_entry_number'), ${year})::text AS locked
+    `;
+
+    // Another request may have posted the same idempotency key while this
+    // transaction was validating the entry and waiting for the allocation lock.
+    if (input.idempotencyKey) {
+      const existing = await client.journalHeader.findUnique({
+        where: { idempotencyKey: input.idempotencyKey },
+        include: { lines: { orderBy: { line_no: "asc" } } },
+      });
+      if (existing) {
+        const { lines: existingLines, ...existingHeader } = existing;
+        return { header: existingHeader, lines: existingLines };
+      }
+    }
+
     // 3. Generate entry number
-    const entryNo = await this.generateEntryNumber(client);
+    const entryNo = await this.generateEntryNumber(client, year);
 
     // 4. Create journal header
     const header = await client.journalHeader.create({
@@ -225,17 +256,19 @@ export class JournalEntryService {
    */
   private static async generateEntryNumber(
     client: Prisma.TransactionClient,
+    year: number,
   ): Promise<string> {
-    const year = new Date().getFullYear();
-    const count = await client.journalHeader.count({
-      where: {
-        entry_date: {
-          gte: new Date(year, 0, 1),
-          lt: new Date(year + 1, 0, 1),
-        },
-      },
-    });
-    return `JE-${year}-${(count + 1).toString().padStart(6, "0")}`;
+    const prefix = `JE-${year}-`;
+    const [result] = await client.$queryRaw<
+      Array<{ max_sequence: bigint | null }>
+    >`
+      SELECT MAX(CAST(SUBSTRING("entry_no" FROM ${prefix.length + 1}) AS BIGINT)) AS max_sequence
+      FROM "journal_headers"
+      WHERE "entry_no" LIKE ${`${prefix}%`}
+        AND SUBSTRING("entry_no" FROM ${prefix.length + 1}) ~ '^[0-9]+$'
+    `;
+    const nextSequence = (result?.max_sequence ?? 0n) + 1n;
+    return `${prefix}${nextSequence.toString().padStart(6, "0")}`;
   }
 
   /**

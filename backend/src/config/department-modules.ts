@@ -14,7 +14,7 @@ export const DEPARTMENT_MODULES: Record<string, string[]> = {
   payments: ["finance.payment.", "finance.invoice.", "finance.voucher."],
   expenses: ["finance.expense."],
   finance_settings: ["finance.settings.", "finance.periods."],
-  sales: ["sales.", "crm.", "pos."],
+  sales: ["sales.", "crm.", "pos.", "cashier."],
   inventory: ["inventory."],
   procurement: ["purchasing.", "procurement."],
   hr: ["hr."],

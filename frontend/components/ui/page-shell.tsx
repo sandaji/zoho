@@ -2,6 +2,9 @@ import type { ComponentType, ReactNode } from "react";
 import { KpiCard } from "@/components/dashboard/metrics-primitives";
 import { cn } from "@/lib/utils";
 
+// `description`, `breadcrumb` and `icon` are still accepted so existing callers
+// compile, but the header no longer renders them.
+
 /**
  * Standard page chrome, extracted from the Payroll page so every screen shares
  * the same header bar, content width, spacing and rhythm.
@@ -32,33 +35,21 @@ export interface PageShellProps {
 
 export function PageShell({
   title,
-  description,
-  breadcrumb,
-  icon: Icon,
   actions,
   children,
-  maxWidth = "max-w-7xl",
+  maxWidth = "max-w-none",
   className,
 }: PageShellProps) {
   return (
     <div className="bg-background">
-      <header className="border-b border-border bg-card px-4 py-5 sm:px-6 lg:px-8">
+      <header className="border-b border-border bg-card px-4 py-3 sm:px-6 lg:px-8">
         <div className={cn("mx-auto flex flex-wrap items-center justify-between gap-4", maxWidth)}>
-          <div>
-            {(breadcrumb || Icon) && (
-              <div className="mb-1 flex items-center gap-2 text-sm text-muted-foreground">
-                {Icon && <Icon className="h-4 w-4 text-primary" />}
-                {breadcrumb}
-              </div>
-            )}
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
-            {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
-          </div>
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">{title}</h1>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>
       </header>
 
-      <div className={cn("mx-auto space-y-6 px-4 py-6 sm:px-6 lg:px-8", maxWidth, className)}>
+      <div className={cn("mx-auto space-y-6 px-4 py-4 sm:px-6 lg:px-8", maxWidth, className)}>
         {children}
       </div>
     </div>

@@ -275,7 +275,7 @@ export function POLineItemsTable({ items, onChange }: LineItemsProps) {
   const remove = (id: string) => onChange(items.filter((i) => i.id !== id));
 
   return (
-    <Table>
+    <Table numbered>
       <TableHeader>
         <TableRow>
           <TableHead className="min-w-72">Product</TableHead>

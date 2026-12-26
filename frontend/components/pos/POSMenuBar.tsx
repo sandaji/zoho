@@ -236,15 +236,6 @@ export function POSMenuBar({
   const searchParams = useSearchParams();
   const { user, isAuthenticated, isLoading } = useAuth();
   const { toast } = useToast();
-  const [currentTime, setCurrentTime] = React.useState(new Date());
-  React.useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentTime(new Date());
-    }, 1000);
-
-    return () => clearInterval(timer);
-  }, []);
-
   // ── Master: new customer dialog ──
   const [showAddCustomer, setShowAddCustomer] = useState(false);
 
@@ -826,17 +817,8 @@ export function POSMenuBar({
         </div>
 
         {/* 5- user */}
-        <div className="flex flex-2 gap-2 items-center justify-center text-sm font-bold    ">
-          <p className="text-sm text-muted-foreground">
-            {user?.branch?.name || "Main Branch"} • {user?.name}
-          </p>
-          <span>
-            {currentTime.toLocaleTimeString("en-KE", {
-              hour: "2-digit",
-              minute: "2-digit",
-              second: "2-digit",
-            })}
-          </span>
+        <div className="flex flex-2 items-center justify-center">
+          <p className="text-sm text-muted-foreground">{user?.name}</p>
         </div>
 
         <div className="flex flex-1 justify-end gap-2">

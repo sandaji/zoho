@@ -22,6 +22,7 @@ import { hasAdminRole } from "@core/utils/role.helper";
 interface AuthenticatedRequest extends Request {
   user?: TokenPayload;
   authorizedBranchIds?: string[];
+  onlyOwnedRecords?: boolean;
 }
 
 /**
@@ -229,11 +230,17 @@ export class SalesController {
         // Force the filter to be restricted to authorized branches
         branchIdFilter = query.branchId || authReq.authorizedBranchIds[0]; // Simplification for now, or we could pass the whole array to service if it supported it.
       }
+      if (authReq.onlyOwnedRecords && userBranchId) {
+        branchIdFilter = userBranchId;
+      }
 
       const documents = await SalesService.listDocuments({
         ...query,
         branchId: (branchIdFilter || undefined) as string | undefined,
-        salespersonId: query.salespersonOnly ? salespersonId : undefined,
+        salespersonId:
+          query.salespersonOnly || authReq.onlyOwnedRecords
+            ? salespersonId
+            : undefined,
       });
       res.status(200).json({ success: true, data: documents });
     } catch (error) {
@@ -262,6 +269,29 @@ export class SalesController {
       if (!document) {
         res.status(404).json({ success: false, error: "Document not found" });
         return;
+      }
+
+      const authReq = req as AuthenticatedRequest;
+      if (
+        authReq.onlyOwnedRecords &&
+        (document.createdById !== authReq.user?.userId ||
+          document.branchId !== authReq.user?.branchId)
+      ) {
+        throw new AppError(
+          ErrorCode.FORBIDDEN,
+          403,
+          "Permission denied: You can only view your own sales documents",
+        );
+      }
+      if (
+        authReq.authorizedBranchIds?.length &&
+        !authReq.authorizedBranchIds.includes(document.branchId)
+      ) {
+        throw new AppError(
+          ErrorCode.FORBIDDEN,
+          403,
+          "Unauthorized branch access",
+        );
       }
       res.status(200).json({ success: true, data: document });
     } catch (error) {

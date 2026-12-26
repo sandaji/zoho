@@ -77,5 +77,7 @@ export function formatCurrency(amount: MoneyInput, currency: string = "KES"): st
     currency,
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(num);
+  })
+    .format(num)
+    .replace("Ksh", "KSh");
 }

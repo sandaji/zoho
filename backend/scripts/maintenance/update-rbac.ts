@@ -340,6 +340,11 @@ async function main() {
       module: "sales",
     },
     {
+      code: "sales.order.view_own",
+      name: "View Own Sales Documents",
+      module: "sales",
+    },
+    {
       code: "sales.order.create",
       name: "Create Sales Orders",
       module: "sales",
@@ -358,6 +363,31 @@ async function main() {
     {
       code: "pos.session.view",
       name: "View POS Sessions / Daily Summary",
+      module: "sales",
+    },
+    {
+      code: "cashier.session.open",
+      name: "Open Own Cashier Session",
+      module: "sales",
+    },
+    {
+      code: "cashier.session.close",
+      name: "Close Own Cashier Session",
+      module: "sales",
+    },
+    {
+      code: "cashier.session.view_own",
+      name: "View Own Cashier Sessions",
+      module: "sales",
+    },
+    {
+      code: "cashier.session.view_all",
+      name: "View Branch Cashier Sessions",
+      module: "sales",
+    },
+    {
+      code: "cashier.variance.approve",
+      name: "Reconcile Cashier Session Variances",
       module: "sales",
     },
 
@@ -902,8 +932,56 @@ async function main() {
   // Cashier
   await assignAll(
     "cashier",
-    ["sales.order.create", "sales.customer.view"],
+    [
+      "sales.order.create",
+      "sales.customer.view",
+      "sales.order.view_own",
+      "cashier.session.open",
+      "cashier.session.close",
+      "cashier.session.view_own",
+    ],
     AccessScope.OWN,
+  );
+  // POS-enabled sales reps also manage their own till sessions.
+  await assignAll(
+    "sales_rep",
+    [
+      "cashier.session.open",
+      "cashier.session.close",
+      "cashier.session.view_own",
+      "sales.order.view_own",
+    ],
+    AccessScope.OWN,
+  );
+  // sales_manager receives the sales module broadly above; keep till actions
+  // restricted to the manager's own session.
+  await assignAll(
+    "sales_manager",
+    [
+      "cashier.session.open",
+      "cashier.session.close",
+      "cashier.session.view_own",
+    ],
+    AccessScope.OWN,
+  );
+  // These roles already have POS-session oversight and need the current
+  // session permissions used by cashier session routes.
+  await assign("manager", "cashier.session.view_all", AccessScope.GLOBAL);
+  await assign(
+    "branch_finance_manager",
+    "cashier.session.view_all",
+    AccessScope.BRANCH,
+  );
+  await assign("sales_manager", "cashier.session.view_all", AccessScope.GLOBAL);
+  await assign(
+    "branch_manager",
+    "cashier.session.view_all",
+    AccessScope.BRANCH,
+  );
+  await assign(
+    "branch_manager",
+    "cashier.variance.approve",
+    AccessScope.BRANCH,
   );
 
   // Warehouse Manager
