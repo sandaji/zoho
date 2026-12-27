@@ -243,6 +243,7 @@ export function POSMenuBar({
   const [activeDocType, setActiveDocType] = useState<DocType>("ALL");
   const [documents, setDocuments] = useState<SalesDocument[]>([]);
   const [txLoading, setTxLoading] = useState(false);
+  const [txError, setTxError] = useState<string | null>(null);
 
   // ── Filter dates ──
   const [fromDate, setFromDate] = useState(todayISO());
@@ -328,6 +329,7 @@ export function POSMenuBar({
     async (docType: DocType, from: string, to: string, search?: string) => {
       if (!branchId) return;
       setTxLoading(true);
+      setTxError(null);
       try {
         const params = new URLSearchParams({ branchId });
         params.set("salespersonOnly", "true");
@@ -342,7 +344,12 @@ export function POSMenuBar({
         });
         const json: SalesDocumentListResponse = await res.json();
         if (!res.ok || !json.success) {
-          toast("Failed to fetch documents", "error");
+          setDocuments([]);
+          setTxError(
+            res.status === 403
+              ? "You don't have permission to view documents. Ask your administrator for access."
+              : "Couldn't load documents. Close this panel and try again."
+          );
           return;
         }
         // Unwrap: backend returns { success, data: { data: [], total } }
@@ -361,7 +368,8 @@ export function POSMenuBar({
           setDocuments(list);
         }
       } catch {
-        toast("Failed to fetch documents", "error");
+        setDocuments([]);
+        setTxError("Couldn't load documents. Check your connection and try again.");
       } finally {
         setTxLoading(false);
       }
@@ -851,6 +859,10 @@ export function POSMenuBar({
                 <div className="flex h-40 items-center justify-center">
                   <Loader2 className="h-7 w-7 animate-spin text-slate-400" />
                 </div>
+              ) : txError ? (
+                <p role="alert" className="py-16 text-center text-sm text-destructive">
+                  {txError}
+                </p>
               ) : documents.length === 0 ? (
                 <div className="flex h-40 flex-col items-center justify-center gap-2 text-slate-400">
                   <FilePlus2 className="h-8 w-8 opacity-40" />
