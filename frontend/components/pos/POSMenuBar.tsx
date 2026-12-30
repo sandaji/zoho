@@ -530,10 +530,17 @@ export function POSMenuBar({
         toast(json.error?.message || json.message || "Failed to create credit note", "error");
         return;
       }
-      toast(
-        `Credit note ${json.data?.documentId || ""} sent for manager approval. Nothing is paid back until it is approved.`,
-        "success",
-      );
+      if (json.workflowError) {
+        toast(
+          `Credit note ${json.data?.documentId || ""} was saved but NOT sent for approval. Ask your manager to cancel it, then raise it again.`,
+          "warning",
+        );
+      } else {
+        toast(
+          `Credit note ${json.data?.documentId || ""} sent for manager approval. Nothing is paid back until it is approved.`,
+          "success",
+        );
+      }
       setCreditNoteOpen(false);
       setCreditNoteInvoice(null);
       setCreditNoteReturnQty({});

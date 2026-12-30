@@ -23,6 +23,7 @@ import {
   calculateItemTotals,
   calculateDocumentTotals,
   applyOrderDiscount,
+  calculateCreditNoteTotals,
 } from "@shared/sales-calculator";
 
 // -----------------------------
@@ -1260,16 +1261,12 @@ export class SalesService {
       requested.set(item.productId, (requested.get(item.productId) || 0) + qty);
     }
 
-    const preparedItems: {
+    const returns: {
       productId: string;
       description: string;
+      line: (typeof invoice.items)[number];
       quantity: number;
-      unitPrice: number;
-      taxRate: number;
-      subtotal: number;
-      taxAmount: number;
-      discount: number;
-      total: number;
+      creditedBefore: number;
     }[] = [];
     for (const [productId, qty] of requested) {
       const line = invoice.items.find((i) => i.productId === productId);
@@ -1284,29 +1281,28 @@ export class SalesService {
           `Only ${left} of "${line.description}" can still be credited`,
         );
       }
-      // The line's own discount is returned in proportion to the quantity.
-      const discount =
-        line.quantity > 0 ? Math.floor((Number(line.discount || 0) * qty) / line.quantity) : 0;
-      const lineTotals = calculateItemTotals({
-        quantity: qty,
-        unitPrice: line.unitPrice,
-        taxRate: line.taxRate,
-        discount,
-      });
-      preparedItems.push({
+      returns.push({
         productId,
         description: line.description || "Credit item",
-        quantity: -qty,
-        unitPrice: line.unitPrice,
-        taxRate: line.taxRate || 0,
-        subtotal: -lineTotals.subtotal,
-        taxAmount: -lineTotals.taxAmount,
-        discount: lineTotals.discount,
-        total: -lineTotals.total,
+        line,
+        quantity: qty,
+        creditedBefore: alreadyCredited.get(productId) || 0,
       });
     }
 
-    const totals = calculateDocumentTotals(preparedItems);
+    const valueCreditedBefore = earlierCreditNotes.reduce(
+      (sum, cn) => sum + cn.items.reduce((s, it) => s + Math.abs(it.total), 0),
+      0,
+    );
+    const { lines, totals } = calculateCreditNoteTotals(invoice, returns, valueCreditedBefore);
+    const preparedItems = returns.map((r, index) => ({
+      productId: r.productId,
+      description: r.description,
+      quantity: -r.quantity,
+      unitPrice: r.line.unitPrice,
+      taxRate: r.line.taxRate || 0,
+      ...lines[index],
+    }));
 
     // A cash refund can never be more than the customer actually paid.
     if (settlement === "CASH") {

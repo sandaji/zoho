@@ -2,8 +2,8 @@ export interface BankDetails {
   bankName: string;
   accountName: string;
   accountNumber: string;
-  bankCode: string;
-  branchCode: string;
+  bankBranch: string;
+  swiftCode: string;
   paybillNo: string;
   paybillAccount: string;
 }
@@ -19,48 +19,43 @@ export interface CompanyInfo {
 
 /**
  * Build company info for a given branch.
- * Branch DB fields take priority — env vars are the fallback.
+ * The branch's address and phone take priority — env vars are the fallback.
+ * The name is always the company's, never the branch's.
+ *
+ * Email, PIN and bank details have no built-in defaults: they appear on real
+ * invoices, so a missing value is left off instead of printing a made-up one.
  */
 export function getCompanyInfo(branch?: {
-  name?: string | null;
   address?: string | null;
   phone?: string | null;
 }): CompanyInfo {
-  const primaryPhone =
-    branch?.phone || process.env.COMPANY_PHONE_PRIMARY || "+254 711 611 971";
-
-  const secondaryPhone =
-    process.env.COMPANY_PHONE_SECONDARY || "+254 738 382 930";
+  const primaryPhone = branch?.phone || process.env.COMPANY_PHONE_PRIMARY || "";
+  const secondaryPhone = process.env.COMPANY_PHONE_SECONDARY || "";
 
   return {
-    name:
-      branch?.name || process.env.COMPANY_NAME || "swiftpos Inc.",
+    name: process.env.COMPANY_NAME || "swiftpos Inc.",
 
     address:
       branch?.address ||
       process.env.COMPANY_ADDRESS ||
       "Enterprise Road 32, Nairobi, Kenya",
 
-    // Always include both phones; deduplicate if primary === secondary
-    phone:
-      primaryPhone === secondaryPhone
-        ? [primaryPhone]
-        : [primaryPhone, secondaryPhone],
+    // Skip blanks and don't print the same number twice
+    phone: [...new Set([primaryPhone, secondaryPhone].filter(Boolean))],
 
-    email: process.env.COMPANY_EMAIL || "info@swift.com",
+    email: process.env.COMPANY_EMAIL || "",
 
-    pin: process.env.COMPANY_PIN || "P123456789X",
+    pin: process.env.COMPANY_PIN || "",
 
     bankDetails: {
-      bankName: process.env.COMPANY_BANK_NAME || "KENYA COMMERCIAL BANK",
+      bankName: process.env.COMPANY_BANK_NAME || "",
       accountName:
-        process.env.COMPANY_BANK_ACCOUNT_NAME || "swiftpos CORPORATION LTD",
-      accountNumber:
-        process.env.COMPANY_BANK_ACCOUNT_NUMBER || "00600877812636",
-      bankCode: process.env.COMPANY_BANK_CODE || "57",
-      branchCode: process.env.COMPANY_BANK_BRANCH_CODE || "057",
-      paybillNo: process.env.COMPANY_BANK_PAYBILL || "542542",
-      paybillAccount: process.env.COMPANY_BANK_PAYBILL_ACCOUNT || "999000",
+        process.env.COMPANY_BANK_ACCOUNT_NAME || process.env.COMPANY_NAME || "",
+      accountNumber: process.env.COMPANY_BANK_ACCOUNT_NUMBER || "",
+      bankBranch: process.env.COMPANY_BANK_BRANCH || "",
+      swiftCode: process.env.COMPANY_BANK_SWIFT || "",
+      paybillNo: process.env.COMPANY_BANK_PAYBILL || "",
+      paybillAccount: process.env.COMPANY_BANK_PAYBILL_ACCOUNT || "",
     },
   };
 }

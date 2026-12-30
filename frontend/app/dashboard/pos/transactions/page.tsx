@@ -1,23 +1,27 @@
 "use client";
 // frontend/app/dashboard/pos/transactions/page.tsx
-// The POS home screen: a full-screen list of the signed-in salesman's
-// transactions, with a Transactions menu to start a Sales Quotation or a
-// Credit Note. Modelled on the TRONIC POS transactions screen.
+// Transaction register for salespeople and sales managers.
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
+  ArrowDown,
+  ArrowDownUp,
+  ArrowUp,
+  CalendarDays,
   ChevronDown,
   Download,
   FolderOpen,
   Loader2,
-  LogOut,
   Printer,
   RefreshCw,
+  Search,
+  SlidersHorizontal,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
@@ -60,12 +64,10 @@ type SortKey =
   | "documentId"
   | "issueDate"
   | "customer"
-  | "mobile"
   | "type"
   | "status"
   | "total"
   | "balance"
-  | "remarks"
   | "createdBy";
 
 const TYPE_LABELS: Record<DocType, string> = {
@@ -76,17 +78,15 @@ const TYPE_LABELS: Record<DocType, string> = {
   CREDIT_NOTE: "Credit Notes",
 };
 
-const COLUMNS: { key: SortKey; label: string; align?: "right"; className?: string }[] = [
-  { key: "documentId", label: "Ref. # (S/N)" },
+const COLUMNS: { key: SortKey; label: string; align?: "right" }[] = [
+  { key: "documentId", label: "Reference" },
   { key: "issueDate", label: "Date" },
   { key: "customer", label: "Customer" },
-  { key: "mobile", label: "Mobile #" },
   { key: "type", label: "Type" },
   { key: "status", label: "Status" },
   { key: "total", label: "Amount", align: "right" },
   { key: "balance", label: "Balance", align: "right" },
-  { key: "remarks", label: "Remarks" },
-  { key: "createdBy", label: "Invoiced By" },
+  { key: "createdBy", label: "Salesperson" },
 ];
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -98,9 +98,12 @@ function label(code: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-function todayISO(): string {
-  const d = new Date();
+function dateToISO(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function todayISO(): string {
+  return dateToISO(new Date());
 }
 
 function isEditable(doc: TxDocument): boolean {
@@ -118,8 +121,6 @@ function sortValue(doc: TxDocument, key: SortKey): string | number {
       return new Date(doc.issueDate).getTime() || 0;
     case "customer":
       return doc.customer?.name?.toLowerCase() ?? "counter customer";
-    case "mobile":
-      return doc.customer?.phone ?? "";
     case "type":
       return doc.type;
     case "status":
@@ -128,8 +129,6 @@ function sortValue(doc: TxDocument, key: SortKey): string | number {
       return Number(doc.total) || 0;
     case "balance":
       return Number(doc.balance) || 0;
-    case "remarks":
-      return doc.notes?.toLowerCase() ?? "";
     case "createdBy":
       return doc.createdBy?.name?.toLowerCase() ?? "";
   }
@@ -144,12 +143,13 @@ function csvCell(value: string | number): string {
 
 export default function PosTransactionsPage() {
   const router = useRouter();
-  const { user, token, isAuthenticated, isLoading, logout } = useAuth();
+  const { user, token, isAuthenticated, isLoading } = useAuth();
   const { toast } = useToast();
 
   const [docType, setDocType] = useState<DocType>("ALL");
   const [fromDate, setFromDate] = useState(todayISO());
   const [toDate, setToDate] = useState(todayISO());
+  const [datePreset, setDatePreset] = useState("today");
   const [showCancelled, setShowCancelled] = useState(false);
   const [counterOnly, setCounterOnly] = useState(false);
   const [search, setSearch] = useState("");
@@ -177,11 +177,12 @@ export default function PosTransactionsPage() {
   const isOverview = roles.includes("sales_manager") || roles.includes("admin");
 
   const fetchDocuments = useCallback(async () => {
-    if (!token || !branchId) return;
+    if (!token || (!branchId && !isOverview)) return;
     setLoading(true);
     setLoadError(false);
     try {
-      const params = new URLSearchParams({ branchId });
+      const params = new URLSearchParams();
+      if (branchId) params.set("branchId", branchId);
       // A salesman only ever sees their own transactions
       if (!isOverview) params.set("salespersonOnly", "true");
       params.set("limit", "500");
@@ -248,6 +249,26 @@ export default function PosTransactionsPage() {
 
   const selected = rows.find((d) => d.id === selectedId) ?? null;
   const totalAmount = rows.reduce((sum, d) => sum + (Number(d.total) || 0), 0);
+  const visibleColumns = COLUMNS.filter((column) => isOverview || column.key !== "createdBy");
+
+  function applyDatePreset(preset: string) {
+    const end = new Date();
+    const start = new Date(end);
+    if (preset === "7d") start.setDate(start.getDate() - 6);
+    if (preset === "30d") start.setDate(start.getDate() - 29);
+    setDatePreset(preset);
+    setFromDate(dateToISO(start));
+    setToDate(dateToISO(end));
+  }
+
+  function clearFilters() {
+    setSearch("");
+    setDocType("ALL");
+    setUserFilter("ALL");
+    setShowCancelled(false);
+    setCounterOnly(false);
+    applyDatePreset("today");
+  }
 
   function toggleSort(key: SortKey) {
     setSort((prev) =>
@@ -276,7 +297,18 @@ export default function PosTransactionsPage() {
       toast("Nothing to export", "warning");
       return;
     }
-    const header = COLUMNS.map((c) => c.label);
+    const header = [
+      "Reference",
+      "Date",
+      "Customer",
+      "Mobile #",
+      "Type",
+      "Status",
+      "Amount",
+      "Balance",
+      "Remarks",
+      "Salesperson",
+    ];
     const lines = rows.map((d) =>
       [
         d.documentId,
@@ -302,11 +334,6 @@ export default function PosTransactionsPage() {
     URL.revokeObjectURL(url);
   }
 
-  function exit() {
-    logout();
-    router.push("/auth/pos-login");
-  }
-
   if (isLoading) {
     return (
       <div className="flex h-screen items-center justify-center">
@@ -316,284 +343,325 @@ export default function PosTransactionsPage() {
   }
   if (!user) return null;
 
+  const hasActiveFilters =
+    search.trim().length > 0 ||
+    docType !== "ALL" ||
+    datePreset !== "today" ||
+    showCancelled ||
+    counterOnly ||
+    userFilter !== "ALL";
+  const branchLabel = branchId
+    ? user.branch?.name || "Selected branch"
+    : isOverview
+      ? "All branches"
+      : "No branch assigned";
+
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      {/* ── Menu ── */}
-      <div className="flex items-center gap-1 border-b bg-card px-3 py-1">
-        {!isOverview && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm">
-                Transactions <ChevronDown className="ml-1 h-3.5 w-3.5" />
+    <main className="min-h-[calc(100vh-7rem)] bg-background">
+      <div className="mx-auto flex min-h-[calc(100vh-7rem)] w-full max-w-[1600px] flex-col px-4 sm:px-6 lg:px-8">
+        <header className="flex flex-col gap-4 border-b border-border/50 py-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">Transactions</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {branchLabel}{isOverview ? " · View only" : ""}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1">
+            {selected && (
+              <>
+                <Button variant="ghost" size="sm" onClick={() => openDocument(selected)}>
+                  <FolderOpen /> Open
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => printDocument(selected)}>
+                  <Printer /> Print
+                </Button>
+                <span className="mx-1 hidden h-5 w-px bg-border sm:block" aria-hidden="true" />
+              </>
+            )}
+            <Button variant="ghost" size="sm" onClick={() => void fetchDocuments()} disabled={loading}>
+              {loading ? <Loader2 className="animate-spin" /> : <RefreshCw />} Refresh
+            </Button>
+            <Button variant="ghost" size="sm" onClick={exportCsv} disabled={rows.length === 0}>
+              <Download /> Export CSV
+            </Button>
+            {!isOverview ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm">
+                    New <ChevronDown className="size-3.5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => router.push("/dashboard/pos?new=quote")}>
+                    Sales quotation
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => router.push("/dashboard/pos?view=credit_note")}>
+                    Credit note
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button variant="ghost" size="sm" onClick={() => router.push("/dashboard/pos/overview")}>
+                Overview
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuItem onClick={() => router.push("/dashboard/pos?new=quote")}>
-                Sales Quotation
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push("/dashboard/pos?view=credit_note")}>
-                Credit Note
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-        {isOverview && (
-          <Button variant="ghost" size="sm" onClick={() => router.push("/dashboard/pos/overview")}>
-            Overview
-          </Button>
-        )}
-      </div>
+            )}
+          </div>
+        </header>
 
-      {/* ── Header bar ── */}
-      <div className="flex items-center justify-between bg-slate-900 px-5 py-3 text-white">
-        <div>
-          <h1 className="text-2xl font-extrabold tracking-wide">SWIFTPOS</h1>
-          <p className="text-xs text-cyan-300">
-            {user.name}
-            {user.branch?.name ? `, ${user.branch.name}` : ""}
-            {isOverview ? " (view only)" : ""}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-white hover:bg-white/10 hover:text-white"
-            onClick={() => void fetchDocuments()}
-          >
-            <RefreshCw className="mr-1.5 h-4 w-4" /> Refresh
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-white hover:bg-white/10 hover:text-white"
-            onClick={exportCsv}
-          >
-            <Download className="mr-1.5 h-4 w-4" /> Export CSV
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-white hover:bg-white/10 hover:text-white"
-            onClick={exit}
-          >
-            <LogOut className="mr-1.5 h-4 w-4" /> Exit
-          </Button>
-        </div>
-      </div>
-
-      {/* ── Filters ── */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b bg-card px-4 py-3 text-sm">
-        <Select value={docType} onValueChange={(v) => setDocType(v as DocType)}>
-          <SelectTrigger className="h-9 w-48">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {(Object.keys(TYPE_LABELS) as DocType[]).map((t) => (
-              <SelectItem key={t} value={t}>
-                {TYPE_LABELS[t]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <label className="flex items-center gap-2">
-          From
-          <Input
-            type="date"
-            value={fromDate}
-            max={toDate || undefined}
-            onChange={(e) => setFromDate(e.target.value)}
-            className="h-9 w-40"
-          />
-        </label>
-        <label className="flex items-center gap-2">
-          To
-          <Input
-            type="date"
-            value={toDate}
-            min={fromDate || undefined}
-            onChange={(e) => setToDate(e.target.value)}
-            className="h-9 w-40"
-          />
-        </label>
-
-        <div className="flex flex-col gap-1 text-xs">
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={showCancelled}
-              onChange={(e) => setShowCancelled(e.target.checked)}
+        <section aria-label="Transaction filters" className="flex flex-wrap items-center gap-2 border-b border-border/50 py-4">
+          <div className="relative min-w-[220px] flex-1 sm:max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search reference, customer or mobile"
+              aria-label="Search transactions"
+              className="h-9 border-0 bg-muted/50 pl-9 shadow-none focus-visible:ring-1"
             />
-            Show Cancelled Transactions
-          </label>
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={counterOnly}
-              onChange={(e) => setCounterOnly(e.target.checked)}
-            />
-            Show Counter Sales Only
-          </label>
-        </div>
+          </div>
 
-        {isOverview && (
-          <label className="flex items-center gap-2">
-            User
+          <Select value={docType} onValueChange={(value) => setDocType(value as DocType)}>
+            <SelectTrigger aria-label="Transaction type" className="h-9 w-[170px] border-0 bg-muted/50 shadow-none">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(Object.keys(TYPE_LABELS) as DocType[]).map((type) => (
+                <SelectItem key={type} value={type}>{TYPE_LABELS[type]}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Select value={datePreset} onValueChange={applyDatePreset}>
+            <SelectTrigger aria-label="Date range" className="h-9 w-[150px] border-0 bg-muted/50 shadow-none">
+              <CalendarDays className="size-4 text-muted-foreground" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="today">Today</SelectItem>
+              <SelectItem value="7d">Last 7 days</SelectItem>
+              <SelectItem value="30d">Last 30 days</SelectItem>
+              <SelectItem value="custom">Custom dates</SelectItem>
+            </SelectContent>
+          </Select>
+
+          {datePreset === "custom" && (
+            <div className="flex items-center gap-2">
+              <Input
+                type="date"
+                value={fromDate}
+                max={toDate || undefined}
+                aria-label="From date"
+                onChange={(event) => {
+                  setDatePreset("custom");
+                  setFromDate(event.target.value);
+                }}
+                className="h-9 w-[145px] border-0 bg-muted/50 shadow-none"
+              />
+              <span className="text-xs text-muted-foreground">to</span>
+              <Input
+                type="date"
+                value={toDate}
+                min={fromDate || undefined}
+                aria-label="To date"
+                onChange={(event) => {
+                  setDatePreset("custom");
+                  setToDate(event.target.value);
+                }}
+                className="h-9 w-[145px] border-0 bg-muted/50 shadow-none"
+              />
+            </div>
+          )}
+
+          {isOverview && (
             <Select value={userFilter} onValueChange={setUserFilter}>
-              <SelectTrigger className="h-9 w-48">
+              <SelectTrigger aria-label="Salesperson" className="h-9 w-[165px] border-0 bg-muted/50 shadow-none">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL">All salesmen</SelectItem>
+                <SelectItem value="ALL">All salespeople</SelectItem>
                 {salesmanOptions.map(([id, name]) => (
-                  <SelectItem key={id} value={id}>
-                    {name}
-                  </SelectItem>
+                  <SelectItem key={id} value={id}>{name}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
-          </label>
-        )}
+          )}
 
-        <label className="flex min-w-60 flex-1 items-center gap-2">
-          Search
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Ref. no., customer or mobile"
-            className="h-9"
-          />
-        </label>
-      </div>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" className="h-9 px-2.5 text-muted-foreground">
+                <SlidersHorizontal /> Filters
+                {(showCancelled || counterOnly) && (
+                  <span className="ml-1 rounded-full bg-primary/10 px-1.5 text-xs font-medium text-primary">
+                    {[showCancelled, counterOnly].filter(Boolean).length}
+                  </span>
+                )}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuCheckboxItem
+                checked={showCancelled}
+                onCheckedChange={(checked) => setShowCancelled(checked === true)}
+              >
+                Include cancelled transactions
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                checked={counterOnly}
+                onCheckedChange={(checked) => setCounterOnly(checked === true)}
+              >
+                Counter sales only
+              </DropdownMenuCheckboxItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
-      {/* ── Row actions ── */}
-      <div className="flex items-center gap-2 bg-slate-900 px-4 py-2">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-white hover:bg-white/10 hover:text-white disabled:opacity-40"
-          disabled={!selected}
-          onClick={() => selected && openDocument(selected)}
-        >
-          <FolderOpen className="mr-1.5 h-4 w-4" /> Open Transaction
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-white hover:bg-white/10 hover:text-white disabled:opacity-40"
-          disabled={!selected}
-          onClick={() => selected && printDocument(selected)}
-        >
-          <Printer className="mr-1.5 h-4 w-4" /> Print Transaction
-        </Button>
-      </div>
+          {hasActiveFilters && (
+            <Button variant="link" size="sm" className="h-9 px-2 text-muted-foreground" onClick={clearFilters}>
+              Clear filters
+            </Button>
+          )}
+        </section>
 
-      {/* ── List ── */}
-      <div className="flex-1 overflow-auto">
-        {!branchId ? (
-          <p className="p-8 text-center text-sm text-muted-foreground">
-            This account has no branch, so there are no transactions to show.
-          </p>
-        ) : (
-          <table className="w-full border-collapse text-sm">
-            <thead className="sticky top-0 bg-muted">
-              <tr>
-                {COLUMNS.map((c) => (
-                  <th
-                    key={c.key}
-                    aria-sort={sort.key === c.key ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
-                    className={cn(
-                      "select-none whitespace-nowrap border-b px-3 py-2 font-semibold",
-                      c.align === "right" ? "text-right" : "text-left",
-                    )}
-                  >
-                    <button type="button" className="cursor-pointer font-semibold" onClick={() => toggleSort(c.key)}>
-                      {c.label}
-                      {sort.key === c.key && (sort.dir === "asc" ? " ▲" : " ▼")}
-                    </button>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={COLUMNS.length} className="p-10 text-center">
-                    <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />
-                  </td>
-                </tr>
-              ) : loadError ? (
-                <tr>
-                  <td colSpan={COLUMNS.length} className="p-10 text-center">
-                    <p className="mb-3 text-muted-foreground">Couldn't load transactions</p>
-                    <Button variant="outline" size="sm" onClick={() => void fetchDocuments()}>
-                      Try again
-                    </Button>
-                  </td>
-                </tr>
-              ) : rows.length === 0 ? (
-                <tr>
-                  <td colSpan={COLUMNS.length} className="p-10 text-center text-muted-foreground">
-                    No transactions found
-                  </td>
-                </tr>
-              ) : (
-                rows.map((d) => (
-                  <tr
-                    key={d.id}
-                    onClick={() => setSelectedId(d.id)}
-                    onDoubleClick={() => openDocument(d)}
-                    tabIndex={0}
-                    aria-selected={d.id === selectedId}
-                    onFocus={() => setSelectedId(d.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") openDocument(d);
-                    }}
-                    className={cn(
-                      "cursor-pointer border-b",
-                      d.id === selectedId ? "bg-amber-200 dark:bg-amber-500/30" : "hover:bg-muted/60",
-                      d.status === "VOID" && "text-muted-foreground line-through",
-                    )}
-                  >
-                    <td className="whitespace-nowrap px-3 py-1.5 font-mono">{d.documentId}</td>
-                    <td className="whitespace-nowrap px-3 py-1.5">
-                      {safeFormatDate(d.issueDate, { dateStyle: "short" })}
-                    </td>
-                    <td className="px-3 py-1.5">{d.customer?.name ?? "Counter Customer"}</td>
-                    <td className="px-3 py-1.5">{d.customer?.phone || "-"}</td>
-                    <td className="px-3 py-1.5">{label(d.type)}</td>
-                    <td className="px-3 py-1.5">
-                      {d.pendingApproval ? (
-                        <span
-                          title={d.pendingApproval.instanceNumber}
-                          className="whitespace-nowrap rounded border border-amber-400 bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-900 no-underline dark:bg-amber-500/20 dark:text-amber-200"
+        <section aria-label="Transactions" className="min-h-0 flex-1 overflow-auto">
+          {!branchId && !isOverview ? (
+            <p className="py-12 text-center text-sm text-muted-foreground">
+              This account has no assigned branch, so there are no transactions to show.
+            </p>
+          ) : (
+            <table className="w-full min-w-[760px] border-collapse text-sm">
+              <thead className="sticky top-0 z-10 bg-background/95 backdrop-blur">
+                <tr className="border-b border-border/70">
+                  {visibleColumns.map((column) => {
+                    const SortIcon = sort.key === column.key
+                      ? sort.dir === "asc" ? ArrowUp : ArrowDown
+                      : ArrowDownUp;
+                    return (
+                      <th
+                        key={column.key}
+                        aria-sort={sort.key === column.key ? (sort.dir === "asc" ? "ascending" : "descending") : undefined}
+                        className={cn(
+                          "select-none whitespace-nowrap px-3 py-3 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground",
+                          column.align === "right" ? "text-right" : "text-left",
+                        )}
+                      >
+                        <button
+                          type="button"
+                          className={cn(
+                            "inline-flex items-center gap-1.5 hover:text-foreground focus-visible:outline-none focus-visible:text-foreground",
+                            column.align === "right" && "ml-auto",
+                          )}
+                          onClick={() => toggleSort(column.key)}
                         >
-                          {d.pendingApproval.label}
-                        </span>
-                      ) : (
-                        label(d.status)
+                          {column.label}
+                          <SortIcon className="size-3.5 opacity-60" aria-hidden="true" />
+                        </button>
+                      </th>
+                    );
+                  })}
+                </tr>
+              </thead>
+              <tbody>
+                {loading ? (
+                  <tr>
+                    <td colSpan={visibleColumns.length} className="py-14 text-center">
+                      <Loader2 className="mx-auto size-5 animate-spin text-muted-foreground" />
+                    </td>
+                  </tr>
+                ) : loadError ? (
+                  <tr>
+                    <td colSpan={visibleColumns.length} className="py-12 text-center">
+                      <p className="mb-2 text-sm text-muted-foreground">Couldn't load transactions.</p>
+                      <Button variant="link" size="sm" onClick={() => void fetchDocuments()}>Try again</Button>
+                    </td>
+                  </tr>
+                ) : rows.length === 0 ? (
+                  <tr>
+                    <td colSpan={visibleColumns.length} className="py-14 text-center">
+                      <p className="text-sm text-muted-foreground">No transactions match these filters.</p>
+                      {hasActiveFilters && (
+                        <Button variant="link" size="sm" className="mt-1" onClick={clearFilters}>
+                          Clear filters
+                        </Button>
                       )}
                     </td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">{formatCurrency(d.total)}</td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">{formatCurrency(d.balance)}</td>
-                    <td className="px-3 py-1.5">{d.notes || "-"}</td>
-                    <td className="px-3 py-1.5">{d.createdBy?.name || "-"}</td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        )}
-      </div>
+                ) : (
+                  rows.map((document) => (
+                    <tr
+                      key={document.id}
+                      onClick={() => setSelectedId(document.id)}
+                      onDoubleClick={() => openDocument(document)}
+                      tabIndex={0}
+                      aria-selected={document.id === selectedId}
+                      onFocus={() => setSelectedId(document.id)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter") openDocument(document);
+                      }}
+                      className={cn(
+                        "cursor-pointer border-b border-border/40 transition-colors hover:bg-muted/40 focus-visible:bg-muted/40 focus-visible:outline-none",
+                        document.id === selectedId && "bg-primary/5",
+                        document.status === "VOID" && "text-muted-foreground",
+                      )}
+                    >
+                      <td className="whitespace-nowrap px-3 py-3 font-mono text-xs font-medium text-foreground">
+                        {document.documentId}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">
+                        {safeFormatDate(document.issueDate, { dateStyle: "short" })}
+                      </td>
+                      <td className="max-w-[260px] px-3 py-3">
+                        <div className="truncate font-medium text-foreground">
+                          {document.customer?.name ?? "Counter Customer"}
+                        </div>
+                        {document.customer?.phone && (
+                          <div className="mt-0.5 text-xs text-muted-foreground">{document.customer.phone}</div>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3">{label(document.type)}</td>
+                      <td className="whitespace-nowrap px-3 py-3">
+                        <span
+                          title={document.pendingApproval?.instanceNumber || undefined}
+                          className={cn(
+                            "inline-flex max-w-[190px] items-center truncate rounded-full px-2.5 py-1 text-xs font-medium no-underline",
+                            document.pendingApproval
+                              ? "bg-amber-100/80 text-amber-800 dark:bg-amber-400/10 dark:text-amber-300"
+                              : document.status === "PAID"
+                                ? "bg-emerald-100/70 text-emerald-800 dark:bg-emerald-400/10 dark:text-emerald-300"
+                                : document.status === "VOID"
+                                  ? "bg-muted text-muted-foreground"
+                                  : "bg-muted/70 text-foreground/80",
+                          )}
+                        >
+                          {document.pendingApproval?.label || label(document.status)}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
+                        {formatCurrency(document.total)}
+                      </td>
+                      <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">
+                        <span className={Number(document.balance) > 0 ? "font-medium" : "text-muted-foreground"}>
+                          {formatCurrency(document.balance)}
+                        </span>
+                      </td>
+                      {isOverview && (
+                        <td className="whitespace-nowrap px-3 py-3 text-muted-foreground">
+                          {document.createdBy?.name || "-"}
+                        </td>
+                      )}
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          )}
+        </section>
 
-      {/* ── Footer ── */}
-      <div className="flex items-center justify-between border-t bg-card px-4 py-2 text-xs text-muted-foreground">
-        <span>
-          {rows.length} transaction{rows.length !== 1 ? "s" : ""}. Double-click a row or press Enter to open it.
-        </span>
-        <span className="font-medium text-foreground">Total {formatCurrency(totalAmount)}</span>
+        <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border/50 py-3 text-xs text-muted-foreground">
+          <span>{rows.length} visible transaction{rows.length !== 1 ? "s" : ""}</span>
+          <span className="font-medium text-foreground">
+            Visible total <span className="ml-1 tabular-nums">{formatCurrency(totalAmount)}</span>
+          </span>
+        </footer>
       </div>
-    </div>
+    </main>
   );
 }

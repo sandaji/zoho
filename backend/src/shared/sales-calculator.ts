@@ -127,6 +127,61 @@ export function applyOrderDiscount(
 }
 
 /**
+ * Money for a credit note: gives back exactly what the customer paid for the
+ * returned quantity, after both the line discount and the line's share of any
+ * whole-order discount. Every amount comes back negative.
+ *
+ * Shares are worked out cumulatively (everything returned so far, less what was
+ * returned before), so several partial credit notes add up to exactly the invoice.
+ */
+export function calculateCreditNoteTotals(
+  invoice: {
+    discount: number;
+    items: { discount: number; total: number }[];
+  },
+  returns: {
+    line: { quantity: number; unitPrice: number; taxRate: number; discount: number };
+    quantity: number;
+    creditedBefore: number;
+  }[],
+  valueCreditedBefore: number,
+) {
+  const lines = returns.map(({ line, quantity, creditedBefore }) => {
+    const discountUpTo = (q: number) =>
+      line.quantity > 0 ? Math.floor((Number(line.discount || 0) * q) / line.quantity + 1e-9) : 0;
+    return calculateItemTotals({
+      quantity,
+      unitPrice: line.unitPrice,
+      taxRate: line.taxRate,
+      discount: discountUpTo(creditedBefore + quantity) - discountUpTo(creditedBefore),
+    });
+  });
+  const totals = calculateDocumentTotals(lines);
+
+  const lineSum = invoice.items.reduce((sum, i) => sum + Number(i.total), 0);
+  const orderDiscount = Math.max(
+    0,
+    Number(invoice.discount || 0) - invoice.items.reduce((sum, i) => sum + Number(i.discount || 0), 0),
+  );
+  const orderDiscountUpTo = (value: number) =>
+    lineSum > 0 ? Math.round((orderDiscount * Math.min(value, lineSum)) / lineSum) : 0;
+  const net = applyOrderDiscount(
+    totals,
+    orderDiscountUpTo(valueCreditedBefore + totals.total) - orderDiscountUpTo(valueCreditedBefore),
+  );
+
+  return {
+    lines: lines.map((l) => ({
+      subtotal: -l.subtotal,
+      taxAmount: -l.taxAmount,
+      discount: -l.discount,
+      total: -l.total,
+    })),
+    totals: { subtotal: -net.subtotal, tax: -net.tax, discount: -net.discount, total: -net.total },
+  };
+}
+
+/**
  * Convenience: compute subtotal (no tax, no discount) from a list of items.
  * Mirrors the old PosService.calculateSubtotal instance method.
  * Amount is truncated (floored) to the nearest whole shilling.

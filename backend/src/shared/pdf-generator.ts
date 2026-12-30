@@ -1,17 +1,5 @@
-// backend/src/lib/pdf-generator.ts
-// SalesDocument import removed as it was unused in this file but required in options interface
-// which now uses 'any' or could be typed if needed.
-
-import { formatCurrency } from "../utils/money";
-
-/**
- * PDF Generator for Sales Documents
- * Generates HTML that can be converted to PDF using html-pdf or similar libraries
- * Matches the sample PDF design
- */
-
 interface PDFGeneratorOptions {
-  document: any; // SalesDocument with items and customer
+  document: any;
   companyInfo: {
     name: string;
     address: string;
@@ -22,551 +10,321 @@ interface PDFGeneratorOptions {
       bankName: string;
       accountName: string;
       accountNumber: string;
-      bankCode: string;
-      branchCode: string;
+      bankBranch?: string;
+      swiftCode?: string;
       paybillNo?: string;
       paybillAccount?: string;
     };
   };
 }
 
-// Helper functions
-const formatDate = (date: Date | string) => {
-  const d = new Date(date);
-  return d.toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
+const pad = (n: number) => String(n).padStart(2, "0");
+
+// Kenyan business time, whatever timezone the server runs in.
+const nairobi = (value: Date | string) =>
+  new Date(new Date(value).getTime() + 3 * 60 * 60 * 1000);
+
+const formatDate = (value: Date | string) => {
+  const d = nairobi(value);
+  return `${pad(d.getUTCDate())}-${pad(d.getUTCMonth() + 1)}-${d.getUTCFullYear()}`;
+};
+
+const formatDateTime = (value: Date | string) => {
+  const d = nairobi(value);
+  return `${formatDate(value)} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+};
+
+const formatAmount = (value: unknown) => {
+  const amount = Number(value);
+  return (Number.isFinite(amount) ? amount : 0).toLocaleString("en-KE", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   });
 };
 
-const formatDateTime = (date: Date | string) => {
-  const d = new Date(date);
-  return d.toLocaleString("en-GB", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
+const escapeHtml = (value: unknown): string =>
+  String(value ?? "").replace(/[&<>"']/g, (character) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+    return entities[character];
   });
+
+const ONES = ["", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE"];
+const TENS = ["", "", "TWENTY", "THIRTY", "FORTY", "FIFTY", "SIXTY", "SEVENTY", "EIGHTY", "NINETY"];
+const TEENS = ["TEN", "ELEVEN", "TWELVE", "THIRTEEN", "FOURTEEN", "FIFTEEN", "SIXTEEN", "SEVENTEEN", "EIGHTEEN", "NINETEEN"];
+
+const underThousand = (n: number): string => {
+  const words: string[] = [];
+  if (n >= 100) {
+    words.push(`${ONES[Math.floor(n / 100)]} HUNDRED`);
+    n %= 100;
+  }
+  if (n >= 20) {
+    words.push(TENS[Math.floor(n / 10)]);
+    n %= 10;
+  } else if (n >= 10) {
+    words.push(TEENS[n - 10]);
+    n = 0;
+  }
+  if (n > 0) words.push(ONES[n]);
+  return words.join(" ");
 };
 
-const numberToWords = (num: number): string => {
-  const ones = ["", "ONE", "TWO", "THREE", "FOUR", "FIVE", "SIX", "SEVEN", "EIGHT", "NINE"];
-  const tens = ["", "", "TWENTY", "THIRTY", "FORTY", "FIFTY", "SIXTY", "SEVENTY", "EIGHTY", "NINETY"];
-  const teens = ["TEN", "ELEVEN", "TWELVE", "THIRTEEN", "FOURTEEN", "FIFTEEN", "SIXTEEN", "SEVENTEEN", "EIGHTEEN", "NINETEEN"];
-
-  if (num === 0) return "ZERO";
-  
-  const numStr = Math.floor(num).toString();
-  let result = "";
-
-  if (numStr.length > 6) {
-    const millions = Math.floor(num / 1000000);
-    result += numberToWords(millions) + " MILLION ";
-    num = num % 1000000;
+const wholeWords = (value: number): string => {
+  let number = value;
+  if (number === 0) return "ZERO";
+  const groups: string[] = [];
+  for (const [size, label] of [[1_000_000_000, "BILLION"], [1_000_000, "MILLION"], [1_000, "THOUSAND"], [1, ""]] as const) {
+    if (number >= size) {
+      const group = Math.floor(number / size);
+      groups.push(`${underThousand(group)}${label ? ` ${label}` : ""}`);
+      number %= size;
+    }
   }
-
-  if (Math.floor(num / 1000) > 0) {
-    const thousands = Math.floor(num / 1000);
-    result += numberToWords(thousands) + " THOUSAND ";
-    num = num % 1000;
-  }
-
-  if (Math.floor(num / 100) > 0) {
-    result += ones[Math.floor(num / 100)] + " HUNDRED ";
-    num = num % 100;
-  }
-
-  if (num >= 20) {
-    result += tens[Math.floor(num / 10)] + " ";
-    num = num % 10;
-  } else if (num >= 10) {
-    result += teens[num - 10] + " ";
-    return result.trim() + " ONLY";
-  }
-
-  if (num > 0) {
-    result += ones[num] + " ";
-  }
-
-  return result.trim() + " ONLY";
+  return groups.join(" ");
 };
 
-// Get document type label
-const getDocumentTypeLabel = (type: string, status: string) => {
+const numberToWords = (value: number): string => {
+  const totalCents = Math.round(Math.abs(Number(value) || 0) * 100);
+  const cents = totalCents % 100;
+  const shillings = wholeWords(Math.floor(totalCents / 100));
+  return cents ? `${shillings} AND ${wholeWords(cents)} CENTS ONLY` : `${shillings} ONLY`;
+};
+
+const documentTitle = (type: string): string => {
   switch (type) {
-    case "QUOTE": return "Sales Quotation";
-    case "INVOICE": return "Sales Invoice";
-    case "CREDIT_NOTE": return "Credit Note";
-    case "DRAFT": return "Draft";
-    default: return "Document";
+    case "QUOTE":
+      return "Sales Quotation";
+    case "INVOICE":
+      return "Sales Invoice";
+    case "CREDIT_NOTE":
+      return "Credit Note";
+    case "DRAFT":
+      return "Sales Draft";
+    default:
+      return "Sales Document";
   }
 };
 
 export class PDFGenerator {
-  /**
-   * Generate HTML for a Sales Quote
-   */
   static generateQuoteHTML(options: PDFGeneratorOptions): string {
-    const { document, companyInfo } = options;
-    
-    const subtotal = document.subtotal || 0;
-    const vat = document.tax || 0;
-    const discount = document.discount || 0;
-    const grandTotal = document.total || 0;
-    const totalInWords = numberToWords(grandTotal);
-
     return this.generateDocumentHTML(options, "Sales Quotation");
   }
 
-  /**
-   * Generate HTML for an Invoice or other document type
-   */
   static generateInvoiceHTML(options: PDFGeneratorOptions): string {
-    const { document, companyInfo } = options;
-    
-    const docLabel = getDocumentTypeLabel(document.type, document.status);
-    return this.generateDocumentHTML(options, docLabel);
+    return this.generateDocumentHTML(
+      options,
+      documentTitle(options.document.type),
+    );
   }
 
-  private static generateDocumentHTML(options: PDFGeneratorOptions, docTitle: string): string {
+  private static generateDocumentHTML(
+    options: PDFGeneratorOptions,
+    title: string,
+  ): string {
     const { document, companyInfo } = options;
-    
-    const subtotal = document.subtotal || 0;
-    const vat = document.tax || 0;
-    const discount = document.discount || 0;
-    const grandTotal = document.total || 0;
-    const amountPaid = document.paidAmount || 0;
-    const balance = document.balance || 0;
-    const totalInWords = numberToWords(grandTotal);
-    const paymentMethod = document.payments?.[0]?.method || "CASH";
+    const isQuote = document.type === "QUOTE";
+    const isInvoice = document.type === "INVOICE";
+    const isCreditNote = document.type === "CREDIT_NOTE";
+    const items = Array.isArray(document.items) ? document.items : [];
 
-    // Determine date: use issueDate, else createdAt
-    const finalDate = document.issueDate || document.createdAt;
+    // Stored unit prices include VAT. The printed format lists prices and amounts
+    // without it, then adds VAT once at the bottom. Credit notes are stored as
+    // negative values and printed as positive ones.
+    const lines = items.map((item: any) => {
+      const quantity = Math.abs(Number(item.quantity) || 0);
+      const amount = Math.abs(Number(item.subtotal) || 0);
+      return { item, quantity, amount, price: quantity ? amount / quantity : 0 };
+    });
+    const subtotal = lines.reduce((sum: number, line: any) => sum + line.amount, 0);
+    const tax = Math.abs(Number(document.tax) || 0);
+    const total = Math.abs(Number(document.total) || 0);
+    // Derived, so SUB TOTAL - DISCOUNT + VAT always equals GRAND TOTAL on paper,
+    // including when a whole-order discount was applied.
+    const discount = Math.round((subtotal + tax - total) * 100) / 100;
 
-    return `
-<!DOCTYPE html>
-<html>
+    const amountPaid = Number(document.paidAmount) || 0;
+    const balance = Number(document.balance) || 0;
+    const partlyPaid = isInvoice && amountPaid > 0 && balance > 0;
+
+    const date = document.issueDate || document.createdAt || new Date();
+    const numberLabel = isQuote ? "QUOTATION" : isInvoice ? "INVOICE" : isCreditNote ? "CREDIT NOTE" : "DOCUMENT";
+    const documentNumber = escapeHtml(document.documentId || "");
+    const reference = escapeHtml(isCreditNote ? document.sourceDocument?.documentId || "" : "");
+    // Credit note notes are stored as "reason | Settlement: ...".
+    const remarks = isCreditNote
+      ? escapeHtml(String(document.notes || "").split(" | Settlement:")[0])
+      : "";
+
+    const companyName = escapeHtml(companyInfo.name).toUpperCase();
+    const companyLines = [
+      escapeHtml(companyInfo.address).toUpperCase(),
+      companyInfo.phone.length ? `PHONE: ${escapeHtml(companyInfo.phone.join(" | "))}` : "",
+      companyInfo.email ? `EMAIL: ${escapeHtml(companyInfo.email)}` : "",
+      companyInfo.pin ? `PIN: ${escapeHtml(companyInfo.pin)}` : "",
+    ].filter(Boolean).map((line) => `<div>${line}</div>`).join("");
+
+    // Payment instructions print only when a real account or paybill is configured.
+    const bank = companyInfo.bankDetails;
+    const paymentLines =
+      (isInvoice || isQuote) && bank && (bank.accountNumber || bank.paybillNo)
+        ? ([
+            ["ACCOUNT NAME", bank.accountNumber ? bank.accountName : ""],
+            ["ACCOUNT NUMBER", bank.accountNumber],
+            ["BRANCH", bank.accountNumber ? bank.bankBranch : ""],
+            ["SWIFT", bank.accountNumber ? bank.swiftCode : ""],
+            ["BANK", bank.accountNumber ? bank.bankName : ""],
+            ["MPESA PAYBILL NO", bank.paybillNo],
+            ["ACCOUNT CODE", bank.paybillNo ? bank.paybillAccount || document.customer?.code : ""],
+          ] as const)
+            .filter(([, value]) => value)
+            .map(([label, value]) => `<div>${label}: ${escapeHtml(value)}</div>`)
+            .join("")
+        : "";
+
+    const itemRows = lines
+      .map(({ item, quantity, amount, price }: any, index: number) => {
+        const unit = escapeHtml(item.product?.unit_of_measurement || "");
+        return `
+          <tr>
+            <td class="center">${index + 1}</td>
+            <td>${escapeHtml(item.product?.sku || "")}</td>
+            <td class="description">${escapeHtml(item.description && item.description !== "Sale item" ? item.description : item.product?.name || "Item")}</td>
+            <td class="number">${quantity}${unit ? ` ${unit}` : ""}</td>
+            <td class="number">${formatAmount(price)}</td>
+            <td class="number">${formatAmount(amount)}</td>
+          </tr>`;
+      })
+      .join("");
+
+    const totalRow = (label: string, value: number, extra = "") =>
+      `<div class="total-row${extra}"><span>${label}</span><span>${formatAmount(value)}</span></div>`;
+
+    return `<!doctype html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>${docTitle} - ${document.documentId}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(title)} - ${documentNumber}</title>
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-    
-    body {
-      font-family: Arial, sans-serif;
-      font-size: 11px;
-      line-height: 1.5;
-      padding: 25px;
-      max-width: 800px;
-      margin: 0 auto;
-    }
-    
-    .header {
-      display: flex;
-      justify-content: flex-start;
-      align-items: flex-start;
-      margin-bottom: 15px;
-    }
-    
-    .header .logo-placeholder {
-      width: 180px;
-      text-align: center;
-      margin-right: 30px;
-    }
-    
-    .header .logo-placeholder h1 {
-      color: #d32f2f;
-      font-size: 32px;
-      font-weight: bold;
-      margin-bottom: 5px;
-    }
-    
-    .header .company-info {
-      flex: 1;
-    }
-    
-    .header .company-info .company-name {
-      font-size: 18px;
-      font-weight: bold;
-      margin-bottom: 5px;
-    }
-    
-    .header .company-info p {
-      margin: 2px 0;
-    }
-    
-    .document-title {
-      text-align: center;
-      font-size: 16px;
-      font-weight: bold;
-      margin: 20px 0 15px;
-      text-decoration: underline;
-    }
-    
-    .customer-section {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 15px;
-    }
-    
-    .customer-box, .document-box {
-      border: 1px solid #000;
-      padding: 10px;
-      border-radius: 4px;
-    }
-    
-    .customer-box {
-      width: 60%;
-    }
-    
-    .document-box {
-      width: 35%;
-    }
-    
-    .box-title {
-      font-weight: bold;
-      margin-bottom: 8px;
-      text-decoration: underline;
-    }
-    
-    .detail-row {
-      display: flex;
-      margin: 3px 0;
-    }
-    
-    .detail-label {
-      font-weight: bold;
-      min-width: 100px;
-    }
-    
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 15px 0;
-    }
-    
-    table th {
-      background-color: #e0e0e0;
-      border: 1px solid #000;
-      padding: 8px 6px;
-      text-align: left;
-      font-weight: bold;
-      font-size: 10px;
-    }
-    
-    table td {
-      border: 1px solid #000;
-      padding: 7px 6px;
-      font-size: 10px;
-      vertical-align: top;
-    }
-    
-    .text-right {
-      text-align: right;
-    }
-    
-    .text-center {
-      text-align: center;
-    }
-    
-    .totals-section {
-      margin: 20px 0;
-      float: right;
-      width: 320px;
-    }
-    
-    .totals-row {
-      display: flex;
-      justify-content: space-between;
-      padding: 4px 10px;
-      border-bottom: 1px solid #ccc;
-    }
-    
-    .totals-row.grand-total {
-      border: 2px solid #000;
-      border-top: none;
-      font-weight: bold;
-      font-size: 12px;
-      background-color: #f5f5f5;
-    }
-    
-    .amount-words {
-      clear: both;
-      margin: 15px 0;
-      padding: 8px 12px;
-      border: 1px solid #000;
-      background-color: #f8f8f8;
-      font-weight: bold;
-    }
-    
-    .bank-details {
-      margin: 15px 0;
-      padding: 10px;
-    }
-    
-    .bank-details .bank-row {
-      margin: 3px 0;
-    }
-    
-    .terms-section {
-      margin-top: 20px;
-    }
-    
-    .terms-section h4 {
-      font-size: 12px;
-      font-weight: bold;
-      margin-bottom: 5px;
-      text-decoration: underline;
-    }
-    
-    .terms-section ol {
-      margin-left: 20px;
-    }
-    
-    .terms-section li {
-      margin: 4px 0;
-    }
-    
-    .footer {
-      margin-top: 40px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-    }
-    
-    .signature-box {
-      text-align: center;
-      padding: 15px;
-      border: 1px solid #000;
-      border-radius: 4px;
-      min-width: 180px;
-    }
-    
-    .signature-box .label {
-      font-weight: bold;
-      margin-bottom: 30px;
-      display: block;
-      text-decoration: underline;
-    }
-    
-    .signature-box .detail {
-      font-size: 10px;
-    }
-    
-    .footer-message {
-      text-align: center;
-      margin-top: 30px;
-      padding-top: 10px;
-      border-top: 2px solid #000;
-    }
-    
-    .footer-message strong {
-      display: block;
-      font-size: 12px;
-      margin-bottom: 5px;
-    }
-    
-    .clearfix::after {
-      content: "";
-      display: table;
-      clear: both;
-    }
+    @page { size: A4; margin: 0; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: #fff; color: #111; }
+    body { font-family: Arial, Helvetica, sans-serif; font-size: 11px; line-height: 1.35; }
+    .sheet { width: 210mm; min-height: 296mm; margin: 0 auto; padding: 12mm 10mm 8mm; display: flex; flex-direction: column; }
+    .company-name { font-size: 18px; font-weight: 700; margin-bottom: 2px; }
+    .document-title { text-align: center; font-size: 17px; font-weight: 700; text-decoration: underline; text-transform: uppercase; margin: 10px 0 14px; }
+    .meta { display: grid; grid-template-columns: 3fr 1.1fr; gap: 10px; }
+    .panel { border: 1px solid #555; border-radius: 12px; padding: 8px 10px; min-width: 0; }
+    .field { display: flex; align-items: baseline; gap: 5px; min-height: 21px; }
+    .field-label { font-weight: 700; white-space: nowrap; }
+    .field-value { min-width: 0; flex: 1; border-bottom: 1px solid #999; padding: 0 2px 1px; overflow-wrap: anywhere; }
+    .contact-row { display: grid; grid-template-columns: 1.6fr 1fr; gap: 24px; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 14px; }
+    th, td { border: 1px solid #333; padding: 4px 5px; font-size: 10px; vertical-align: top; }
+    th { background: #bdbdbd; font-weight: 700; text-align: center; }
+    td.center { text-align: center; }
+    td.number { text-align: right; white-space: nowrap; }
+    td.description { text-transform: uppercase; overflow-wrap: anywhere; }
+    thead { display: table-header-group; }
+    tr { break-inside: avoid; }
+    .financials { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; align-items: start; margin-top: 6px; }
+    .amount-words { padding: 14px 0 0 40px; text-transform: uppercase; }
+    .total-row { display: flex; justify-content: space-between; gap: 14px; padding: 3px 0; font-weight: 700; }
+    .total-row span:last-child { min-width: 110px; text-align: right; border-bottom: 1px solid #aaa; }
+    .total-row.grand { font-size: 15px; }
+    .total-row.grand span:last-child { border-bottom: 3px double #555; }
+    .payment { margin-top: 14px; font-weight: 700; line-height: 1.55; text-transform: uppercase; }
+    .remarks { margin-top: 14px; text-transform: uppercase; }
+    .closing { margin-top: auto; padding-top: 24px; break-inside: avoid; }
+    .signatures { display: flex; align-items: stretch; justify-content: space-between; gap: 20px; }
+    .box { width: 250px; min-height: 100px; border: 1px solid #666; border-radius: 10px; display: flex; flex-direction: column; }
+    .box-body { flex: 1; padding: 8px 12px; }
+    .box-body.centered { display: flex; flex-direction: column; justify-content: center; text-align: center; gap: 14px; }
+    .box-body div + div { margin-top: 10px; }
+    .box-body.centered div + div { margin-top: 0; }
+    .box-label { padding: 4px; border-top: 1px solid #666; text-align: center; font-weight: 700; }
+    .terms { margin-top: 12px; font-size: 10px; }
+    .terms ol { margin: 3px 0 0; padding-left: 16px; }
+    .footer-message { text-align: center; margin-top: 12px; text-transform: uppercase; }
+    @media screen { body { background: #eee; padding: 16px; } .sheet { background: #fff; box-shadow: 0 2px 14px #0002; } }
+    @media print { body { background: #fff; padding: 0; } .sheet { margin: 0; box-shadow: none; } }
   </style>
 </head>
 <body>
-  <!-- Header with Logo & Company Info -->
-  <div class="header">
-    <div class="logo-placeholder">
-      <h1>TRONIC</h1>
-    </div>
-    <div class="company-info">
-      <div class="company-name">${companyInfo.name}</div>
-      <p>${companyInfo.address}</p>
-      <p>PHONE: ${companyInfo.phone.join(" / ")}</p>
-      <p>EMAIL: ${companyInfo.email}</p>
-      <p>PIN: ${companyInfo.pin}</p>
-    </div>
-  </div>
-  
-  <!-- Document Title -->
-  <div class="document-title">${docTitle}</div>
-  
-  <!-- Customer and Document Details -->
-  <div class="customer-section">
-    <div class="customer-box">
-      <div class="box-title">CUSTOMER</div>
-      <div class="detail-row">
-        <span class="detail-label">:</span>
-        <span>${document.customer?.name || "Counter Customer"}</span>
+  <main class="sheet">
+    <header>
+      <div class="company-name">${companyName}</div>
+      ${companyLines}
+    </header>
+
+    <h1 class="document-title">${escapeHtml(title)}</h1>
+
+    <section class="meta">
+      <div class="panel">
+        <div class="field"><span class="field-label">CUSTOMER :</span><span class="field-value">${escapeHtml(document.customer?.name || "Counter Customer")}</span></div>
+        <div class="field"><span class="field-label">ADDRESS :</span><span class="field-value">${escapeHtml(document.customer?.address || "")}</span></div>
+        <div class="contact-row">
+          <div class="field"><span class="field-label">CONTACT :</span><span class="field-value">${escapeHtml(document.customer?.phone || "")}</span></div>
+          <div class="field"><span class="field-label">PIN :</span><span class="field-value">${escapeHtml(document.customer?.taxId || "")}</span></div>
+        </div>
       </div>
-      <div class="detail-row">
-        <span class="detail-label">ADDRESS:</span>
-        <span>${document.customer?.address || ""}</span>
+      <div class="panel">
+        <div class="field"><span class="field-label">${numberLabel} # :</span><span class="field-value">${documentNumber}</span></div>
+        <div class="field"><span class="field-label">DATE :</span><span class="field-value">${formatDate(date)}</span></div>
+        <div class="field"><span class="field-label">REF. # :</span><span class="field-value">${reference}</span></div>
       </div>
-      <div class="detail-row">
-        <span class="detail-label">CONTACT:</span>
-        <span>${document.customer?.phone || ""}</span>
+    </section>
+
+    <table aria-label="Document line items">
+      <colgroup><col style="width:6%"><col style="width:17%"><col style="width:43%"><col style="width:11%"><col style="width:10%"><col style="width:13%"></colgroup>
+      <thead><tr><th>S. NO</th><th>CODE</th><th>DESCRIPTION</th><th>QUANTITY</th><th>PRICE</th><th>AMOUNT<br>(KES)</th></tr></thead>
+      <tbody>${itemRows || '<tr><td colspan="6" class="center">No line items</td></tr>'}</tbody>
+    </table>
+
+    <section class="financials">
+      <div class="amount-words"><strong>(KES)</strong> ${numberToWords(total)}</div>
+      <div>
+        ${totalRow("SUB TOTAL", subtotal)}
+        ${discount > 0 ? totalRow("DISCOUNT", discount) : ""}
+        ${totalRow("VAT", tax)}
+        ${totalRow("GRAND TOTAL", total, " grand")}
+        ${partlyPaid ? totalRow("AMOUNT PAID", amountPaid) + totalRow("BALANCE", balance) : ""}
       </div>
-      <div class="detail-row">
-        <span class="detail-label">PIN:</span>
-        <span>${document.customer?.taxId || ""}</span>
+    </section>
+
+    ${paymentLines ? `<section class="payment">${paymentLines}</section>` : ""}
+    ${remarks ? `<section class="remarks"><strong>REMARKS :</strong> ${remarks}</section>` : ""}
+
+    <section class="closing">
+      <div class="signatures">
+        <div class="box">
+          <div class="box-body centered"><div>${escapeHtml(document.createdBy?.name || "")}</div><div>${formatDateTime(date)}</div></div>
+          <div class="box-label">PREPARED BY</div>
+        </div>
+        <div class="box">
+          <div class="box-body"><div>Name:</div><div>Contact:</div><div>Signature:</div></div>
+          <div class="box-label">RECEIVED BY</div>
+        </div>
       </div>
-    </div>
-    
-    <div class="document-box">
-      <div class="box-title"></div>
-      <div class="detail-row">
-        <span class="detail-label">${docTitle.toUpperCase().includes("QUOTATION") ? "QUOTATION" : docTitle.toUpperCase().includes("CREDIT") ? "CREDIT NOTE" : "INVOICE"} #:</span>
-        <span>${document.documentId}</span>
-      </div>
-      <div class="detail-row">
-        <span class="detail-label">DATE:</span>
-        <span>${formatDate(finalDate)}</span>
-      </div>
-      <div class="detail-row">
-        <span class="detail-label">YOUR REF. #:</span>
-        <span>${document.referenceNo || ""}</span>
-      </div>
-    </div>
-  </div>
-  
-  <!-- Items Table -->
-  <table>
-    <thead>
-      <tr>
-        <th class="text-center" style="width: 5%;">S. NO</th>
-        <th style="width: 15%;">CODE</th>
-        <th style="width: 45%;">DESCRIPTION</th>
-        <th class="text-center" style="width: 10%;">QUANTITY</th>
-        <th class="text-right" style="width: 12%;">PRICE</th>
-        <th class="text-right" style="width: 13%;">AMOUNT</th>
-      </tr>
-    </thead>
-    <tbody>
-      ${document.items
-        .map(
-          (item: any, index: number) => `
-      <tr>
-        <td class="text-center">${index + 1}</td>
-        <td>${item.product?.sku || ""}</td>
-        <td>${item.description || item.product?.name || "Item"}</td>
-        <td class="text-center">${Math.abs(item.quantity)}</td>
-        <td class="text-right">${formatCurrency(item.unitPrice)}</td>
-        <td class="text-right">${formatCurrency(Math.abs(item.total))}</td>
-      </tr>
-      `
-        )
-        .join("")}
-    </tbody>
-  </table>
-  
-  <!-- Totals -->
-  <div class="clearfix">
-    <div class="totals-section">
-      <div class="totals-row">
-        <span>SUB TOTAL (EXCL. VAT)</span>
-        <span>${formatCurrency(subtotal)}</span>
-      </div>
-      <div class="totals-row">
-        <span>VAT</span>
-        <span>${formatCurrency(vat)}</span>
-      </div>
-      <div class="totals-row">
-        <span>DISCOUNT</span>
-        <span>${formatCurrency(discount)}</span>
-      </div>
-      <div class="totals-row grand-total">
-        <span>GRAND TOTAL</span>
-        <span>${formatCurrency(grandTotal)}</span>
-      </div>
-      ${(document.type === "INVOICE" || amountPaid > 0) ? `
-      <div class="totals-row">
-        <span>AMOUNT PAID (${paymentMethod})</span>
-        <span>${formatCurrency(amountPaid)}</span>
-      </div>
-      <div class="totals-row">
-        <span>BALANCE</span>
-        <span>${formatCurrency(balance)}</span>
-      </div>
-      ` : ''}
-    </div>
-  </div>
-  
-  <!-- Amount in Words -->
-  <div class="amount-words">
-    (KES) ${totalInWords}
-  </div>
-  
-  <!-- Bank Details (for quotations) -->
-  ${
-    (docTitle.includes("Quotation") || docTitle.includes("Quote")) && companyInfo.bankDetails
-      ? `
-  <div class="bank-details">
-    <div class="bank-row">
-      <strong>ACCOUNT NAME: ${companyInfo.bankDetails.accountName}</strong>
-    </div>
-    <div class="bank-row">
-      ${companyInfo.bankDetails.bankName}, INDUSTRIAL AREA BRANCH: ${companyInfo.bankDetails.accountNumber}
-    </div>
-    <div class="bank-row">
-      BANK CODE: ${companyInfo.bankDetails.bankCode}
-    </div>
-    <div class="bank-row">
-      M-PESA PAYBILL NO: ${companyInfo.bankDetails.paybillNo || ""}
-    </div>
-    <div class="bank-row">
-      ACC NUMBER: ${companyInfo.bankDetails.paybillAccount || ""}
-    </div>
-  </div>
-  `
-      : ""
-  }
-  
-  <!-- Terms & Conditions -->
-  <div class="terms-section">
-    <h4>TERMS & CONDITIONS:</h4>
-    <ol>
-      <li>INVOICE & GOODS WILL BE PROCESSED AFTER PAYMENT HAS BEEN REFLECTED ON OUR BANK ACCOUNT.</li>
-      <li>QUOTATION IS VALID FOR A PERIOD OF 3 DAYS FROM DATE INDICATED ON THE QUOTATION.</li>
-    </ol>
-  </div>
-  
-  <!-- Footer with Signatures -->
-  <div class="footer">
-    <div class="signature-box">
-      <span class="label">PREPARED BY</span>
-      <div class="detail">${document.createdBy?.name || "SYSTEM"}</div>
-      <div class="detail">${formatDateTime(finalDate)}</div>
-    </div>
-    ${docTitle.includes("Invoice") ? `
-    <div></div>
-    <div class="signature-box">
-      <span class="label">RECEIVED BY</span>
-      <div class="detail">Name: __________________</div>
-      <div class="detail">Contact: _______________</div>
-      <div class="detail">Signature: ____________</div>
-    </div>
-    ` : ''}
-  </div>
-  
-  <!-- Footer Message -->
-  <div class="footer-message">
-    ${docTitle.includes("Invoice") ? `
-    <strong>GOODS ONCE SOLD ARE NON-REFUNDABLE AND NON-RETURNABLE</strong>
-    <small>THANK YOU FOR SHOPPING WITH US</small>
-    ` : `
-    <strong>THANK YOU FOR SHOPPING WITH US</strong>
-    `}
-  </div>
+      ${isQuote ? `<div class="terms"><strong>TERMS &amp; CONDITIONS:</strong>
+        <ol>
+          <li>INVOICE &amp; GOODS WILL BE PROCESSED AFTER PAYMENT HAS BEEN REFLECTED ON OUR BANK ACCOUNT.</li>
+          <li>QUOTATION IS VALID FOR A PERIOD OF 3 DAYS FROM DATE INDICATED ON THE QUOTATION.</li>
+        </ol>
+      </div>` : ""}
+      <footer class="footer-message">
+        ${isInvoice || isCreditNote ? "GOODS ONCE SOLD ARE NON-REFUNDABLE AND NON-RETURNABLE<br>" : ""}
+        THANK YOU FOR SHOPPING WITH US
+      </footer>
+    </section>
+  </main>
 </body>
-</html>
-    `;
+</html>`;
   }
 }

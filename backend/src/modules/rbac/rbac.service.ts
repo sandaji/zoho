@@ -112,7 +112,7 @@ export class RbacService {
    * default (BRANCH, the narrower of the two non-OWN scopes).
    */
   async syncRolePermissions(roleId: string, permissionIds: string[]) {
-    return prisma.$transaction(async (tx) => {
+    await prisma.$transaction(async (tx) => {
       // 0. Remember the scope of everything currently granted
       const existing = await tx.rolePermission.findMany({
         where: { roleId },
@@ -137,9 +137,11 @@ export class RbacService {
           })),
         });
       }
+    }, { timeout: 30000 });
 
-      return this.getRoleById(roleId);
-    });
+    // Read after the commit: this query is outside the transaction, so inside it
+    // would return the old permissions and use up the transaction's time.
+    return this.getRoleById(roleId);
   }
 
   /**

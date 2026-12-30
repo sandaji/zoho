@@ -246,6 +246,9 @@ function createPrismaClient(): CustomPrismaClient {
   // FIX 2: Initialize standard Client without generics
   const client = new PrismaClient({
     adapter,
+    // Prisma's default of 5 seconds is too short when the database is slow to
+    // answer: multi-step writes (approvals, role saves) expired half way.
+    transactionOptions: { maxWait: 15000, timeout: 30000 },
     log: [
       { emit: "event", level: "query" },
       { emit: "event", level: "error" },

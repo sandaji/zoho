@@ -18,7 +18,7 @@ import { Label } from "@/components/ui/label";
 import { SaleData } from "@/app/dashboard/pos/page";
 import { formatCurrency, safeFormatDate } from "@/lib/utils";
 import { frontendEnv } from "@/lib/env";
-import { getApiUrl } from "@/lib/api-config";
+import { API_ENDPOINTS, getApiUrl } from "@/lib/api-config";
 import { getAuthHeadersWithToken } from "@/lib/api-utils";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/lib/toast-context";
@@ -77,13 +77,16 @@ export const POSSaleSuccess: React.FC<POSSaleSuccessProps> = ({
   const handleDownloadPDF = async () => {
     try {
       setIsLoadingPDF(true);
-      const res = await authFetch(`${getApiUrl("/v1/pos/sales")}/${sale.id}/pdf?format=pdf`, {
-        headers: getAuthHeadersWithToken(token || ""),
-      });
+      const res = await authFetch(
+        getApiUrl(`${API_ENDPOINTS.POS_SALES_BY_ID(sale.id)}/pdf?format=pdf`),
+        {
+          headers: getAuthHeadersWithToken(token || ""),
+        },
+      );
 
       // The server answers with a web page when it cannot build a PDF; never save that as .pdf.
       if (!res.ok || !res.headers.get("content-type")?.includes("application/pdf")) {
-        throw new Error("Couldn't create the PDF. Press Print and choose Save as PDF instead.");
+        throw new Error("Couldn't create the invoice PDF. Press Print and choose Save as PDF instead.");
       }
 
       // Create blob and trigger download
@@ -91,13 +94,13 @@ export const POSSaleSuccess: React.FC<POSSaleSuccessProps> = ({
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `receipt-${sale.invoice_no}.pdf`;
+      link.download = `invoice-${sale.invoice_no}.pdf`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
 
-      toast("Receipt downloaded successfully", "success");
+      toast("Invoice PDF downloaded successfully", "success");
     } catch (error) {
       toast(error instanceof Error ? error.message : "Failed to download PDF", "error");
     } finally {
@@ -160,7 +163,7 @@ export const POSSaleSuccess: React.FC<POSSaleSuccessProps> = ({
               ) : (
                 <Download className="mr-2 h-4 w-4" />
               )}
-              PDF
+              Invoice PDF
             </Button>
           </div>
           <Button autoFocus onClick={onNewSale} className="h-12 w-full text-lg font-bold">
