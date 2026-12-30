@@ -37,9 +37,10 @@ import {
   type PettyCashEntry,
 } from "@/lib/petty-cash.service";
 import { toast } from "sonner";
+import { ErrorPanel } from "@/components/common/load-state";
 
 const kes = (n: number) =>
-  `KES ${n.toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  `KSh ${n.toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const who = (p?: { name?: string | null; email: string } | null) => p?.name || p?.email || "-";
 
 type Dialogs = "create" | "topup" | "pay" | "void" | null;
@@ -53,6 +54,9 @@ export default function PettyCashPage() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [fund, setFund] = useState<PettyCashFund | null>(null);
   const [loading, setLoading] = useState(true);
+  // Kept apart from "no funds": a failed load must not read as "you are not a custodian"
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [fundError, setFundError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState<Dialogs>(null);
   const [voidTarget, setVoidTarget] = useState<PettyCashEntry | null>(null);
@@ -78,8 +82,11 @@ export default function PettyCashPage() {
       const list = await pettyCashService.listFunds();
       setFunds(list);
       setActiveId((cur) => cur ?? list[0]?.id ?? null);
+      setLoadError(null);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to load petty cash");
+      const message = e instanceof Error ? e.message : "Failed to load petty cash";
+      setLoadError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -88,8 +95,11 @@ export default function PettyCashPage() {
   const loadFund = useCallback(async (id: string) => {
     try {
       setFund(await pettyCashService.getFund(id));
+      setFundError(null);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to load fund");
+      const message = e instanceof Error ? e.message : "Failed to load fund";
+      setFundError(message);
+      toast.error(message);
     }
   }, []);
 
@@ -97,6 +107,7 @@ export default function PettyCashPage() {
     loadFunds();
   }, [loadFunds]);
   useEffect(() => {
+    setFundError(null);
     if (activeId) loadFund(activeId);
     else setFund(null);
   }, [activeId, loadFund]);
@@ -139,6 +150,17 @@ export default function PettyCashPage() {
       <div className="flex h-64 items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-emerald-600" />
       </div>
+    );
+  }
+
+  if (loadError && funds.length === 0) {
+    return (
+      <ErrorPanel
+        title="Petty cash could not be loaded"
+        message={loadError}
+        onRetry={loadFunds}
+        loading={false}
+      />
     );
   }
 
@@ -185,6 +207,15 @@ export default function PettyCashPage() {
                 </Button>
               ))}
             </div>
+          )}
+
+          {activeId && !fund && fundError && (
+            <ErrorPanel
+              title="This fund could not be loaded"
+              message={fundError}
+              onRetry={() => loadFund(activeId)}
+              loading={false}
+            />
           )}
 
           {fund && (
@@ -339,11 +370,11 @@ export default function PettyCashPage() {
             <Input placeholder="Custodian's email" value={f.custodianEmail} onChange={(e) => set("custodianEmail", e.target.value)} />
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs text-slate-500">Float (KES)</label>
+                <label className="text-xs text-slate-500">Float (KSh)</label>
                 <Input type="number" min="0" value={f.imprest} onChange={(e) => set("imprest", parseFloat(e.target.value) || 0)} />
               </div>
               <div>
-                <label className="text-xs text-slate-500">Max per payment (KES)</label>
+                <label className="text-xs text-slate-500">Max per payment (KSh)</label>
                 <Input type="number" min="0" value={f.max} onChange={(e) => set("max", parseFloat(e.target.value) || 0)} />
               </div>
             </div>
@@ -382,7 +413,7 @@ export default function PettyCashPage() {
           </DialogHeader>
           <div className="space-y-3 py-2">
             <div>
-              <label className="text-xs text-slate-500">Amount (KES)</label>
+              <label className="text-xs text-slate-500">Amount (KSh)</label>
               <Input type="number" min="0" value={f.amount} onChange={(e) => set("amount", parseFloat(e.target.value) || 0)} />
             </div>
             <div>
@@ -430,7 +461,7 @@ export default function PettyCashPage() {
           <div className="space-y-3 py-2">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="text-xs text-slate-500">Amount (KES)</label>
+                <label className="text-xs text-slate-500">Amount (KSh)</label>
                 <Input type="number" min="0" value={f.amount} onChange={(e) => set("amount", parseFloat(e.target.value) || 0)} />
               </div>
               <div>

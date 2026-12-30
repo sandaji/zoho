@@ -46,12 +46,16 @@ import { tableFeaturesConfig, type AppTableFeatures } from "@/lib/table/table-fe
 import { cn } from "@/lib/utils";
 import { authFetch } from "@/lib/api-client";
 import { PageShell } from "@/components/ui/page-shell";
+import { plural } from "@/lib/plural";
 
 export default function PayablesPage() {
   const { token } = useAuth();
   const { toast } = useToast();
   const [payables, setPayables] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  // A failed load must not read as "no bills" or "nothing owed"
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | "outstanding" | "partial" | "paid">("all");
 
@@ -79,9 +83,15 @@ export default function PayablesPage() {
       const data = await res.json();
       if (data.status === "success") {
         setPayables(data.data);
+        setLoadError(null);
+      } else {
+        const message = data.message || "Failed to load payables";
+        setLoadError(message);
+        toast(message, "error");
       }
     } catch (error) {
       console.error("Error fetching payables:", error);
+      setLoadError("Could not reach the server. Check your connection and try again.");
       toast("Failed to load payables", "error");
     } finally {
       setLoading(false);
@@ -125,8 +135,14 @@ export default function PayablesPage() {
     setIsPaymentModalOpen(true);
   };
 
+  // Amount must be positive and no more than what is still owed
+  const amountInvalid =
+    !(paymentData.amount > 0) || paymentData.amount > (selectedAP?.balance ?? 0);
+
   const handleRecordPayment = async () => {
-    if (!selectedAP || !token) return;
+    // The guard stops a double click from recording the payment twice
+    if (!selectedAP || !token || submitting || amountInvalid) return;
+    setSubmitting(true);
     try {
       const res = await authFetch(getApiUrl("/v1/finance/ap/payment"), {
         method: "POST",
@@ -146,8 +162,13 @@ export default function PayablesPage() {
       }
     } catch {
       toast("Network error — please try again", "error");
+    } finally {
+      setSubmitting(false);
     }
   };
+
+  // With no data and an error, the figures below show "—" instead of zeros
+  const unavailable = Boolean(loadError) && payables.length === 0;
 
   const openPayables = payables.filter(
     (ap) =>
@@ -238,7 +259,7 @@ export default function PayablesPage() {
           ),
           cell: (ctx) => (
             <div className="text-right text-xs font-semibold text-foreground">
-              KES {ctx.getValue()?.toLocaleString()}
+              KSh {ctx.getValue()?.toLocaleString()}
             </div>
           ),
           sortFn: "alphanumeric",
@@ -250,7 +271,7 @@ export default function PayablesPage() {
           ),
           cell: (ctx) => (
             <div className="text-right text-sm font-semibold tabular-nums text-foreground">
-              KES {ctx.getValue()?.toLocaleString()}
+              KSh {ctx.getValue()?.toLocaleString()}
             </div>
           ),
           sortFn: "alphanumeric",
@@ -338,12 +359,16 @@ export default function PayablesPage() {
             <div className="text-2xl font-semibold tabular-nums text-foreground">
               {loading ? (
                 <Skeleton className="h-7 w-28" />
+              ) : unavailable ? (
+                "—"
               ) : (
-                `KES ${totalPayable.toLocaleString()}`
+                `KSh ${totalPayable.toLocaleString()}`
               )}
             </div>
             <p className="mt-1 text-xs text-muted-foreground">
-              {payables.filter((p) => p.status !== "paid").length} active bills
+              {unavailable
+                ? "Could not load bills"
+                : plural(payables.filter((p) => p.status !== "paid").length, "active bill")}
             </p>
           </CardContent>
         </Card>
@@ -356,10 +381,10 @@ export default function PayablesPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-semibold tabular-nums text-destructive-strong">
-              {loading ? <Skeleton className="h-7 w-12" /> : overdueCount}
+              {loading ? <Skeleton className="h-7 w-12" /> : unavailable ? "—" : overdueCount}
             </div>
             <p className="mt-1 text-xs text-destructive-strong">
-              {loading ? "—" : `KES ${overdueAmount.toLocaleString()} at risk`}
+              {loading || unavailable ? "—" : `KSh ${overdueAmount.toLocaleString()} at risk`}
             </p>
           </CardContent>
         </Card>
@@ -372,7 +397,7 @@ export default function PayablesPage() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-semibold tabular-nums text-warning-strong">
-              {loading ? <Skeleton className="h-7 w-12" /> : partialCount}
+              {loading ? <Skeleton className="h-7 w-12" /> : unavailable ? "—" : partialCount}
             </div>
             <p className="mt-1 text-xs text-warning-strong">Awaiting balance</p>
           </CardContent>
@@ -464,6 +489,20 @@ export default function PayablesPage() {
                   </TableCell>
                 </TableRow>
               ))
+            ) : unavailable ? (
+              <TableRow>
+                <TableCell colSpan={columns.length} className="h-48 border-none py-10 text-center">
+                  <div role="alert" className="flex flex-col items-center justify-center gap-3">
+                    <p className="text-sm font-medium text-destructive-strong">
+                      Vendor bills could not be loaded.
+                    </p>
+                    <p className="text-xs text-muted-foreground">{loadError}</p>
+                    <Button type="button" size="sm" variant="outline" onClick={fetchPayables}>
+                      Try again
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
             ) : rows.length === 0 ? (
               <TableRow>
                 <TableCell
@@ -546,7 +585,7 @@ export default function PayablesPage() {
                       <p className="font-mono text-xs text-muted-foreground">{ap.bill_no}</p>
                     </div>
                     <span className="shrink-0 text-sm font-semibold tabular-nums text-foreground">
-                      KES {(ap.balance || 0).toLocaleString()}
+                      KSh {(ap.balance || 0).toLocaleString()}
                     </span>
                   </button>
                 ))
@@ -568,7 +607,7 @@ export default function PayablesPage() {
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label>Payment Amount (KES)</Label>
+              <Label>Payment Amount (KSh)</Label>
               <Input
                 type="number"
                 value={paymentData.amount}
@@ -579,8 +618,14 @@ export default function PayablesPage() {
                   })
                 }
               />
-              <p className="text-xs text-muted-foreground">
-                Remaining balance: KES {selectedAP?.balance?.toLocaleString()}
+              <p
+                className={cn(
+                  "text-xs",
+                  amountInvalid ? "text-destructive" : "text-muted-foreground",
+                )}
+              >
+                {amountInvalid ? "Enter an amount above 0 and no more than the balance. " : ""}
+                Remaining balance: KSh {selectedAP?.balance?.toLocaleString()}
               </p>
             </div>
             <div className="space-y-2">
@@ -633,10 +678,8 @@ export default function PayablesPage() {
             >
               Cancel
             </Button>
-            <Button
-              onClick={handleRecordPayment}
-            >
-              Submit Payment
+            <Button onClick={handleRecordPayment} disabled={submitting || amountInvalid}>
+              {submitting ? "Submitting..." : "Submit Payment"}
             </Button>
           </DialogFooter>
         </DialogContent>

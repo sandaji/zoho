@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowUpRight, Building2, Loader2, RefreshCw, Trophy } from "lucide-react";
+import { ArrowUpRight, Building2, RefreshCw, Trophy } from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -14,6 +14,7 @@ import {
   YAxis,
 } from "recharts";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -24,6 +25,7 @@ import {
 } from "@/components/ui/table";
 import { KpiCard, SectionCard } from "@/components/dashboard/metrics-primitives";
 import { dashboardsService, type ExecutiveDash } from "@/lib/dashboards.service";
+import { ErrorPanel, LoadingPanel, StaleNotice } from "@/components/executive/load-state";
 
 const kes = (n: number) => `KSh ${Math.round(n || 0).toLocaleString("en-KE")}`;
 const kesShort = (n: number) => {
@@ -35,13 +37,17 @@ const kesShort = (n: number) => {
 export default function ExecutiveBranchesPage() {
   const [data, setData] = useState<ExecutiveDash | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       setData(await dashboardsService.executive());
+      setError(null);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not load branch performance");
+      const message = e instanceof Error ? e.message : "Could not load branch performance";
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -51,21 +57,25 @@ export default function ExecutiveBranchesPage() {
     load();
   }, [load]);
 
-  if (loading && !data) {
+  if (loading && !data) return <LoadingPanel label="Loading branch performance" />;
+  if (!data) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center text-muted-foreground">
-        <Loader2 className="h-6 w-6 animate-spin" />
-      </div>
+      <ErrorPanel
+        title="Branch figures are unavailable"
+        message={error}
+        onRetry={load}
+        loading={loading}
+      />
     );
   }
 
-  const branches = [...(data?.branches ?? [])].sort((a, b) => b.revenue - a.revenue);
+  const branches = [...data.branches].sort((a, b) => b.revenue - a.revenue);
   const totalRevenue = branches.reduce((s, b) => s + b.revenue, 0);
   const topBranch = branches[0];
 
   return (
     <div className="space-y-4">
-      {/* <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-2xl font-bold tracking-tight">Branch Performance</h2>
           <p className="text-sm text-muted-foreground">
@@ -76,7 +86,9 @@ export default function ExecutiveBranchesPage() {
           <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
           Refresh
         </Button>
-      </div> */}
+      </div>
+
+      {error && <StaleNotice />}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <KpiCard

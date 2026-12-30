@@ -34,6 +34,8 @@ import {
   type ExecutiveDash,
 } from "@/lib/dashboards.service";
 import { cn } from "@/lib/utils";
+import { ErrorPanel, StaleNotice } from "@/components/executive/load-state";
+import { plural } from "@/lib/plural";
 
 const kes = (n: number) => `KSh ${Math.round(n || 0).toLocaleString("en-KE")}`;
 const kesShort = (n: number) => {
@@ -70,13 +72,17 @@ function OverviewSkeleton() {
 export default function ExecutiveOverviewPage() {
   const [d, setD] = useState<ExecutiveDash | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       setD(await dashboardsService.executive());
+      setError(null);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not load executive overview");
+      const message = e instanceof Error ? e.message : "Could not load executive overview";
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -87,7 +93,17 @@ export default function ExecutiveOverviewPage() {
   }, [load]);
 
   if (!d) {
-    return <OverviewSkeleton />;
+    // A failed first load used to leave the skeleton up forever, with no way to retry
+    return loading ? (
+      <OverviewSkeleton />
+    ) : (
+      <ErrorPanel
+        title="The executive overview could not be loaded"
+        message={error}
+        onRetry={load}
+        loading={loading}
+      />
+    );
   }
 
   const g = d.sales.growthPct;
@@ -119,6 +135,8 @@ export default function ExecutiveOverviewPage() {
           </Button>
         </div>
       </div>
+
+      {error && <StaleNotice />}
 
       {/* Row 1: North-Star Hero Band */}
       <div className="grid gap-4 lg:grid-cols-12">
@@ -153,7 +171,7 @@ export default function ExecutiveOverviewPage() {
               <p className="mt-2 text-xs text-primary-foreground/75">
                 {g === null
                   ? "No prior month data to compare"
-                  : `Previous period: ${kes(d.sales.previousMonthSamePeriod)} · ${d.sales.monthToDate.count} invoices MTD`}
+                  : `Previous period: ${kes(d.sales.previousMonthSamePeriod)} · ${plural(d.sales.monthToDate.count, "invoice")} MTD`}
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-primary-foreground/15 pt-4 text-sm">
@@ -243,8 +261,8 @@ export default function ExecutiveOverviewPage() {
         <SectionCard
           title="Payables"
           icon={<Wallet className="h-4 w-4 text-warning-strong" />}
-          actionHref="/dashboard/finance/aging"
-          actionLabel="View aging"
+          actionHref="/dashboard/finance/ap"
+          actionLabel="View payables"
         >
           <div className="mb-3 flex items-baseline justify-between gap-2">
             <span className="text-2xl font-bold tabular-nums">

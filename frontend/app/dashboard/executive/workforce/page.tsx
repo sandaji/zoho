@@ -7,7 +7,6 @@ import {
   ArrowRight,
   CalendarClock,
   Layers,
-  Loader2,
   RefreshCw,
   ShieldCheck,
   Users,
@@ -25,6 +24,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { KpiCard, SectionCard } from "@/components/dashboard/metrics-primitives";
 import { peopleService, type Contract, type SalaryStructure } from "@/lib/people.service";
+import { ErrorPanel, LoadingPanel, StaleNotice } from "@/components/executive/load-state";
+import { plural } from "@/lib/plural";
 
 const kes = (n: number) => `KSh ${Math.round(n || 0).toLocaleString("en-KE")}`;
 
@@ -34,9 +35,11 @@ const daysUntil = (d?: string | null) => {
 };
 
 export default function ExecutiveWorkforcePage() {
-  const [contracts, setContracts] = useState<Contract[]>([]);
-  const [structures, setStructures] = useState<SalaryStructure[]>([]);
+  // null means "not loaded", which must never be shown as "0 staff"
+  const [contracts, setContracts] = useState<Contract[] | null>(null);
+  const [structures, setStructures] = useState<SalaryStructure[] | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -45,10 +48,16 @@ export default function ExecutiveWorkforcePage() {
         peopleService.contracts({}),
         peopleService.structures(),
       ]);
-      if (c.status === "fulfilled") setContracts(c.value);
+      if (c.status === "fulfilled") {
+        setContracts(c.value);
+        setError(null);
+      } else {
+        const message =
+          c.reason instanceof Error ? c.reason.message : "Could not load workforce summary";
+        setError(message);
+        toast.error(message);
+      }
       if (s.status === "fulfilled") setStructures(s.value);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not load workforce summary");
     } finally {
       setLoading(false);
     }
@@ -59,8 +68,9 @@ export default function ExecutiveWorkforcePage() {
   }, [load]);
 
   const summary = useMemo(() => {
-    const active = contracts.filter((c) => c.status === "ACTIVE");
-    const drafts = contracts.filter((c) => c.status === "DRAFT");
+    const list = contracts ?? [];
+    const active = list.filter((c) => c.status === "ACTIVE");
+    const drafts = list.filter((c) => c.status === "DRAFT");
     const expiring = active.filter((c) => {
       const d = daysUntil(c.endDate);
       return d !== null && d >= 0 && d <= 60;
@@ -90,15 +100,19 @@ export default function ExecutiveWorkforcePage() {
       monthlyBase,
       typeData,
       branchData: Array.from(byBranch.values()).sort((a, b) => b.headcount - a.headcount),
-      activeStructures: structures.filter((s) => s.isActive).length,
+      activeStructures: structures ? structures.filter((s) => s.isActive).length : null,
     };
   }, [contracts, structures]);
 
-  if (loading && contracts.length === 0) {
+  if (loading && !contracts) return <LoadingPanel label="Loading workforce summary" />;
+  if (!contracts) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center text-muted-foreground">
-        <Loader2 className="h-6 w-6 animate-spin" />
-      </div>
+      <ErrorPanel
+        title="Workforce figures are unavailable"
+        message={error}
+        onRetry={load}
+        loading={loading}
+      />
     );
   }
 
@@ -124,6 +138,8 @@ export default function ExecutiveWorkforcePage() {
         </div>
       </div>
 
+      {error && <StaleNotice />}
+
       {/* Privacy notice per blueprint Section 11 */}
       <div className="flex items-start gap-2 rounded-lg border border-info-border bg-info-muted/60 px-4 py-2.5 text-xs text-info-strong">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
@@ -136,7 +152,7 @@ export default function ExecutiveWorkforcePage() {
         <KpiCard
           label="Active headcount"
           value={String(summary.activeCount)}
-          sub={`${summary.draftCount} draft contract(s)`}
+          sub={plural(summary.draftCount, "draft contract")}
           icon={<Users className="h-4 w-4" />}
           tone="good"
         />
@@ -156,7 +172,7 @@ export default function ExecutiveWorkforcePage() {
         />
         <KpiCard
           label="Active salary grades"
-          value={String(summary.activeStructures)}
+          value={summary.activeStructures === null ? "—" : String(summary.activeStructures)}
           icon={<Layers className="h-4 w-4" />}
           tone="default"
         />

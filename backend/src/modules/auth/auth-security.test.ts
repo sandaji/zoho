@@ -102,6 +102,14 @@ describe("auth request schemas", () => {
     );
   });
 
+  test("login accepts Department ID + Access ID + password", () => {
+    const ok = { departmentCode: "accounts16", accessId: "log16", password: "x" };
+    assert.equal(loginSchema.safeParse(ok).success, true);
+    assert.equal(loginSchema.safeParse({ ...ok, accessId: undefined }).success, false);
+    assert.equal(loginSchema.safeParse({ ...ok, departmentCode: undefined }).success, false);
+    assert.equal(loginSchema.safeParse({ ...ok, password: undefined }).success, false);
+  });
+
   test("refresh requires a refresh token", () => {
     assert.equal(refreshSchema.safeParse({}).success, false);
     assert.equal(refreshSchema.safeParse({ refreshToken: "" }).success, false);

@@ -7,7 +7,6 @@ import {
   AlertTriangle,
   ArrowRight,
   Building2,
-  Loader2,
   Package,
   RefreshCw,
 } from "lucide-react";
@@ -32,19 +31,25 @@ import {
 } from "@/components/ui/table";
 import { KpiCard, SectionCard } from "@/components/dashboard/metrics-primitives";
 import { dashboardsService, type InventoryDash } from "@/lib/dashboards.service";
+import { ErrorPanel, LoadingPanel, StaleNotice } from "@/components/executive/load-state";
+import { plural } from "@/lib/plural";
 
 const kes = (n: number) => `KSh ${Math.round(n || 0).toLocaleString("en-KE")}`;
 
 export default function ExecutiveInventoryPage() {
   const [data, setData] = useState<InventoryDash | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       setData(await dashboardsService.inventory());
+      setError(null);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not load inventory overview");
+      const message = e instanceof Error ? e.message : "Could not load inventory overview";
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -54,11 +59,16 @@ export default function ExecutiveInventoryPage() {
     load();
   }, [load]);
 
-  if (loading && !data) {
+  if (loading && !data) return <LoadingPanel label="Loading inventory overview" />;
+  // Without data, "Healthy stock" would be a false all-clear
+  if (!data) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center text-muted-foreground">
-        <Loader2 className="h-6 w-6 animate-spin" />
-      </div>
+      <ErrorPanel
+        title="Inventory figures are unavailable"
+        message={error}
+        onRetry={load}
+        loading={loading}
+      />
     );
   }
 
@@ -83,6 +93,8 @@ export default function ExecutiveInventoryPage() {
           </Button>
         </div>
       </div>
+
+      {error && <StaleNotice />}
 
       <div className="grid gap-3 sm:grid-cols-3">
         <KpiCard
@@ -135,7 +147,7 @@ export default function ExecutiveInventoryPage() {
                 data.needsAttention.map((r) => (
                   <TableRow key={r.id}>
                     <TableCell>
-                      <div className="font-medium">{r.product}</div>
+                      <div className="font-medium">{r.product ?? "Unknown product"}</div>
                       <div className="font-mono text-xs text-muted-foreground">{r.sku}</div>
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">{r.warehouse}</TableCell>
@@ -148,7 +160,7 @@ export default function ExecutiveInventoryPage() {
                             : "border-warning-border bg-warning-muted text-warning-strong tabular-nums"
                         }
                       >
-                        {r.available}
+                        {r.status === "out_of_stock" ? "Out of stock" : `${r.available} left`}
                       </Badge>
                     </TableCell>
                   </TableRow>
@@ -206,7 +218,7 @@ export default function ExecutiveInventoryPage() {
                       {m.type.replaceAll("_", " ").toLowerCase()}
                     </span>
                     <span className="tabular-nums text-muted-foreground">
-                      {Math.abs(m.units).toLocaleString()} u · {m.count} tx
+                      {plural(Math.abs(m.units), "unit")} · {plural(m.count, "transaction")}
                     </span>
                   </div>
                 ))}

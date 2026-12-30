@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import {
   AlertTriangle,
   ArrowRight,
-  Loader2,
   RefreshCw,
   ShieldAlert,
 } from "lucide-react";
@@ -27,6 +26,7 @@ import {
   type GovOverview,
   type RiskEntry,
 } from "@/lib/audit-governance.service";
+import { ErrorPanel, LoadingPanel, StaleNotice } from "@/components/executive/load-state";
 
 const SEVERITY_BADGES: Record<string, string> = {
   LOW: "border-success-border bg-success-muted text-success-strong",
@@ -44,8 +44,10 @@ const cellTone = (score: number) => {
 
 export default function ExecutiveRisksPage() {
   const [overview, setOverview] = useState<GovOverview | null>(null);
-  const [risks, setRisks] = useState<RiskEntry[]>([]);
+  // null means "not loaded", which must never be shown as "no risks"
+  const [risks, setRisks] = useState<RiskEntry[] | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -54,10 +56,16 @@ export default function ExecutiveRisksPage() {
         auditGovService.overview(),
         auditGovService.risks({ status: "OPEN" }),
       ]);
-      if (ov.status === "fulfilled") setOverview(ov.value);
+      if (ov.status === "fulfilled") {
+        setOverview(ov.value);
+        setError(null);
+      } else {
+        const message =
+          ov.reason instanceof Error ? ov.reason.message : "Could not load risk overview";
+        setError(message);
+        toast.error(message);
+      }
       if (rk.status === "fulfilled") setRisks(rk.value);
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not load risk overview");
     } finally {
       setLoading(false);
     }
@@ -67,13 +75,20 @@ export default function ExecutiveRisksPage() {
     load();
   }, [load]);
 
-  if (loading && !overview) {
+  if (loading && !overview) return <LoadingPanel label="Loading risk overview" />;
+  if (!overview) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center text-muted-foreground">
-        <Loader2 className="h-6 w-6 animate-spin" />
-      </div>
+      <ErrorPanel
+        title="The risk overview could not be loaded"
+        message={error}
+        onRetry={load}
+        loading={loading}
+      />
     );
   }
+
+  // Copy before sorting: sorting the state array itself changes it during render
+  const topRisks = risks ? [...risks].sort((a, b) => b.score - a.score).slice(0, 10) : [];
 
   return (
     <div className="space-y-6">
@@ -101,6 +116,8 @@ export default function ExecutiveRisksPage() {
           </Button>
         </div>
       </div>
+
+      {error && <StaleNotice />}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <KpiCard
@@ -162,7 +179,7 @@ export default function ExecutiveRisksPage() {
 
         <SectionCard
           title="Top open risks"
-          badge={risks.length}
+          badge={risks?.length}
           actionHref="/dashboard/audit/risks"
           actionLabel="Open register"
           className="lg:col-span-7"
@@ -179,17 +196,20 @@ export default function ExecutiveRisksPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {risks.length === 0 ? (
+              {!risks ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
+                    The risk list could not be loaded. Try refreshing.
+                  </TableCell>
+                </TableRow>
+              ) : risks.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
                     No open risks logged.
                   </TableCell>
                 </TableRow>
               ) : (
-                risks
-                  .sort((a, b) => b.score - a.score)
-                  .slice(0, 10)
-                  .map((r) => (
+                topRisks.map((r) => (
                     <TableRow key={r.id}>
                       <TableCell>
                         <div className="font-medium">{r.title}</div>

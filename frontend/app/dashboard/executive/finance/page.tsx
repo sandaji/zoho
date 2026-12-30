@@ -8,7 +8,6 @@ import {
   Banknote,
   BookOpen,
   FileSpreadsheet,
-  Loader2,
   Receipt,
   RefreshCw,
   TrendingUp,
@@ -19,6 +18,8 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { KpiCard, RatioBar, SectionCard } from "@/components/dashboard/metrics-primitives";
 import { dashboardsService, type ExecutiveDash } from "@/lib/dashboards.service";
+import { ErrorPanel, LoadingPanel, StaleNotice } from "@/components/executive/load-state";
+import { plural } from "@/lib/plural";
 
 const kes = (n: number) => `KSh ${Math.round(n || 0).toLocaleString("en-KE")}`;
 
@@ -42,8 +43,8 @@ const FINANCE_DRILLDOWNS = [
     icon: Banknote,
   },
   {
-    title: "AR & AP Aging",
-    desc: "Drill into overdue customer invoices and supplier obligations.",
+    title: "Receivables Aging",
+    desc: "Customer balances by how long they have been outstanding.",
     href: "/dashboard/finance/aging",
     icon: Wallet,
   },
@@ -64,13 +65,17 @@ const FINANCE_DRILLDOWNS = [
 export default function ExecutiveFinancePage() {
   const [data, setData] = useState<ExecutiveDash | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       setData(await dashboardsService.executive());
+      setError(null);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Could not load financial summary");
+      const message = e instanceof Error ? e.message : "Could not load financial summary";
+      setError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -80,11 +85,15 @@ export default function ExecutiveFinancePage() {
     load();
   }, [load]);
 
-  if (loading && !data) {
+  if (loading && !data) return <LoadingPanel label="Loading financial summary" />;
+  if (!data) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center text-muted-foreground">
-        <Loader2 className="h-6 w-6 animate-spin" />
-      </div>
+      <ErrorPanel
+        title="Financial figures are unavailable"
+        message={error}
+        onRetry={load}
+        loading={loading}
+      />
     );
   }
 
@@ -112,6 +121,8 @@ export default function ExecutiveFinancePage() {
         </Button>
       </div>
 
+      {error && <StaleNotice />}
+
       {/* Distinction notice per blueprint Section 5 */}
       <div className="rounded-lg border border-info-border bg-info-muted/60 px-4 py-2.5 text-xs text-info-strong">
         <strong>Accounting note:</strong> Invoiced net sales and cash collections are reported separately from the authoritative Finance module—never derived from a single POS total.
@@ -121,7 +132,7 @@ export default function ExecutiveFinancePage() {
         <KpiCard
           label="Net sales (MTD)"
           value={kes(data?.sales.monthToDate.total ?? 0)}
-          sub={`${data?.sales.monthToDate.count ?? 0} invoices`}
+          sub={plural(data?.sales.monthToDate.count ?? 0, "invoice")}
           icon={<TrendingUp className="h-4 w-4" />}
           tone={
             data?.sales.growthPct == null
@@ -191,8 +202,8 @@ export default function ExecutiveFinancePage() {
           title="Accounts Payable"
           description="Outstanding supplier obligations"
           icon={<Wallet className="h-4 w-4 text-warning-strong" />}
-          actionHref="/dashboard/finance/aging"
-          actionLabel="Open aging"
+          actionHref="/dashboard/finance/ap"
+          actionLabel="Open payables"
         >
           <div className="mb-3 flex items-baseline justify-between gap-2">
             <span className="text-2xl font-bold tabular-nums">

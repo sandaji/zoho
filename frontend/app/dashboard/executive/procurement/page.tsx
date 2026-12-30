@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import {
   ArrowRight,
   ClipboardList,
-  Loader2,
   RefreshCw,
   ShoppingBag,
   Truck,
@@ -25,6 +24,8 @@ import {
 import { KpiCard, SectionCard } from "@/components/dashboard/metrics-primitives";
 import { useAuth } from "@/lib/auth-context";
 import { purchasingService } from "@/lib/purchasing.service";
+import { ErrorPanel, LoadingPanel, StaleNotice } from "@/components/executive/load-state";
+import { plural } from "@/lib/plural";
 
 const kes = (n: number) => `KSh ${Math.round(n || 0).toLocaleString("en-KE")}`;
 const fmtDate = (d: string) =>
@@ -54,8 +55,10 @@ interface OrderRow {
 export default function ExecutiveProcurementPage() {
   const { token } = useAuth();
   const [orders, setOrders] = useState<OrderRow[]>([]);
-  const [vendorCount, setVendorCount] = useState(0);
+  const [ordersLoaded, setOrdersLoaded] = useState(false);
+  const [vendorCount, setVendorCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!token) return;
@@ -65,8 +68,17 @@ export default function ExecutiveProcurementPage() {
         purchasingService.getOrders(token),
         purchasingService.getVendors(token),
       ]);
-      if (ordRes.status === "fulfilled") setOrders(ordRes.value.orders ?? []);
-      else toast.error("Could not load purchase orders");
+      if (ordRes.status === "fulfilled") {
+        setOrders(ordRes.value.orders ?? []);
+        setOrdersLoaded(true);
+        setError(null);
+      } else {
+        const message =
+          ordRes.reason instanceof Error ? ordRes.reason.message : "Could not load purchase orders";
+        setError(message);
+        toast.error(message);
+      }
+      // The supplier count is shown as "—" when it cannot be loaded, not as 0
       if (venRes.status === "fulfilled") setVendorCount((venRes.value.vendors ?? []).length);
     } finally {
       setLoading(false);
@@ -77,11 +89,15 @@ export default function ExecutiveProcurementPage() {
     load();
   }, [load]);
 
-  if (loading && orders.length === 0) {
+  if (loading && !ordersLoaded) return <LoadingPanel label="Loading procurement overview" />;
+  if (!ordersLoaded) {
     return (
-      <div className="flex min-h-[40vh] items-center justify-center text-muted-foreground">
-        <Loader2 className="h-6 w-6 animate-spin" />
-      </div>
+      <ErrorPanel
+        title="Purchase orders are unavailable"
+        message={error}
+        onRetry={load}
+        loading={loading}
+      />
     );
   }
 
@@ -91,6 +107,10 @@ export default function ExecutiveProcurementPage() {
   const pendingApproval = orders.filter((o) => o.status === "SUBMITTED");
   const openCommitment = openOrders.reduce((s, o) => s + Number(o.total || 0), 0);
   const highValueOrders = orders.filter((o) => Number(o.total || 0) >= 1_000_000);
+  // Newest first, whatever order the API returns them in
+  const recentOrders = [...orders].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  );
 
   return (
     <div className="space-y-6">
@@ -114,11 +134,13 @@ export default function ExecutiveProcurementPage() {
         </div>
       </div>
 
+      {error && <StaleNotice />}
+
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCard
           label="Open commitments"
           value={kes(openCommitment)}
-          sub={`${openOrders.length} active POs`}
+          sub={`${plural(openOrders.length, "active PO")}`}
           icon={<Wallet className="h-4 w-4" />}
           tone="info"
         />
@@ -139,7 +161,7 @@ export default function ExecutiveProcurementPage() {
         />
         <KpiCard
           label="Registered suppliers"
-          value={String(vendorCount)}
+          value={vendorCount === null ? "—" : String(vendorCount)}
           icon={<Truck className="h-4 w-4" />}
           tone="default"
           href="/dashboard/purchasing/vendors"
@@ -173,7 +195,7 @@ export default function ExecutiveProcurementPage() {
                 </TableCell>
               </TableRow>
             ) : (
-              orders.slice(0, 15).map((o) => (
+              recentOrders.slice(0, 15).map((o) => (
                 <TableRow key={o.id}>
                   <TableCell className="font-mono text-xs font-medium">{o.poNumber}</TableCell>
                   <TableCell className="font-medium">{o.vendor?.name ?? "—"}</TableCell>
