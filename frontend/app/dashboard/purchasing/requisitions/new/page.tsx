@@ -282,7 +282,7 @@ export default function NewRequisitionPage() {
                       />
                     </TableCell>
                     <TableCell className="text-right font-semibold text-slate-900">
-                      KES {(item.quantity * item.estimatedUnitCost).toLocaleString("en-KE", { minimumFractionDigits: 2 })}
+                      KSh {(item.quantity * item.estimatedUnitCost).toLocaleString("en-KE", { minimumFractionDigits: 2 })}
                     </TableCell>
                     <TableCell className="text-center">
                       <Button
@@ -305,7 +305,7 @@ export default function NewRequisitionPage() {
           <CardContent className="pt-6 flex justify-between items-center text-lg font-bold text-slate-900">
             <span>Estimated Total:</span>
             <span className="text-emerald-600">
-              KES {estimatedTotal.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
+              KSh {estimatedTotal.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
             </span>
           </CardContent>
         </Card>

@@ -20,6 +20,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { authFetch } from "@/lib/api-client";
+import { ErrorPanel, StaleNotice } from "@/components/common/load-state";
+import { downloadCsv } from "@/lib/csv-export";
 
 interface CashFlowEntry {
   id: string;
@@ -44,8 +46,13 @@ export default function CashFlowPage() {
 
   const [data, setData] = useState<CashFlowData | null>(null);
   const [loading, setLoading] = useState(true);
+  // A failed load must not read as "No data available"
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const rangeInvalid = startDate > endDate;
 
   const fetchReport = async () => {
+    // Do not ask the server for a range that runs backwards
+    if (rangeInvalid) return;
     try {
       // Skip fetching during SSR or when no token is available
       if (!hasAuthToken()) {
@@ -63,9 +70,12 @@ export default function CashFlowPage() {
       if (!res.ok) throw new Error("Failed to fetch report");
 
       const json = await res.json();
+      if (!json.data) throw new Error("The report came back empty");
       setData(json.data);
+      setLoadError(null);
     } catch (error) {
       toast.error("Error loading Cash Flow");
+      setLoadError(error instanceof Error ? error.message : "Could not load the report");
       console.error(error);
     } finally {
       setLoading(false);
@@ -75,6 +85,30 @@ export default function CashFlowPage() {
   useEffect(() => {
     fetchReport();
   }, [startDate, endDate]);
+
+  // Downloads the statement on screen as a CSV file that opens in Excel
+  const exportCsv = () => {
+    if (!data) return;
+    downloadCsv(
+      `cash-flow_${format(startDate, "yyyy-MM-dd")}_to_${format(endDate, "yyyy-MM-dd")}.csv`,
+      [
+        ["Statement of Cash Flows"],
+        [`${format(startDate, "d MMM yyyy")} to ${format(endDate, "d MMM yyyy")}`],
+        [],
+        ["Total cash in (KSh)", data.summary.cashIn],
+        ["Total cash out (KSh)", data.summary.cashOut],
+        ["Net change in cash (KSh)", data.summary.netChange],
+        [],
+        ["Date", "Description", "Account", "Amount (KSh)"],
+        ...data.details.map((e) => [
+          format(new Date(e.date), "yyyy-MM-dd"),
+          e.description,
+          e.account,
+          e.amount,
+        ]),
+      ],
+    );
+  };
 
   const DatePicker = ({
     date,
@@ -124,12 +158,18 @@ export default function CashFlowPage() {
             <RefreshCw className={cn("h-4 w-4 mr-2", loading && "animate-spin")} />
             Refresh
           </Button>
-          <Button variant="outline">
+          <Button variant="outline" onClick={exportCsv} disabled={!data || loading}>
             <Download className="h-4 w-4 mr-2" />
-            Export
+            Export CSV
           </Button>
         </div>
       </div>
+
+      {rangeInvalid && (
+        <p role="alert" className="text-sm text-destructive">
+          The start date is after the end date.
+        </p>
+      )}
 
       {loading ? (
         <div className="flex justify-center items-center h-64">
@@ -137,6 +177,7 @@ export default function CashFlowPage() {
         </div>
       ) : data ? (
         <div className="grid grid-cols-1 gap-6">
+          {loadError && <StaleNotice />}
           {/* Summary Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Card>
@@ -222,6 +263,13 @@ export default function CashFlowPage() {
             </CardContent>
           </Card>
         </div>
+      ) : loadError ? (
+        <ErrorPanel
+          title="The Cash Flow statement could not be loaded"
+          message={loadError}
+          onRetry={fetchReport}
+          loading={loading}
+        />
       ) : (
         <div className="text-center py-10 text-muted-foreground">No data available.</div>
       )}

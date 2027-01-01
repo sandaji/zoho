@@ -2,9 +2,23 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Eye, Loader2, Plus, RefreshCw, Search, Truck } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CheckCircle2,
+  Eye,
+  Package,
+  Plus,
+  RefreshCw,
+  Search,
+  ShoppingCart,
+  Truck,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { MetricCard, MetricGrid, PageShell } from "@/components/ui/page-shell";
 import {
   Select,
   SelectContent,
@@ -12,6 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -31,7 +46,13 @@ const API_URL = frontendEnv.NEXT_PUBLIC_API_URL;
 const PAGE_SIZE = 50;
 
 type SalesOrderStatus =
-  "DRAFT" | "APPROVED" | "DISPATCHED" | "COMPLETED" | "CANCELLED" | "DELIVERED" | "DELIVERY_FAILED";
+  | "DRAFT"
+  | "APPROVED"
+  | "DISPATCHED"
+  | "COMPLETED"
+  | "CANCELLED"
+  | "DELIVERED"
+  | "DELIVERY_FAILED";
 
 interface SalesOrderRow {
   id: string;
@@ -64,13 +85,16 @@ const STATUS_OPTIONS: Array<{ value: SalesOrderStatus | "ALL"; label: string }> 
 
 const STATUS_CLASS: Record<SalesOrderStatus, string> = {
   DRAFT: "border border-border bg-muted text-muted-foreground",
-  APPROVED: "border border-success-border bg-success-muted text-success-strong",
-  DISPATCHED: "border border-info-border bg-info-muted text-info-strong",
+  APPROVED: "border border-info-border bg-info-muted text-info-strong",
+  DISPATCHED: "border border-success-border bg-success-muted text-success-strong",
   COMPLETED: "border border-success-border bg-success-muted text-success-strong",
   DELIVERED: "border border-success-border bg-success-muted text-success-strong",
   DELIVERY_FAILED: "border border-destructive-border bg-destructive-muted text-destructive-strong",
   CANCELLED: "border border-border bg-muted text-muted-foreground",
 };
+
+const flushTableClass =
+  "p-0 [&_[data-slot=table-container]]:rounded-none [&_[data-slot=table-container]]:border-0 [&_[data-slot=table-container]]:shadow-none";
 
 function formatDate(value: string): string {
   const date = new Date(value);
@@ -127,7 +151,10 @@ export default function SalesOrdersPage() {
   }, [authLoading, page, showToast, status, token]);
 
   useEffect(() => {
-    void fetchOrders();
+    const id = window.setTimeout(() => {
+      void fetchOrders();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [fetchOrders]);
 
   const visibleOrders = useMemo(() => {
@@ -135,10 +162,21 @@ export default function SalesOrdersPage() {
     if (!needle) return orders;
     return orders.filter((order) =>
       [order.soNumber, order.customer?.name, order.branch?.name].some((value) =>
-        value?.toLowerCase().includes(needle)
-      )
+        value?.toLowerCase().includes(needle),
+      ),
     );
   }, [orders, search]);
+
+  const stats = useMemo(() => {
+    const pageTotal = visibleOrders.reduce((s, o) => s + Number(o.totalAmount || 0), 0);
+    const pendingDispatch = visibleOrders.filter(
+      (o) => o.status === "APPROVED" || o.status === "DRAFT",
+    ).length;
+    const fulfilled = visibleOrders.filter((o) =>
+      ["DISPATCHED", "COMPLETED", "DELIVERED"].includes(o.status),
+    ).length;
+    return { pageTotal, pendingDispatch, fulfilled };
+  }, [visibleOrders]);
 
   function changeStatus(value: string) {
     setPage(1);
@@ -146,66 +184,93 @@ export default function SalesOrdersPage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <p className="text-sm font-medium text-muted-foreground">Sales management</p>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Sales Orders
-          </h1>
-          <p className="mt-1 text-muted-foreground">
-            Review customer orders and follow their warehouse dispatch progress.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => void fetchOrders()} disabled={loading}>
-            <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+    <PageShell
+      icon={ShoppingCart}
+      breadcrumb="Sales / Orders"
+      title="Sales Orders"
+      description="Review customer orders and track warehouse dispatch and delivery fulfillment."
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => void fetchOrders()} disabled={loading}>
+            <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             Refresh
           </Button>
           {canCreate && (
-            <Link href="/dashboard/sales/orders/new">
-              <Button>
-                <Plus className="mr-2 h-4 w-4" />
+            <Button asChild size="sm">
+              <Link href="/dashboard/sales/orders/new">
+                <Plus className="mr-1.5 h-4 w-4" />
                 New Sales Order
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           )}
         </div>
-      </div>
+      }
+    >
+      <MetricGrid>
+        <MetricCard
+          title="Total orders"
+          value={pagination.total.toLocaleString()}
+          detail={status === "ALL" ? "Across all statuses" : `Filtered by ${status.replace(/_/g, " ")}`}
+          icon={ShoppingCart}
+        />
+        <MetricCard
+          title="Visible order value"
+          value={formatCurrency(stats.pageTotal)}
+          detail={`${visibleOrders.length} order${visibleOrders.length === 1 ? "" : "s"} in view`}
+          tone="info"
+          icon={Package}
+        />
+        <MetricCard
+          title="Open / awaiting dispatch"
+          value={String(stats.pendingDispatch)}
+          detail="Draft or approved orders"
+          tone={stats.pendingDispatch > 0 ? "warn" : "default"}
+          icon={Truck}
+        />
+        <MetricCard
+          title="Dispatched &amp; delivered"
+          value={String(stats.fulfilled)}
+          detail="Fulfilled in current view"
+          tone="good"
+          icon={CheckCircle2}
+        />
+      </MetricGrid>
 
-      <section className="rounded-xl border border-border bg-card shadow-sm">
-        <div className="flex flex-col gap-3 border-b border-border p-4 md:flex-row md:items-center">
-          <div className="relative min-w-0 flex-1 md:max-w-md">
-            <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search this page by order, customer, or branch"
-              className="pl-9"
-              aria-label="Search sales orders on this page"
-            />
+      <Card className="overflow-hidden border-border bg-card shadow-sm">
+        <CardHeader className="border-b border-border pb-3">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center">
+            <div className="relative min-w-0 flex-1 md:max-w-md">
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search order #, customer, or branch…"
+                className="pl-9"
+                aria-label="Search sales orders on this page"
+              />
+            </div>
+            <Select value={status} onValueChange={changeStatus}>
+              <SelectTrigger className="w-full md:w-52" aria-label="Filter sales orders by status">
+                <SelectValue placeholder="Filter by status" />
+              </SelectTrigger>
+              <SelectContent>
+                {STATUS_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Badge variant="outline" className="w-fit bg-muted text-muted-foreground border-border md:ml-auto tabular-nums">
+              {pagination.total.toLocaleString()} order{pagination.total === 1 ? "" : "s"}
+            </Badge>
           </div>
-          <Select value={status} onValueChange={changeStatus}>
-            <SelectTrigger className="w-full md:w-52" aria-label="Filter sales orders by status">
-              <SelectValue placeholder="Filter by status" />
-            </SelectTrigger>
-            <SelectContent>
-              {STATUS_OPTIONS.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <span className="text-sm text-muted-foreground md:ml-auto">
-            {pagination.total.toLocaleString()} order{pagination.total === 1 ? "" : "s"}
-          </span>
-        </div>
+        </CardHeader>
 
-        <div className="overflow-x-auto">
+        <CardContent className={flushTableClass}>
           <Table>
             <TableHeader>
-              <TableRow>
+              <TableRow className="bg-muted/50 hover:bg-muted/50">
                 <TableHead>Order</TableHead>
                 <TableHead>Customer</TableHead>
                 <TableHead>Branch</TableHead>
@@ -218,18 +283,46 @@ export default function SalesOrdersPage() {
             </TableHeader>
             <TableBody>
               {loading ? (
-                <TableRow>
-                  <TableCell colSpan={8} className="h-36 text-center">
-                    <Loader2 className="mx-auto h-6 w-6 animate-spin text-primary" />
-                    <span className="sr-only">Loading sales orders</span>
-                  </TableCell>
-                </TableRow>
+                Array.from({ length: 5 }).map((_, idx) => (
+                  <TableRow key={`sk-${idx}`}>
+                    <TableCell>
+                      <Skeleton className="h-4 w-24" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-36" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-28" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-24" />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Skeleton className="ml-auto h-4 w-8" />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Skeleton className="ml-auto h-4 w-24" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-5 w-20 rounded-full" />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Skeleton className="ml-auto h-8 w-24" />
+                    </TableCell>
+                  </TableRow>
+                ))
               ) : visibleOrders.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="h-36 text-center text-muted-foreground">
-                    {orders.length
-                      ? "No orders on this page match your search."
-                      : "No sales orders found."}
+                  <TableCell colSpan={8} className="py-14 text-center">
+                    <ShoppingCart className="mx-auto mb-2 h-8 w-8 text-muted-foreground/40" />
+                    <p className="font-medium text-foreground">
+                      {orders.length ? "No orders on this page match your search" : "No sales orders found"}
+                    </p>
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      {orders.length
+                        ? "Clear or broaden your search filter to see all loaded orders."
+                        : "Create your first sales order to start customer fulfillment."}
+                    </p>
                   </TableCell>
                 </TableRow>
               ) : (
@@ -237,11 +330,11 @@ export default function SalesOrdersPage() {
                   const itemCount = order.items?.length ?? 0;
                   const statusClass = STATUS_CLASS[order.status] ?? STATUS_CLASS.DRAFT;
                   return (
-                    <TableRow key={order.id}>
+                    <TableRow key={order.id} className="hover:bg-muted/30">
                       <TableCell>
                         <Link
                           href={`/dashboard/sales/orders/${order.id}`}
-                          className="font-semibold text-primary hover:underline"
+                          className="font-mono font-semibold text-primary hover:underline"
                         >
                           {order.soNumber}
                         </Link>
@@ -252,7 +345,7 @@ export default function SalesOrdersPage() {
                       <TableCell className="text-muted-foreground">
                         {order.branch?.name ?? "—"}
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-muted-foreground">
+                      <TableCell className="whitespace-nowrap text-xs text-muted-foreground">
                         {formatDate(order.createdAt)}
                       </TableCell>
                       <TableCell className="text-right tabular-nums">{itemCount}</TableCell>
@@ -260,29 +353,27 @@ export default function SalesOrdersPage() {
                         {formatCurrency(order.totalAmount)}
                       </TableCell>
                       <TableCell>
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass}`}
-                        >
+                        <Badge variant="outline" className={statusClass}>
                           {order.status.replace(/_/g, " ")}
-                        </span>
+                        </Badge>
                       </TableCell>
                       <TableCell>
-                        <div className="flex justify-end gap-1">
-                          <Link href={`/dashboard/sales/orders/${order.id}`}>
-                            <Button variant="ghost" size="sm" aria-label={`View ${order.soNumber}`}>
+                        <div className="flex justify-end gap-1.5">
+                          <Button asChild variant="ghost" size="sm" aria-label={`View ${order.soNumber}`}>
+                            <Link href={`/dashboard/sales/orders/${order.id}`}>
                               <Eye className="h-4 w-4" />
-                            </Button>
-                          </Link>
+                            </Link>
+                          </Button>
                           {canDispatch &&
                             order.status !== "CANCELLED" &&
                             order.status !== "COMPLETED" &&
                             order.status !== "DELIVERED" && (
-                              <Link href={`/dashboard/sales/orders/${order.id}/dispatch`}>
-                                <Button variant="outline" size="sm">
-                                  <Truck className="mr-1.5 h-4 w-4" />
+                              <Button asChild variant="outline" size="sm">
+                                <Link href={`/dashboard/sales/orders/${order.id}/dispatch`}>
+                                  <Truck className="mr-1.5 h-3.5 w-3.5" />
                                   Dispatch
-                                </Button>
-                              </Link>
+                                </Link>
+                              </Button>
                             )}
                         </div>
                       </TableCell>
@@ -292,32 +383,32 @@ export default function SalesOrdersPage() {
               )}
             </TableBody>
           </Table>
-        </div>
 
-        <div className="flex flex-col gap-3 border-t border-border px-4 py-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <span>
-            Page {pagination.page} of {Math.max(pagination.pages, 1)}
-          </span>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1 || loading}
-              onClick={() => setPage((current) => current - 1)}
-            >
-              <ArrowLeft className="mr-1.5 h-4 w-4" /> Previous
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= pagination.pages || loading}
-              onClick={() => setPage((current) => current + 1)}
-            >
-              Next <ArrowRight className="ml-1.5 h-4 w-4" />
-            </Button>
+          <div className="flex flex-col gap-3 border-t border-border px-4 py-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+            <span className="tabular-nums">
+              Page {pagination.page} of {Math.max(pagination.pages, 1)}
+            </span>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page <= 1 || loading}
+                onClick={() => setPage((current) => current - 1)}
+              >
+                <ArrowLeft className="mr-1.5 h-4 w-4" /> Previous
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={page >= pagination.pages || loading}
+                onClick={() => setPage((current) => current + 1)}
+              >
+                Next <ArrowRight className="ml-1.5 h-4 w-4" />
+              </Button>
+            </div>
           </div>
-        </div>
-      </section>
-    </div>
+        </CardContent>
+      </Card>
+    </PageShell>
   );
 }

@@ -183,7 +183,7 @@ export default function DocumentDetailPage() {
 
   const itemCount = document.items?.length || 0;
   const currency = (value: number) =>
-    `KES ${Number(value || 0).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    `KSh ${Number(value || 0).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const title = document.type === "QUOTE" ? "Quotation" : document.type.replace("_", " ");
   const salesperson = document.createdBy?.name || "—";
 
@@ -260,7 +260,7 @@ export default function DocumentDetailPage() {
                         <TableHead className="text-right">Qty</TableHead>
                         <TableHead className="text-right">Unit Price</TableHead>
                         <TableHead className="text-right">VAT (%)</TableHead>
-                        <TableHead className="text-right">Amount (KES)</TableHead>
+                        <TableHead className="text-right">Amount (KSh)</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>

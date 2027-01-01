@@ -17,7 +17,7 @@ interface BudgetFormState {
   notes: string;
   status: "draft" | "submitted" | "approved" | "active" | "closed";
 }
-import { Lock, Unlock, Plus, CheckCircle2, AlertCircle, RefreshCw } from "lucide-react";
+import { Lock, Unlock, Plus, AlertCircle, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -26,13 +26,31 @@ import { Input } from "@/components/ui/input";
 import { FiscalPeriod } from "@/lib/types/admin";
 import { showSuccessToast, showErrorToast } from "@/components/ui/toast";
 import { authFetch } from "@/lib/api-client";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+const ksh = (n: number | null | undefined) => `KSh ${(n ?? 0).toLocaleString("en-KE")}`;
 
 export default function PeriodManagementPage() {
   const [periods, setPeriods] = useState<FiscalPeriod[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingAction, setLoadingAction] = useState<string | null>(null);
   const [yearToInit, setYearToInit] = useState(new Date().getFullYear());
+  // The field's text is kept apart so it can be cleared and retyped; the year
+  // only changes once it is a valid four-digit year
+  const [yearInput, setYearInput] = useState(String(new Date().getFullYear()));
   const [budgets, setBudgets] = useState<any[]>([]);
+  const [accounts, setAccounts] = useState<
+    { id: string; account_code: string; account_name: string }[]
+  >([]);
+  // A failed load must not read as "no periods" or "no budgets"
+  const [periodsError, setPeriodsError] = useState<string | null>(null);
+  const [budgetsError, setBudgetsError] = useState<string | null>(null);
   const [submittingBudget, setSubmittingBudget] = useState(false);
   const [budgetForm, setBudgetForm] = useState<BudgetFormState>({
     budgetName: "",
@@ -52,6 +70,30 @@ export default function PeriodManagementPage() {
     fetchBudgets(yearToInit);
   }, [yearToInit]);
 
+  // Chart of accounts, so a budget is pinned to a named account instead of a typed id
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await authFetch(`${API_URL}/v1/finance/accounts`, {
+          headers: getAuthHeaders(),
+        });
+        const data = await res.json();
+        if (data.success) {
+          setAccounts(data.data);
+        } else {
+          showErrorToast("Failed to load accounts", {
+            details: data.message || "The budget account list could not be loaded.",
+          });
+        }
+      } catch (error) {
+        console.error("Error fetching accounts:", error);
+        showErrorToast("Failed to load accounts", {
+          details: "Could not load accounts for the budget form.",
+        });
+      }
+    })();
+  }, []);
+
   const fetchPeriods = async (year: number) => {
     try {
       setLoading(true);
@@ -61,15 +103,18 @@ export default function PeriodManagementPage() {
       const data = await res.json();
       if (data.status === "success") {
         setPeriods(data.data);
+        setPeriodsError(null);
       } else {
-        showErrorToast("Failed to fetch periods", {
-          details: data.message || "An unknown error occurred.",
-        });
+        const message = data.message || "An unknown error occurred.";
+        showErrorToast("Failed to fetch periods", { details: message });
+        setPeriodsError(message);
         setPeriods([]);
       }
     } catch (error) {
       console.error("Error fetching periods:", error);
       showErrorToast("Error", { details: "Could not connect to the server." });
+      setPeriodsError("Could not connect to the server.");
+      setPeriods([]);
     } finally {
       setLoading(false);
     }
@@ -84,14 +129,28 @@ export default function PeriodManagementPage() {
       const data = await res.json();
       if (data.status === "success") {
         setBudgets(data.data || []);
+        setBudgetsError(null);
+      } else {
+        setBudgetsError(data.message || "Budgets could not be loaded.");
       }
     } catch (error) {
       console.error("Error fetching budgets:", error);
+      setBudgetsError("Could not connect to the server.");
     }
   };
 
   const handleBudgetSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    // The guard stops a double click from saving the budget twice
+    if (submittingBudget) return;
+    if (!budgetForm.accountId) {
+      showErrorToast("Choose an account", { details: "Pick the account this budget is for." });
+      return;
+    }
+    if (budgetForm.periodEnd < budgetForm.periodStart) {
+      showErrorToast("Check the dates", { details: "The end date is before the start date." });
+      return;
+    }
     try {
       setSubmittingBudget(true);
       const res = await authFetch(`${API_URL}/v1/finance/budgets`, {
@@ -134,6 +193,7 @@ export default function PeriodManagementPage() {
   };
 
   const initializeYear = async () => {
+    if (!window.confirm(`Create the 12 monthly periods for ${yearToInit}?`)) return;
     try {
       setLoading(true);
       const res = await authFetch(`${API_URL}/v1/finance/periods/initialize`, {
@@ -160,6 +220,12 @@ export default function PeriodManagementPage() {
 
   const handleLockToggle = async (period: FiscalPeriod) => {
     const action = period.isLocked ? "unlock" : "lock";
+    // Locking and unlocking decide where entries can be posted, so ask first
+    const question =
+      action === "lock"
+        ? `Lock ${period.name}? Nothing can be posted into it until it is unlocked.`
+        : `Unlock ${period.name}? Entries can be posted into this period again.`;
+    if (!window.confirm(question)) return;
     try {
       setLoadingAction(period.id);
       const res = await authFetch(`${API_URL}/v1/finance/periods/${period.id}/${action}`, {
@@ -238,8 +304,14 @@ export default function PeriodManagementPage() {
               <label className="text-sm font-medium text-slate-600">Select Year</label>
               <Input
                 type="number"
-                value={yearToInit}
-                onChange={(e) => setYearToInit(parseInt(e.target.value))}
+                min={2000}
+                max={2100}
+                value={yearInput}
+                onChange={(e) => {
+                  setYearInput(e.target.value);
+                  const year = parseInt(e.target.value, 10);
+                  if (/^\d{4}$/.test(e.target.value) && year >= 2000 && year <= 2100) setYearToInit(year);
+                }}
                 className="bg-slate-50 border-slate-100"
               />
             </div>
@@ -290,13 +362,25 @@ export default function PeriodManagementPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-slate-600">Account ID</label>
-                  <Input
-                    required
+                  <label className="text-sm font-medium text-slate-600">Account</label>
+                  <Select
                     value={budgetForm.accountId}
-                    onChange={(e) => setBudgetForm({ ...budgetForm, accountId: e.target.value })}
-                    placeholder="Enter chart account id"
-                  />
+                    onValueChange={(v) => setBudgetForm({ ...budgetForm, accountId: v })}
+                  >
+                    <SelectTrigger aria-label="Account">
+                      <SelectValue placeholder="Choose an account" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {accounts.map((a) => (
+                        <SelectItem key={a.id} value={a.id}>
+                          {a.account_code} — {a.account_name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {accounts.length === 0 && (
+                    <p className="text-xs text-slate-400">Chart of accounts not loaded.</p>
+                  )}
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -367,9 +451,9 @@ export default function PeriodManagementPage() {
                 <CardTitle className="text-xl">Fiscal Cycle: {yearToInit}</CardTitle>
                 <CardDescription>{periods.length} Accounting Periods Managed</CardDescription>
               </div>
-              {periods.length > 0 && (
+              {periods.length > 0 && yearToInit === new Date().getFullYear() && (
                 <Badge className="bg-green-100 text-green-700 border-none font-bold px-3 py-1">
-                  Active Year
+                  Current Year
                 </Badge>
               )}
             </CardHeader>
@@ -392,6 +476,21 @@ export default function PeriodManagementPage() {
                         <div className="h-4 w-20 bg-slate-100 rounded" />
                       </div>
                     ))}
+                  </div>
+                ) : periodsError ? (
+                  <div role="alert" className="flex flex-col items-center gap-3 py-10 text-center">
+                    <p className="text-sm font-medium text-destructive-strong">
+                      Fiscal periods could not be loaded.
+                    </p>
+                    <p className="text-xs text-slate-500">{periodsError}</p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => fetchPeriods(yearToInit)}
+                    >
+                      Try again
+                    </Button>
                   </div>
                 ) : periods.length > 0 ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -418,6 +517,8 @@ export default function PeriodManagementPage() {
                             variant="ghost"
                             size="icon"
                             onClick={() => handleLockToggle(period)}
+                            aria-label={`${period.isLocked ? "Unlock" : "Lock"} ${period.name}`}
+                            title={period.isLocked ? "Unlock period" : "Lock period"}
                             disabled={loadingAction === period.id}
                             className="h-8 w-8"
                           >
@@ -451,7 +552,22 @@ export default function PeriodManagementPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              {budgets.length === 0 ? (
+              {budgetsError ? (
+                <div role="alert" className="flex flex-col items-start gap-2">
+                  <p className="text-sm font-medium text-destructive-strong">
+                    Budgets could not be loaded.
+                  </p>
+                  <p className="text-xs text-slate-500">{budgetsError}</p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => fetchBudgets(yearToInit)}
+                  >
+                    Try again
+                  </Button>
+                </div>
+              ) : budgets.length === 0 ? (
                 <p className="text-sm text-slate-500">No budgets created yet.</p>
               ) : (
                 <div className="space-y-3">
@@ -467,11 +583,11 @@ export default function PeriodManagementPage() {
                         <Badge className="bg-slate-100 text-slate-700">{budget.status}</Badge>
                       </div>
                       <div className="mt-2 flex items-center justify-between text-sm text-slate-600">
-                        <span>Budgeted: {budget.budgetedAmount.toLocaleString()}</span>
-                        <span>Actual: {budget.actualAmount.toLocaleString()}</span>
+                        <span>Budgeted: {ksh(budget.budgetedAmount)}</span>
+                        <span>Actual: {ksh(budget.actualAmount)}</span>
                       </div>
                       <p className="mt-2 text-xs text-slate-500">
-                        Variance: {budget.variance.toLocaleString()} ({budget.variancePercent}%)
+                        Variance: {ksh(budget.variance)} ({budget.variancePercent ?? 0}%)
                       </p>
                     </div>
                   ))}
@@ -480,30 +596,6 @@ export default function PeriodManagementPage() {
             </CardContent>
           </Card>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="p-6 bg-white rounded-2xl border border-slate-100 shadow-sm flex items-center gap-5">
-              <div className="w-14 h-14 bg-green-50 rounded-2xl flex items-center justify-center">
-                <CheckCircle2 className="w-7 h-7 text-green-500" />
-              </div>
-              <div>
-                <p className="text-xs font-medium text-slate-500">
-                  Audit Status
-                </p>
-                <p className="text-lg font-bold text-slate-700">All Reconciled</p>
-              </div>
-            </div>
-            <div className="p-6 bg-white rounded-2xl border border-slate-100 shadow-sm flex items-center gap-5">
-              <div className="w-14 h-14 bg-slate-900 rounded-2xl flex items-center justify-center">
-                <Lock className="w-7 h-7 text-white" />
-              </div>
-              <div>
-                <p className="text-xs font-medium text-slate-500">
-                  Integrity Lock
-                </p>
-                <p className="text-lg font-bold text-slate-700">Internal Enabled</p>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </div>

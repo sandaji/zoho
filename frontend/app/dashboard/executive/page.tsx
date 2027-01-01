@@ -89,8 +89,27 @@ export default function ExecutiveOverviewPage() {
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let cancelled = false;
+    void dashboardsService
+      .executive()
+      .then((res) => {
+        if (cancelled) return;
+        setD(res);
+        setError(null);
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        const message = e instanceof Error ? e.message : "Could not load executive overview";
+        setError(message);
+        toast.error(message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   if (!d) {
     // A failed first load used to leave the skeleton up forever, with no way to retry
@@ -115,14 +134,22 @@ export default function ExecutiveOverviewPage() {
   const branchTotal = d.branches.reduce((s, b) => s + b.revenue, 0);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {/* Status strip */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
-          Consolidated organization performance, exceptions, and decisions awaiting your review.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Executive Suite / Overview
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            Executive Overview
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Consolidated organization performance, exceptions, and decisions awaiting your review.
+          </p>
+        </div>
         <div className="flex items-center gap-2">
-          <span className="rounded-full border border-border/80 bg-muted/40 px-3 py-1 text-xs tabular-nums text-muted-foreground">
+          <span className="rounded-full border border-border bg-card px-3 py-1 text-xs tabular-nums text-muted-foreground shadow-xs">
             Updated{" "}
             {new Date(d.generatedAt).toLocaleTimeString("en-KE", {
               hour: "2-digit",
@@ -140,20 +167,20 @@ export default function ExecutiveOverviewPage() {
 
       {/* Row 1: North-Star Hero Band */}
       <div className="grid gap-4 lg:grid-cols-12">
-        <Card className="border-primary/20 bg-primary text-primary-foreground shadow-sm lg:col-span-6">
+        <Card className="border-primary/25 bg-gradient-to-br from-primary to-primary/85 text-primary-foreground shadow-sm lg:col-span-6">
           <CardContent className="flex h-full flex-col justify-between gap-6 p-6">
             <div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold uppercase tracking-wider text-primary-foreground/75">
+                <span className="text-xs font-semibold uppercase tracking-wider text-primary-foreground/80">
                   Net sales this month
                 </span>
                 {g !== null && (
                   <span
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                      "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold",
                       g >= 0
-                        ? "bg-success-muted text-success-strong"
-                        : "bg-destructive-muted text-destructive-strong",
+                        ? "border-success-border bg-success-muted text-success-strong"
+                        : "border-destructive-border bg-destructive-muted text-destructive-strong",
                     )}
                   >
                     {g >= 0 ? (
@@ -308,19 +335,21 @@ export default function ExecutiveOverviewPage() {
                   layout="vertical"
                   margin={{ top: 4, right: 20, left: 8, bottom: 4 }}
                 >
-                  <CartesianGrid strokeDasharray="3 3" horizontal={false} className="stroke-border" />
+                  <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border)" />
                   <XAxis
                     type="number"
                     tickFormatter={kesShort}
-                    tick={{ fontSize: 11 }}
-                    className="fill-muted-foreground"
+                    tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+                    axisLine={{ stroke: "var(--border)" }}
+                    tickLine={{ stroke: "var(--border)" }}
                   />
                   <YAxis
                     type="category"
                     dataKey="name"
-                    width={110}
-                    tick={{ fontSize: 12 }}
-                    className="fill-foreground"
+                    width={116}
+                    tick={{ fill: "var(--foreground)", fontSize: 12 }}
+                    axisLine={{ stroke: "var(--border)" }}
+                    tickLine={false}
                   />
                   <Tooltip
                     formatter={(val) => [kes(Number(val)), "Revenue"]}

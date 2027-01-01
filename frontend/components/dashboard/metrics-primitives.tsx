@@ -51,12 +51,12 @@ export function KpiCard({
   const inner = (
     <Card
       className={cn(
-        "border-border/80 bg-card shadow-xs transition-colors",
-        interactive && "cursor-pointer hover:border-primary/40 hover:shadow-sm",
+        "border-border/80 bg-card shadow-xs transition-colors hover:border-yellow-600",
+        interactive && "cursor-pointer hover:border-red-600 hover:shadow-sm",
         className,
       )}
     >
-      <CardContent className="p-4">
+      <CardContent className="p-">
         <div className="flex items-start justify-between gap-2">
           <span className="text-xs font-medium text-muted-foreground">
             {label}
@@ -64,7 +64,7 @@ export function KpiCard({
           {icon && (
             <span
               className={cn(
-                "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg",
+                "inline-flex h-8 w-8 shrink-0 border-yellow-600 items-center justify-center rounded-lg",
                 TONE_ICON_BG[tone],
               )}
             >

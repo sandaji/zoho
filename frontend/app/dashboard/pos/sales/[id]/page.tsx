@@ -12,6 +12,7 @@ import { getApiUrl, API_ENDPOINTS } from "@/lib/api-config";
 import { getAuthHeadersWithToken } from "@/lib/api-utils";
 import { formatCurrency } from "@/lib/utils";
 import { authFetch } from "@/lib/api-client";
+import { ErrorPanel } from "@/components/common/load-state";
 
 interface SaleItem {
   id: string;
@@ -62,6 +63,8 @@ export default function InvoicePage() {
 
   const [sale, setSale] = useState<Sale | null>(null);
   const [loading, setLoading] = useState(true);
+  // Keep load errors visible with a retry option instead of bouncing away
+  const [loadError, setLoadError] = useState<string | null>(null);
   const isPrintMode = searchParams.get("print") === "true";
 
   useEffect(() => {
@@ -78,34 +81,29 @@ export default function InvoicePage() {
   const fetchSale = async () => {
     try {
       setLoading(true);
-      authFetch(getApiUrl(API_ENDPOINTS.POS_SALES_BY_ID(params.id as string)), {
-        headers: getAuthHeadersWithToken(token || ""),
-      })
-      .then((response) => response.json())
-      .then((data) => {
-        if (data.success) {
-          setSale(data.data);
-          // Auto-print if in print mode
-          if (isPrintMode) {
-            setTimeout(() => {
-              window.print();
-            }, 500);
-          }
-        } else {
-          toast(data.message || "Failed to load invoice", "error");
-          router.push("/dashboard/pos");
+      const response = await authFetch(
+        getApiUrl(API_ENDPOINTS.POS_SALES_BY_ID(params.id as string)),
+        { headers: getAuthHeadersWithToken(token || "") },
+      );
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.success) {
+        setSale(data.data);
+        setLoadError(null);
+        if (isPrintMode) {
+          setTimeout(() => {
+            window.print();
+          }, 500);
         }
-      })
-      .catch(() => {
-        toast("Failed to load invoice", "error");
-        router.push("/dashboard/pos");
-      })
-      .finally(() => {
-        setLoading(false);
-      });
-    } catch (err) {
-      toast("Failed to load invoice", "error");
-      router.push("/dashboard/pos");
+      } else {
+        const message = data?.message || "Failed to load invoice";
+        setLoadError(message);
+        toast(message, "error");
+      }
+    } catch {
+      const message = "Failed to load invoice";
+      setLoadError(message);
+      toast(message, "error");
+    } finally {
       setLoading(false);
     }
   };
@@ -114,6 +112,22 @@ export default function InvoicePage() {
     return (
       <div className="flex h-screen items-center justify-center bg-slate-50">
         <div className="h-12 w-12 animate-spin rounded-full border-b-2 border-blue-600" />
+      </div>
+    );
+  }
+
+  if (!sale && loadError) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-slate-50 p-6">
+        <ErrorPanel
+          title="This invoice could not be loaded"
+          message={loadError}
+          onRetry={() => void fetchSale()}
+          loading={loading}
+        />
+        <Button variant="outline" onClick={() => router.push("/dashboard/pos")}>
+          Back to POS
+        </Button>
       </div>
     );
   }

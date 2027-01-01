@@ -1,23 +1,36 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { Button } from '@/components/ui/button';
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  Loader2,
+  Package,
+  Plus,
+  Receipt,
+  ShoppingCart,
+  Trash2,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { MetricCard, MetricGrid, PageShell } from "@/components/ui/page-shell";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
+} from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -25,16 +38,14 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import { Textarea } from '@/components/ui/textarea';
-import { useAuth } from '@/lib/auth-context';
-import { useToast } from '@/hooks/use-toast';
-import { Loader2, Plus, Trash2 } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import { formatCurrency } from '@/lib/utils';
-
+} from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
+import { useAuth } from "@/lib/auth-context";
+import { useToast } from "@/hooks/use-toast";
+import { formatCurrency } from "@/lib/utils";
 import { frontendEnv } from "@/lib/env";
 import { authFetch } from "@/lib/api-client";
+
 const API_URL = frontendEnv.NEXT_PUBLIC_API_URL;
 
 interface Customer {
@@ -65,18 +76,22 @@ interface LineItem {
   subtotal: number;
 }
 
+const flushTableClass =
+  "p-0 [&_[data-slot=table-container]]:rounded-none [&_[data-slot=table-container]]:border-0 [&_[data-slot=table-container]]:shadow-none";
+
 export default function CreateSalesOrderPage() {
   const router = useRouter();
   const { user, token } = useAuth();
   const { showToast } = useToast();
+  const nextLineIdRef = useRef(1);
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
   // Form state
-  const [customerId, setCustomerId] = useState('');
-  const [branchId, setBranchId] = useState(user?.branch?.id || '');
-  const [notes, setNotes] = useState('');
+  const [customerId, setCustomerId] = useState("");
+  const [branchId, setBranchId] = useState(user?.branch?.id || "");
+  const [notes, setNotes] = useState("");
   const [lineItems, setLineItems] = useState<LineItem[]>([]);
 
   // Dropdown data
@@ -84,99 +99,94 @@ export default function CreateSalesOrderPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
 
-  // Load data on mount
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        if (!token) {
-          router.push('/auth/login');
-          return;
-        }
-
-        const headers = {
-          Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
-        };
-
-        // Fetch customers
-        const customersRes = await authFetch(`${API_URL}/v1/customers`, {
-          headers,
-        });
-        if (customersRes.ok) {
-          const customerData = await customersRes.json();
-          setCustomers(customerData.data || []);
-        }
-
-        // Fetch products
-        const productsRes = await authFetch(`${API_URL}/v1/products`, {
-          headers,
-        });
-        if (productsRes.ok) {
-          const productData = await productsRes.json();
-          setProducts(productData.data || []);
-        }
-
-        // Fetch branches
-        const branchesRes = await authFetch(`${API_URL}/v1/branches`, {
-          headers,
-        });
-        if (branchesRes.ok) {
-          const branchData = await branchesRes.json();
-          setBranches(branchData.data || []);
-        }
-      } catch (error) {
-        console.error('Failed to load data:', error);
-        showToast('error', 'Failed to load customers, products, or branches');
-      } finally {
-        setLoading(false);
-      }
+  const fetchFormOptions = useCallback(async () => {
+    if (!token) return null;
+    const headers = {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
     };
 
-    fetchData();
-  }, [token, router, showToast]);
+    const [customersRes, productsRes, branchesRes] = await Promise.all([
+      authFetch(`${API_URL}/v1/customers`, { headers }),
+      authFetch(`${API_URL}/v1/products`, { headers }),
+      authFetch(`${API_URL}/v1/branches`, { headers }),
+    ]);
 
-  // Calculate totals
+    const [customerData, productData, branchData] = await Promise.all([
+      customersRes.ok ? customersRes.json() : { data: [] },
+      productsRes.ok ? productsRes.json() : { data: [] },
+      branchesRes.ok ? branchesRes.json() : { data: [] },
+    ]);
+
+    return {
+      customers: (customerData.data || []) as Customer[],
+      products: (productData.data || []) as Product[],
+      branches: (branchData.data || []) as Branch[],
+    };
+  }, [token]);
+
+  useEffect(() => {
+    if (!token) {
+      router.push("/auth/login");
+      return;
+    }
+
+    let cancelled = false;
+    void fetchFormOptions()
+      .then((res) => {
+        if (cancelled || !res) return;
+        setCustomers(res.customers);
+        setProducts(res.products);
+        setBranches(res.branches);
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        console.error("Failed to load data:", error);
+        showToast("error", "Failed to load customers, products, or branches");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token, router, fetchFormOptions, showToast]);
+
   const subtotal = lineItems.reduce((sum, item) => sum + item.subtotal, 0);
   const tax = subtotal * 0.16;
   const total = subtotal + tax;
+  const totalUnits = lineItems.reduce((sum, item) => sum + item.qtyRequested, 0);
 
-  // Add line item
   const addLineItem = () => {
     const newItem: LineItem = {
-      id: `item-${Date.now()}`,
-      productId: '',
-      productName: '',
+      id: `item-${nextLineIdRef.current++}`,
+      productId: "",
+      productName: "",
       qtyRequested: 1,
       unitPrice: 0,
       subtotal: 0,
     };
-    setLineItems([...lineItems, newItem]);
+    setLineItems((prev) => [...prev, newItem]);
   };
 
-  // Update line item
   const updateLineItem = (id: string, updates: Partial<LineItem>) => {
     setLineItems((items) =>
       items.map((item) => {
         if (item.id !== id) return item;
-
         const updated = { ...item, ...updates };
-
-        // Recalculate subtotal if qty or price changed
-        if ('qtyRequested' in updates || 'unitPrice' in updates) {
+        if ("qtyRequested" in updates || "unitPrice" in updates) {
           updated.subtotal = updated.qtyRequested * updated.unitPrice;
         }
-
         return updated;
-      })
+      }),
     );
   };
 
-  // Remove line item
   const removeLineItem = (id: string) => {
     setLineItems((items) => items.filter((item) => item.id !== id));
   };
 
-  // Update product selection
   const handleProductChange = (itemId: string, productId: string) => {
     const product = products.find((p) => p.id === productId);
     if (product) {
@@ -188,28 +198,26 @@ export default function CreateSalesOrderPage() {
     }
   };
 
-  // Submit form
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!customerId) {
-      showToast('error', 'Please select a customer');
+      showToast("error", "Please select a customer");
       return;
     }
 
     if (!branchId) {
-      showToast('error', 'Please select a branch');
+      showToast("error", "Please select a branch");
       return;
     }
 
     if (lineItems.length === 0) {
-      showToast('error', 'Please add at least one line item');
+      showToast("error", "Please add at least one line item");
       return;
     }
 
-    // Validate all items have products
     if (lineItems.some((item) => !item.productId)) {
-      showToast('error', 'All line items must have a product selected');
+      showToast("error", "All line items must have a product selected");
       return;
     }
 
@@ -217,10 +225,10 @@ export default function CreateSalesOrderPage() {
 
     try {
       const response = await authFetch(`${API_URL}/v1/sales/orders`, {
-        method: 'POST',
+        method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           customerId,
@@ -236,14 +244,14 @@ export default function CreateSalesOrderPage() {
 
       if (!response.ok) {
         const error = await response.json();
-        throw new Error(error.message || 'Failed to create sales order');
+        throw new Error(error.message || "Failed to create sales order");
       }
 
       const result = await response.json();
-      showToast('success', `Sales order ${result.data.soNumber} created successfully`);
+      showToast("success", `Sales order ${result.data.soNumber} created successfully`);
       router.push(`/dashboard/sales/orders/${result.data.id}`);
     } catch (error) {
-      showToast('error', error instanceof Error ? error.message : 'Failed to create sales order');
+      showToast("error", error instanceof Error ? error.message : "Failed to create sales order");
     } finally {
       setSubmitting(false);
     }
@@ -251,30 +259,54 @@ export default function CreateSalesOrderPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        <Loader2 className="w-8 h-8 text-emerald-600 animate-spin" />
-      </div>
+      <PageShell
+        icon={ShoppingCart}
+        breadcrumb="Sales / Orders / New"
+        title="Create Sales Order"
+        description="Prepare a customer sales order with line items and branch allocation."
+      >
+        <MetricGrid>
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-24 w-full rounded-xl" />
+          ))}
+        </MetricGrid>
+        <Skeleton className="h-56 w-full rounded-xl" />
+        <Skeleton className="h-64 w-full rounded-xl" />
+      </PageShell>
     );
   }
 
   return (
-    <div className="space-y-6 p-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold text-slate-900">Create Sales Order</h1>
-        <p className="text-slate-600 mt-1">Create a new sales order for a customer</p>
-      </div>
+    <PageShell
+      icon={ShoppingCart}
+      breadcrumb="Sales / Orders / New"
+      title="Create Sales Order"
+      description="Create a customer sales order, configure branch fulfillment, and add priced line items."
+      actions={
+        <Button asChild variant="outline" size="sm">
+          <Link href="/dashboard/sales/orders">
+            <ArrowLeft className="mr-1.5 h-4 w-4" />
+            All Orders
+          </Link>
+        </Button>
+      }
+    >
+      <MetricGrid>
+        <MetricCard title="Line Items" value={String(lineItems.length)} icon={Package} />
+        <MetricCard title="Total Units" value={`${totalUnits} units`} tone="info" icon={ShoppingCart} />
+        <MetricCard title="Estimated VAT (16%)" value={formatCurrency(tax)} icon={Receipt} />
+        <MetricCard title="Estimated Total" value={formatCurrency(total)} tone="good" icon={Receipt} />
+      </MetricGrid>
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Customer and Branch Selection */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Order Details</CardTitle>
+        <Card className="border-border bg-card shadow-sm">
+          <CardHeader className="border-b border-border pb-3">
+            <CardTitle className="text-base">Order Details</CardTitle>
+            <CardDescription>Select the customer account, issuing branch, and order notes.</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              {/* Customer */}
-              <div>
+          <CardContent className="space-y-4 pt-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="customer">Customer *</Label>
                 <Select value={customerId} onValueChange={setCustomerId}>
                   <SelectTrigger id="customer">
@@ -290,8 +322,7 @@ export default function CreateSalesOrderPage() {
                 </Select>
               </div>
 
-              {/* Branch */}
-              <div>
+              <div className="space-y-1.5">
                 <Label htmlFor="branch">Branch *</Label>
                 <Select value={branchId} onValueChange={setBranchId}>
                   <SelectTrigger id="branch">
@@ -308,12 +339,11 @@ export default function CreateSalesOrderPage() {
               </div>
             </div>
 
-            {/* Notes */}
-            <div>
+            <div className="space-y-1.5">
               <Label htmlFor="notes">Notes</Label>
               <Textarea
                 id="notes"
-                placeholder="Order notes or special instructions"
+                placeholder="Order notes, delivery instructions, or PO reference..."
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={3}
@@ -322,149 +352,143 @@ export default function CreateSalesOrderPage() {
           </CardContent>
         </Card>
 
-        {/* Line Items */}
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between">
+        <Card className="overflow-hidden border-border bg-card shadow-sm">
+          <CardHeader className="flex flex-row items-center justify-between border-b border-border pb-3">
             <div>
-              <CardTitle className="text-lg">Line Items</CardTitle>
-              <CardDescription>Add products to this sales order</CardDescription>
+              <CardTitle className="text-base">Line Items</CardTitle>
+              <CardDescription>Add products, quantities, and unit prices for this order.</CardDescription>
             </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={addLineItem}
-              className="gap-2"
-            >
-              <Plus className="w-4 h-4" />
+            <Button type="button" variant="outline" size="sm" onClick={addLineItem}>
+              <Plus className="mr-1.5 h-4 w-4" />
               Add Item
             </Button>
           </CardHeader>
-          <CardContent>
+          <CardContent className={lineItems.length === 0 ? "py-12" : flushTableClass}>
             {lineItems.length === 0 ? (
-              <div className="text-center py-8 text-slate-500">
-                No items added yet. Click "Add Item" to get started.
+              <div className="flex flex-col items-center justify-center text-center">
+                <Package className="mb-2 h-8 w-8 text-muted-foreground opacity-40" />
+                <p className="text-sm font-medium text-foreground">No items added yet</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Add one or more products to calculate totals and create the order.
+                </p>
+                <Button type="button" variant="outline" size="sm" className="mt-4" onClick={addLineItem}>
+                  <Plus className="mr-1.5 h-4 w-4" />
+                  Add First Item
+                </Button>
               </div>
             ) : (
-              <div className="border rounded-lg overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-slate-50">
-                      <TableHead>Product</TableHead>
-                      <TableHead className="text-right">Quantity</TableHead>
-                      <TableHead className="text-right">Unit Price</TableHead>
-                      <TableHead className="text-right">Subtotal</TableHead>
-                      <TableHead className="w-10"></TableHead>
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/50 hover:bg-muted/50">
+                    <TableHead>Product</TableHead>
+                    <TableHead className="text-right">Quantity</TableHead>
+                    <TableHead className="text-right">Unit Price</TableHead>
+                    <TableHead className="text-right">Subtotal</TableHead>
+                    <TableHead className="w-12 text-right" />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {lineItems.map((item) => (
+                    <TableRow key={item.id}>
+                      <TableCell>
+                        <Select
+                          value={item.productId}
+                          onValueChange={(productId) => handleProductChange(item.id, productId)}
+                        >
+                          <SelectTrigger className="w-64 max-w-full">
+                            <SelectValue placeholder="Select product" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {products.map((product) => (
+                              <SelectItem key={product.id} value={product.id}>
+                                {product.name} ({product.sku})
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Input
+                          type="number"
+                          min={1}
+                          value={item.qtyRequested}
+                          onChange={(e) =>
+                            updateLineItem(item.id, {
+                              qtyRequested: Math.max(1, parseInt(e.target.value, 10) || 0),
+                            })
+                          }
+                          className="ml-auto w-24 text-right tabular-nums"
+                        />
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Input
+                          type="number"
+                          min={0}
+                          step="0.01"
+                          value={item.unitPrice}
+                          onChange={(e) =>
+                            updateLineItem(item.id, {
+                              unitPrice: parseFloat(e.target.value) || 0,
+                            })
+                          }
+                          className="ml-auto w-28 text-right tabular-nums"
+                        />
+                      </TableCell>
+                      <TableCell className="text-right font-semibold tabular-nums">
+                        {formatCurrency(item.subtotal)}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          aria-label="Remove item"
+                          onClick={() => removeLineItem(item.id)}
+                          className="text-destructive-strong hover:bg-destructive-muted hover:text-destructive-strong"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {lineItems.map((item) => (
-                      <TableRow key={item.id}>
-                        <TableCell>
-                          <Select
-                            value={item.productId}
-                            onValueChange={(productId) =>
-                              handleProductChange(item.id, productId)
-                            }
-                          >
-                            <SelectTrigger className="w-48">
-                              <SelectValue placeholder="Select product" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {products.map((product) => (
-                                <SelectItem key={product.id} value={product.id}>
-                                  {product.name} ({product.sku})
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </TableCell>
-                        <TableCell>
-                          <Input
-                            type="number"
-                            min="1"
-                            value={item.qtyRequested}
-                            onChange={(e) =>
-                              updateLineItem(item.id, {
-                                qtyRequested: parseInt(e.target.value) || 0,
-                              })
-                            }
-                            className="w-20 text-right"
-                          />
-                        </TableCell>
-                        <TableCell>
-                          <Input
-                            type="number"
-                            step="0.01"
-                            value={item.unitPrice}
-                            onChange={(e) =>
-                              updateLineItem(item.id, {
-                                unitPrice: parseFloat(e.target.value) || 0,
-                              })
-                            }
-                            className="w-24 text-right"
-                          />
-                        </TableCell>
-                        <TableCell className="text-right font-medium">
-                          {formatCurrency(item.subtotal)}
-                        </TableCell>
-                        <TableCell>
-                          <button
-                            type="button"
-                            onClick={() => removeLineItem(item.id)}
-                            className="text-red-600 hover:text-red-700"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
+                  ))}
+                </TableBody>
+              </Table>
             )}
           </CardContent>
         </Card>
 
-        {/* Totals */}
-        <Card>
-          <CardContent className="pt-6">
-            <div className="space-y-2 ml-auto w-72">
-              <div className="flex justify-between">
-                <span className="text-slate-600">Subtotal:</span>
-                <span className="font-medium">{formatCurrency(subtotal)}</span>
+        <Card className="border-border bg-card shadow-sm">
+          <CardContent className="flex flex-col gap-6 pt-6 sm:flex-row sm:items-end sm:justify-between">
+            <div className="text-xs text-muted-foreground">
+              Orders default to draft status until confirmed and dispatched against branch inventory.
+            </div>
+            <div className="w-full space-y-2 sm:w-72">
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Subtotal</span>
+                <span className="font-medium tabular-nums">{formatCurrency(subtotal)}</span>
               </div>
-              <div className="flex justify-between">
-                <span className="text-slate-600">Tax (16%):</span>
-                <span className="font-medium">{formatCurrency(tax)}</span>
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Tax (16%)</span>
+                <span className="font-medium tabular-nums">{formatCurrency(tax)}</span>
               </div>
-              <div className="border-t pt-2 flex justify-between text-lg font-bold">
-                <span>Total:</span>
-                <span className="text-emerald-600">{formatCurrency(total)}</span>
+              <div className="flex justify-between border-t border-border pt-2 text-base font-bold">
+                <span>Total</span>
+                <span className="text-primary tabular-nums">{formatCurrency(total)}</span>
               </div>
             </div>
           </CardContent>
         </Card>
 
-        {/* Action Buttons */}
-        <div className="flex gap-4 justify-end">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => router.back()}
-          >
+        <div className="flex flex-wrap justify-end gap-3">
+          <Button type="button" variant="outline" onClick={() => router.back()}>
             Cancel
           </Button>
-          <Button
-            type="submit"
-            disabled={submitting}
-            className="bg-emerald-600 hover:bg-emerald-700 gap-2"
-          >
-            {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+          <Button type="submit" disabled={submitting}>
+            {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Create Sales Order
           </Button>
         </div>
       </form>
-    </div>
+    </PageShell>
   );
 }

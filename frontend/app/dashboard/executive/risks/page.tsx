@@ -72,7 +72,10 @@ export default function ExecutiveRisksPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const id = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [load]);
 
   if (loading && !overview) return <LoadingPanel label="Loading risk overview" />;
@@ -94,7 +97,12 @@ export default function ExecutiveRisksPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Risk, Audit &amp; Compliance</h2>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Executive Suite / Risk &amp; Audit
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            Risk, Audit &amp; Compliance
+          </h1>
           <p className="text-sm text-muted-foreground">
             Enterprise risk exposure and internal control exceptions across branches.
           </p>

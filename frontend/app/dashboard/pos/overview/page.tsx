@@ -20,6 +20,7 @@ import { authFetch } from "@/lib/api-client";
 import { getApiUrl, API_ENDPOINTS } from "@/lib/api-config";
 import { getAuthHeadersWithToken } from "@/lib/api-utils";
 import { cn, formatCurrency } from "@/lib/utils";
+import { downloadCsv } from "@/lib/csv-export";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -63,10 +64,7 @@ function formatMetric(metric: Metric, value: number): string {
   return metric === "orderCount" ? value.toLocaleString("en-KE") : formatCurrency(value);
 }
 
-function csvCell(value: string | number): string {
-  const text = String(value ?? "");
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
-}
+
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
@@ -88,6 +86,8 @@ export default function PosOverviewPage() {
   });
   const [data, setData] = useState<PerformanceData | null>(null);
   const [loading, setLoading] = useState(false);
+  // A failed load must not read as "No sales in this period"
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
 
   useEffect(() => {
@@ -102,6 +102,10 @@ export default function PosOverviewPage() {
 
   const fetchData = useCallback(async () => {
     if (!token || !canView) return;
+    if (fromDate && toDate && fromDate > toDate) {
+      setLoadError("The start date is after the end date.");
+      return;
+    }
     setLoading(true);
     try {
       const params = new URLSearchParams({ limit: "50" });
@@ -113,15 +117,20 @@ export default function PosOverviewPage() {
         `${getApiUrl(API_ENDPOINTS.SALES_DOCUMENTS)}/performance?${params}`,
         { headers: getAuthHeadersWithToken(token) },
       );
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.success) {
-        toast(json.error?.message || json.message || "Failed to load the overview", "error");
+        const message = json.error?.message || json.message || "Failed to load the overview";
+        setLoadError(message);
+        toast(message, "error");
         return;
       }
       setData(json.data as PerformanceData);
+      setLoadError(null);
       setSelected([]);
     } catch {
-      toast("Failed to load the overview", "error");
+      const message = "Failed to load the overview";
+      setLoadError(message);
+      toast(message, "error");
     } finally {
       setLoading(false);
     }
@@ -188,9 +197,9 @@ export default function PosOverviewPage() {
       toast("Nothing to export", "warning");
       return;
     }
-    const header = ["Rank", "Salesman", "Prefix", "Sales", "Orders", "Average order", "Share %"];
-    const lines = rows.map((r) =>
-      [
+    downloadCsv(`salesmen-${fromDate}-${toDate}.csv`, [
+      ["Rank", "Salesman", "Prefix", "Sales", "Orders", "Average order", "Share %"],
+      ...rows.map((r) => [
         rankById.get(r.userId) ?? "",
         r.name,
         r.salesPrefix ?? "",
@@ -198,17 +207,8 @@ export default function PosOverviewPage() {
         r.orderCount,
         Math.round(r.avgOrderValue),
         listedTotal ? ((r.totalRevenue / listedTotal) * 100).toFixed(1) : "0.0",
-      ]
-        .map(csvCell)
-        .join(","),
-    );
-    const csv = "\uFEFF" + [header.join(","), ...lines].join("\r\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `salesmen-${fromDate}-${toDate}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+      ]),
+    ]);
   }
 
   function exit() {
@@ -382,6 +382,20 @@ export default function PosOverviewPage() {
               <tr>
                 <td colSpan={7} className="p-10 text-center">
                   <Loader2 className="mx-auto h-6 w-6 animate-spin text-muted-foreground" />
+                </td>
+              </tr>
+            ) : loadError && rows.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="p-10 text-center">
+                  <div role="alert" className="flex flex-col items-center gap-3">
+                    <p className="text-sm font-medium text-destructive-strong">
+                      Overview figures could not be loaded.
+                    </p>
+                    <p className="text-xs text-muted-foreground">{loadError}</p>
+                    <Button type="button" size="sm" variant="outline" onClick={() => void fetchData()}>
+                      Try again
+                    </Button>
+                  </div>
                 </td>
               </tr>
             ) : rows.length === 0 ? (

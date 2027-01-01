@@ -286,7 +286,7 @@ export default function NewExpenseReportPage() {
                     </Select>
                   </div>
                   <div className="space-y-1">
-                    <label className="text-xs font-medium text-slate-500">Amount (KES)</label>
+                    <label className="text-xs font-medium text-slate-500">Amount (KSh)</label>
                     <Input
                       type="number"
                       min="0"
@@ -337,7 +337,7 @@ export default function NewExpenseReportPage() {
           <CardContent className="pt-6 flex justify-between items-center text-lg font-bold text-slate-900">
             <span>Total:</span>
             <span className="text-emerald-600">
-              KES {totalAmount.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
+              KSh {totalAmount.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
             </span>
           </CardContent>
         </Card>

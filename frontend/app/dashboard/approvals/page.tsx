@@ -128,6 +128,7 @@ export default function ApprovalsPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("inbox");
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   // Shared filters
   const [search, setSearch] = useState("");
@@ -157,6 +158,7 @@ export default function ApprovalsPage() {
       if (showSpinner) setRefreshing(true);
       try {
         const res = await fetchWorkflowData();
+        setNowMs(Date.now());
         setInbox(res.i);
         setMine(res.m);
         setDelegations(res.d);
@@ -177,6 +179,7 @@ export default function ApprovalsPage() {
     void fetchWorkflowData()
       .then((res) => {
         if (cancelled) return;
+        setNowMs(Date.now());
         setInbox(res.i);
         setMine(res.m);
         setDelegations(res.d);
@@ -256,9 +259,10 @@ export default function ApprovalsPage() {
       icon={ClipboardCheck}
       breadcrumb="Workflow & Governance / Approvals"
       title="Approvals"
+      description="Action pending workflow approvals, monitor SLA escalations, and manage acting delegations."
       actions={
-        <Button variant="outline" onClick={() => void refresh(true)} disabled={loading || refreshing}>
-          <RefreshCw className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+        <Button variant="outline" size="sm" onClick={() => void refresh(true)} disabled={loading || refreshing}>
+          <RefreshCw className={`mr-1.5 h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
           Refresh
         </Button>
       }
@@ -268,25 +272,42 @@ export default function ApprovalsPage() {
         <MetricCard
           title="Awaiting your action"
           value={String(metrics.awaitingYou)}
-          detail={metrics.awaitingYou === 0 ? "Your inbox is clear" : "Ready for your decision"}
+          detail={metrics.awaitingYou === 0 ? "Your inbox is clear" : "Click to view your inbox"}
+          tone={metrics.awaitingYou > 0 ? "info" : "good"}
+          onClick={() => {
+            setActiveTab("inbox");
+            setOverdueOnly(false);
+          }}
           icon={Inbox}
         />
         <MetricCard
           title="Overdue / escalated"
           value={String(metrics.overdueCount)}
-          detail={metrics.overdueCount > 0 ? "Past SLA target window" : "No escalated items"}
+          detail={metrics.overdueCount > 0 ? "Past SLA — click to filter" : "No escalated items"}
+          tone={metrics.overdueCount > 0 ? "bad" : "good"}
+          onClick={() => {
+            setActiveTab("inbox");
+            setOverdueOnly(true);
+          }}
           icon={AlertTriangle}
         />
         <MetricCard
           title="My pending requests"
           value={String(metrics.myPending)}
           detail={`of ${metrics.myTotal} total raised`}
+          tone={metrics.myPending > 0 ? "warn" : "default"}
+          onClick={() => {
+            setActiveTab("mine");
+            setStatusFilter("PENDING");
+          }}
           icon={Send}
         />
         <MetricCard
           title="Active delegations"
           value={String(metrics.delegations)}
           detail="Authorized acting coverage"
+          tone={metrics.delegations > 0 ? "info" : "default"}
+          onClick={() => setActiveTab("delegations")}
           icon={UserCheck}
         />
       </MetricGrid>
@@ -544,7 +565,7 @@ export default function ApprovalsPage() {
 
         {/* ── DELEGATION ──────────────────────────────────────────────── */}
         <TabsContent value="delegations">
-          <DelegationPanel rows={delegations} onChanged={() => void refresh(false)} />
+          <DelegationPanel rows={delegations} nowMs={nowMs} onChanged={() => void refresh(false)} />
         </TabsContent>
 
         {/* ── ALL REQUESTS ────────────────────────────────────────────── */}
@@ -1121,18 +1142,21 @@ function DetailDrawer({
   );
 }
 
-function DelegationPanel({ rows, onChanged }: { rows: WfDelegation[]; onChanged: () => void }) {
+function DelegationPanel({
+  rows,
+  nowMs,
+  onChanged,
+}: {
+  rows: WfDelegation[];
+  nowMs: number;
+  onChanged: () => void;
+}) {
   const [toEmail, setToEmail] = useState("");
   const [startsAt, setStartsAt] = useState("");
   const [endsAt, setEndsAt] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [revokeTarget, setRevokeTarget] = useState<WfDelegation | null>(null);
-  const [nowMs, setNowMs] = useState(() => Date.now());
-
-  useEffect(() => {
-    setNowMs(Date.now());
-  }, [rows]);
 
   const submit = async () => {
     setBusy(true);

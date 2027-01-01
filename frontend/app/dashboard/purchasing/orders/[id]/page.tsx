@@ -16,7 +16,8 @@ import {
 } from "@/components/ui/table";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Download, Eye, CheckCircle, Loader2 } from "lucide-react";
+import { ArrowLeft, Download, Package, CheckCircle, Loader2 } from "lucide-react";
+import { ErrorPanel } from "@/components/common/load-state";
 import ReceiveGoodsModal from "./receive-goods-modal";
 import { formatCurrency } from "@/lib/utils";
 
@@ -102,6 +103,9 @@ export default function PurchaseOrderDetailPage() {
   const { showToast } = useToast();
   const [po, setPO] = useState<PurchaseOrderDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  // Kept apart from "not found": a failed load must not claim the order does not exist
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [approving, setApproving] = useState(false);
   const [acknowledging, setAcknowledging] = useState(false);
   const [returning, setReturning] = useState(false);
@@ -132,18 +136,19 @@ export default function PurchaseOrderDetailPage() {
 
         const data = await response.json();
         setPO(data.data || data);
+        setLoadError(null);
       } catch (error) {
-        showToast(
-          "error",
-          error instanceof Error ? error.message : "Failed to load purchase order"
-        );
+        const message = error instanceof Error ? error.message : "Failed to load purchase order";
+        setLoadError(message);
+        showToast("error", message);
       } finally {
         setLoading(false);
       }
     };
 
+    setLoading(true);
     fetchPO();
-  }, [params.id, token]);
+  }, [params.id, token, reloadKey]);
 
   const handleReceiveSuccess = (updatedPO: PurchaseOrderDetail) => {
     setPO(updatedPO);
@@ -152,7 +157,15 @@ export default function PurchaseOrderDetailPage() {
   };
 
   const handleApprove = async () => {
-    if (!token || !po) return;
+    if (!token || !po || approving) return;
+    // Approving commits the business to this spend, so confirm the amount first
+    if (
+      !window.confirm(
+        `Approve ${po.poNumber} for ${formatCurrency(po.total)} to ${po.vendor.name}?`,
+      )
+    ) {
+      return;
+    }
 
     try {
       setApproving(true);
@@ -346,6 +359,17 @@ export default function PurchaseOrderDetailPage() {
     );
   }
 
+  if (!po && loadError) {
+    return (
+      <ErrorPanel
+        title="This purchase order could not be loaded"
+        message={loadError}
+        onRetry={() => setReloadKey((k) => k + 1)}
+        loading={loading}
+      />
+    );
+  }
+
   if (!po) {
     return (
       <div className="min-h-screen bg-slate-50 p-8">
@@ -527,7 +551,7 @@ export default function PurchaseOrderDetailPage() {
                   size="sm"
                   className="bg-emerald-600 hover:bg-emerald-700 text-white"
                 >
-                  <Eye className="mr-2 h-4 w-4" />
+                  <Package className="mr-2 h-4 w-4" />
                   Receive
                 </Button>
               )}

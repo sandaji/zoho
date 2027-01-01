@@ -40,6 +40,8 @@ export default function RequisitionsPage() {
   const { user } = useAuth();
   const [requisitions, setRequisitions] = useState<Requisition[]>([]);
   const [loading, setLoading] = useState(true);
+  // A failed load must not read as "No purchase requisitions found"
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<Status | "ALL">("ALL");
 
@@ -62,9 +64,12 @@ export default function RequisitionsPage() {
       setLoading(true);
       const data = await requisitionService.list();
       setRequisitions(data.requisitions || []);
+      setLoadError(null);
     } catch (error) {
       console.error("Failed to fetch requisitions:", error);
-      toast.error("Failed to load purchase requisitions");
+      const message = error instanceof Error ? error.message : "Failed to load purchase requisitions";
+      setLoadError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -146,6 +151,20 @@ export default function RequisitionsPage() {
                   <Loader2 className="h-6 w-6 animate-spin text-emerald-500 mx-auto" />
                 </TableCell>
               </TableRow>
+            ) : loadError && requisitions.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} className="h-32 text-center">
+                  <div role="alert" className="flex flex-col items-center gap-3">
+                    <p className="text-sm font-medium text-destructive-strong">
+                      Purchase requisitions could not be loaded.
+                    </p>
+                    <p className="text-xs text-slate-500">{loadError}</p>
+                    <Button type="button" size="sm" variant="outline" onClick={fetchRequisitions}>
+                      Try again
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
             ) : filtered.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={6} className="h-24 text-center text-slate-500">
@@ -166,7 +185,7 @@ export default function RequisitionsPage() {
                   <TableCell className="text-slate-700">{r.department?.name || "-"}</TableCell>
                   <TableCell className="text-slate-700">{r.projectCode || "-"}</TableCell>
                   <TableCell className="text-right font-semibold text-slate-900">
-                    KES {r.estimatedTotal.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
+                    KSh {r.estimatedTotal.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
                   </TableCell>
                   <TableCell>
                     <Badge className={STATUS_COLOR_MAP[r.status]}>{r.status.replace(/_/g, " ")}</Badge>

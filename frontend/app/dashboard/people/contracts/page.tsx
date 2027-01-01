@@ -17,6 +17,7 @@ import {
   Loader2,
   Pencil,
   Plus,
+  RefreshCw,
   Search,
   ShieldCheck,
   Trash2,
@@ -24,9 +25,12 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PageShell } from "@/components/ui/page-shell";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -94,11 +98,14 @@ const initials = (name?: string | null) => {
   return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "?";
 };
 
-const daysUntil = (d?: string | null) => {
+const daysUntil = (d: string | null | undefined, nowMs: number) => {
   if (!d) return null;
-  const diff = Math.ceil((new Date(d).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  const diff = Math.ceil((new Date(d).getTime() - nowMs) / (1000 * 60 * 60 * 24));
   return diff;
 };
+
+const flushTableClass =
+  "p-0 [&_[data-slot=table-container]]:rounded-none [&_[data-slot=table-container]]:border-0 [&_[data-slot=table-container]]:shadow-none";
 
 function computeSamplePay(base: number, comps: SalaryComponent[]) {
   let allowances = 0;
@@ -126,6 +133,8 @@ export default function ContractsPage() {
   const [expiring, setExpiring] = useState(false);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [openId, setOpenId] = useState<string | null>(null);
   const [newContract, setNewContract] = useState(false);
   const [editStruct, setEditStruct] = useState<SalaryStructure | "new" | null>(null);
@@ -135,38 +144,62 @@ export default function ContractsPage() {
   });
   const [busy, setBusy] = useState(false);
 
+  const fetchContractsData = useCallback(async () => {
+    const [filtered, unfiltered, s] = await Promise.all([
+      peopleService.contracts({
+        status: status === "ALL" ? undefined : status,
+        search: search || undefined,
+        expiringInDays: expiring ? 60 : undefined,
+      }),
+      peopleService.contracts({}),
+      peopleService.structures(),
+    ]);
+    return { filtered, unfiltered, s };
+  }, [status, search, expiring]);
+
   const load = useCallback(async () => {
-    setLoading(true);
+    setRefreshing(true);
     try {
-      const [filtered, unfiltered, s] = await Promise.all([
-        peopleService.contracts({
-          status: status === "ALL" ? undefined : status,
-          search: search || undefined,
-          expiringInDays: expiring ? 60 : undefined,
-        }),
-        peopleService.contracts({}),
-        peopleService.structures(),
-      ]);
-      setRows(filtered);
-      setAllContracts(unfiltered);
-      setStructures(s);
+      const res = await fetchContractsData();
+      setNowMs(Date.now());
+      setRows(res.filtered);
+      setAllContracts(res.unfiltered);
+      setStructures(res.s);
     } catch (e) {
       toast.error(err(e));
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
-  }, [status, search, expiring]);
+  }, [fetchContractsData]);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let cancelled = false;
+    void fetchContractsData()
+      .then((res) => {
+        if (cancelled) return;
+        setNowMs(Date.now());
+        setRows(res.filtered);
+        setAllContracts(res.unfiltered);
+        setStructures(res.s);
+      })
+      .catch((e) => {
+        if (!cancelled) toast.error(err(e));
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchContractsData]);
 
   const metrics = useMemo(() => {
     const active = allContracts.filter((c) => c.status === "ACTIVE");
     const drafts = allContracts.filter((c) => c.status === "DRAFT");
     const permanent = active.filter((c) => c.type === "PERMANENT").length;
     const expiringSoon = active.filter((c) => {
-      const d = daysUntil(c.endDate);
+      const d = daysUntil(c.endDate, nowMs);
       return d !== null && d >= 0 && d <= 60;
     });
     const monthlyBase = active.reduce((sum, c) => sum + (c.baseSalary || 0), 0);
@@ -179,7 +212,7 @@ export default function ContractsPage() {
       monthlyBase,
       activeStructures,
     };
-  }, [allContracts, structures]);
+  }, [allContracts, structures, nowMs]);
 
   const hasFilters = status !== "ALL" || expiring || search.trim() !== "";
 
@@ -211,37 +244,32 @@ export default function ContractsPage() {
   const selectedMonthName = MONTHS[Number(period.month) - 1] ?? `Month ${period.month}`;
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
-      {/* Page Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            <Users className="h-3.5 w-3.5" />
-            People &amp; Compensation
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Contracts &amp; Pay Structures
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Manage employment terms, salary grades, dual-control activations, and payroll drafting.
-          </p>
-        </div>
-
-        <div className="flex shrink-0 items-center gap-2">
+    <PageShell
+      icon={Users}
+      breadcrumb="Human Resources / People & Compensation"
+      title="Contracts & Pay Structures"
+      description="Manage employment terms, salary grades, dual-control activations, and payroll drafting."
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => void load()} disabled={refreshing || loading}>
+            <RefreshCw className={`mr-1.5 h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
           {tab === "contracts" && canManage && (
-            <Button onClick={() => setNewContract(true)}>
+            <Button size="sm" onClick={() => setNewContract(true)}>
               <Plus className="mr-1.5 h-4 w-4" />
               New contract
             </Button>
           )}
           {tab === "structures" && canStructures && (
-            <Button onClick={() => setEditStruct("new")}>
+            <Button size="sm" onClick={() => setEditStruct("new")}>
               <Plus className="mr-1.5 h-4 w-4" />
               New structure
             </Button>
           )}
         </div>
-      </div>
+      }
+    >
 
       {/* KPI Strip */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -361,10 +389,10 @@ export default function ContractsPage() {
           </Card>
 
           <Card className="overflow-hidden border-border/80 bg-card shadow-xs">
-            <CardContent className="p-0">
+            <CardContent className={flushTableClass}>
               <Table>
                 <TableHeader>
-                  <TableRow>
+                  <TableRow className="bg-muted/50 hover:bg-muted/50">
                     <TableHead>Employee</TableHead>
                     <TableHead>Role &amp; Contract</TableHead>
                     <TableHead>Term</TableHead>
@@ -374,14 +402,33 @@ export default function ContractsPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {loading && (
-                    <TableRow>
-                      <TableCell colSpan={6} className="py-12 text-center">
-                        <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" />
-                        <p className="mt-2 text-xs text-muted-foreground">Loading contracts…</p>
-                      </TableCell>
-                    </TableRow>
-                  )}
+                  {loading &&
+                    Array.from({ length: 4 }).map((_, idx) => (
+                      <TableRow key={`sk-${idx}`}>
+                        <TableCell>
+                          <div className="flex items-center gap-3">
+                            <Skeleton className="h-9 w-9 rounded-full" />
+                            <div className="space-y-1.5">
+                              <Skeleton className="h-4 w-32" />
+                              <Skeleton className="h-3 w-24" />
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <Skeleton className="h-4 w-36" />
+                        </TableCell>
+                        <TableCell>
+                          <Skeleton className="h-4 w-28" />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Skeleton className="ml-auto h-4 w-20" />
+                        </TableCell>
+                        <TableCell>
+                          <Skeleton className="h-5 w-16 rounded-full" />
+                        </TableCell>
+                        <TableCell />
+                      </TableRow>
+                    ))}
                   {!loading && rows.length === 0 && (
                     <TableRow>
                       <TableCell colSpan={6} className="py-12 text-center">
@@ -407,7 +454,7 @@ export default function ContractsPage() {
                   )}
                   {!loading &&
                     rows.map((c) => {
-                      const remaining = c.status === "ACTIVE" ? daysUntil(c.endDate) : null;
+                      const remaining = c.status === "ACTIVE" ? daysUntil(c.endDate, nowMs) : null;
                       const isSoon = remaining !== null && remaining >= 0 && remaining <= 60;
                       const isPast = remaining !== null && remaining < 0;
                       return (
@@ -418,9 +465,11 @@ export default function ContractsPage() {
                         >
                           <TableCell>
                             <div className="flex items-center gap-3">
-                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
-                                {initials(c.employee?.name)}
-                              </div>
+                              <Avatar className="h-9 w-9 shrink-0">
+                                <AvatarFallback className="text-xs font-semibold">
+                                  {initials(c.employee?.name)}
+                                </AvatarFallback>
+                              </Avatar>
                               <div className="min-w-0">
                                 <div className="truncate font-medium text-foreground">
                                   {c.employee?.name ?? "—"}
@@ -749,6 +798,7 @@ export default function ContractsPage() {
       </Tabs>
 
       <ContractDialog
+        key={openId ?? "closed"}
         id={openId}
         canManage={canManage}
         canActivate={canActivate}
@@ -762,11 +812,12 @@ export default function ContractsPage() {
         onSaved={load}
       />
       <StructureDialog
+        key={editStruct === "new" ? "new" : (editStruct?.id ?? "closed")}
         value={editStruct}
         onClose={() => setEditStruct(null)}
         onSaved={load}
       />
-    </div>
+    </PageShell>
   );
 }
 
@@ -789,17 +840,21 @@ function ContractDialog({
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    setC(null);
-    setReason("");
-    setConfirmTerm(false);
     if (!id) return;
+    let cancelled = false;
     peopleService
       .contract(id)
-      .then(setC)
+      .then((res) => {
+        if (!cancelled) setC(res);
+      })
       .catch((e) => {
+        if (cancelled) return;
         toast.error(err(e));
         onClose();
       });
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -1090,7 +1145,7 @@ function NewContractDialog({
               onChange={(e) => set("userEmail", e.target.value)}
             />
           </div>
-          <div>
+          <div className="space-y-1.5">
             <Label>Contract type</Label>
             <Select value={d.type} onValueChange={(v) => set("type", v)}>
               <SelectTrigger>
@@ -1105,19 +1160,19 @@ function NewContractDialog({
               </SelectContent>
             </Select>
           </div>
-          <div>
+          <div className="space-y-1.5">
             <Label>Job title *</Label>
             <Input value={d.jobTitle} onChange={(e) => set("jobTitle", e.target.value)} />
           </div>
-          <div>
+          <div className="space-y-1.5">
             <Label>Start date *</Label>
             <Input type="date" value={d.startDate} onChange={(e) => set("startDate", e.target.value)} />
           </div>
-          <div>
+          <div className="space-y-1.5">
             <Label>End date {d.type === "PERMANENT" ? "(optional)" : ""}</Label>
             <Input type="date" value={d.endDate} onChange={(e) => set("endDate", e.target.value)} />
           </div>
-          <div>
+          <div className="space-y-1.5">
             <Label>Probation ends</Label>
             <Input
               type="date"
@@ -1125,7 +1180,7 @@ function NewContractDialog({
               onChange={(e) => set("probationEndDate", e.target.value)}
             />
           </div>
-          <div>
+          <div className="space-y-1.5">
             <Label>Base salary (monthly, KSh) *</Label>
             <Input
               type="number"
@@ -1134,15 +1189,15 @@ function NewContractDialog({
               onChange={(e) => set("baseSalary", e.target.value)}
             />
           </div>
-          <div>
+          <div className="space-y-1.5">
             <Label>Notice (days)</Label>
             <Input type="number" value={d.noticeDays} onChange={(e) => set("noticeDays", e.target.value)} />
           </div>
-          <div>
+          <div className="space-y-1.5">
             <Label>Hours per week</Label>
             <Input type="number" value={d.hoursPerWeek} onChange={(e) => set("hoursPerWeek", e.target.value)} />
           </div>
-          <div className="sm:col-span-2">
+          <div className="space-y-1.5 sm:col-span-2">
             <Label>Salary structure</Label>
             <Select
               value={d.salaryStructureId || "NONE"}
@@ -1218,38 +1273,29 @@ function StructureDialog({
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const [d, setD] = useState({
-    code: "",
-    name: "",
-    description: "",
-    minSalary: "",
-    maxSalary: "",
-    isActive: true,
-  });
-  const [comps, setComps] = useState<SalaryComponent[]>([]);
-  const [sampleBase, setSampleBase] = useState("50000");
-  const [busy, setBusy] = useState(false);
   const isNew = value === "new";
-
-  useEffect(() => {
-    if (!value) return;
-    if (value === "new") {
-      setD({ code: "", name: "", description: "", minSalary: "", maxSalary: "", isActive: true });
-      setComps([]);
-      setSampleBase("50000");
-    } else {
-      setD({
-        code: value.code,
-        name: value.name,
-        description: value.description ?? "",
-        minSalary: value.minSalary != null ? String(value.minSalary) : "",
-        maxSalary: value.maxSalary != null ? String(value.maxSalary) : "",
-        isActive: value.isActive,
-      });
-      setComps(value.components.map((c) => ({ name: c.name, kind: c.kind, calc: c.calc, value: c.value })));
-      setSampleBase(String(value.minSalary ?? 50000));
-    }
-  }, [value]);
+  const existing = value && value !== "new" ? value : null;
+  const [d, setD] = useState(() =>
+    existing
+      ? {
+          code: existing.code,
+          name: existing.name,
+          description: existing.description ?? "",
+          minSalary: existing.minSalary != null ? String(existing.minSalary) : "",
+          maxSalary: existing.maxSalary != null ? String(existing.maxSalary) : "",
+          isActive: existing.isActive,
+        }
+      : { code: "", name: "", description: "", minSalary: "", maxSalary: "", isActive: true },
+  );
+  const [comps, setComps] = useState<SalaryComponent[]>(() =>
+    existing
+      ? existing.components.map((c) => ({ name: c.name, kind: c.kind, calc: c.calc, value: c.value }))
+      : [],
+  );
+  const [sampleBase, setSampleBase] = useState(() =>
+    existing ? String(existing.minSalary ?? 50000) : "50000",
+  );
+  const [busy, setBusy] = useState(false);
 
   const upd = (i: number, patch: Partial<SalaryComponent>) =>
     setComps((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)));
@@ -1294,7 +1340,7 @@ function StructureDialog({
         </DialogHeader>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
+          <div className="space-y-1.5">
             <Label>Code *</Label>
             <Input
               disabled={!isNew}
@@ -1303,7 +1349,7 @@ function StructureDialog({
               onChange={(e) => setD((x) => ({ ...x, code: e.target.value }))}
             />
           </div>
-          <div>
+          <div className="space-y-1.5">
             <Label>Name *</Label>
             <Input
               placeholder="e.g. Junior Staff Grade"
@@ -1311,7 +1357,7 @@ function StructureDialog({
               onChange={(e) => setD((x) => ({ ...x, name: e.target.value }))}
             />
           </div>
-          <div>
+          <div className="space-y-1.5">
             <Label>Grade minimum (KSh)</Label>
             <Input
               type="number"
@@ -1319,7 +1365,7 @@ function StructureDialog({
               onChange={(e) => setD((x) => ({ ...x, minSalary: e.target.value }))}
             />
           </div>
-          <div>
+          <div className="space-y-1.5">
             <Label>Grade maximum (KSh)</Label>
             <Input
               type="number"
@@ -1327,7 +1373,7 @@ function StructureDialog({
               onChange={(e) => setD((x) => ({ ...x, maxSalary: e.target.value }))}
             />
           </div>
-          <div className="sm:col-span-2">
+          <div className="space-y-1.5 sm:col-span-2">
             <Label>Description</Label>
             <Input
               placeholder="Optional note on who belongs in this grade"

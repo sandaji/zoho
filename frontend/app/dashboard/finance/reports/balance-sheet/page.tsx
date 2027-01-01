@@ -9,7 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { API_ENDPOINTS, getAuthHeaders, getApiUrl } from "@/lib/api-config";
 import { hasAuthToken } from "@/lib/api-utils";
 import { Loader2, CalendarIcon, Download, RefreshCw } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import { toast } from "sonner";
 import {
   Table,
@@ -20,6 +20,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { authFetch } from "@/lib/api-client";
+import { ErrorPanel, StaleNotice } from "@/components/common/load-state";
+import { downloadCsv } from "@/lib/csv-export";
 
 interface AccountBalance {
   id: string;
@@ -42,6 +44,8 @@ export default function BalanceSheetPage() {
   const [date, setDate] = useState<Date>(new Date());
   const [data, setData] = useState<BalanceSheetData | null>(null);
   const [loading, setLoading] = useState(true);
+  // A failed load must not read as "No data available"
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const fetchReport = async () => {
     try {
@@ -62,9 +66,12 @@ export default function BalanceSheetPage() {
       if (!res.ok) throw new Error("Failed to fetch report");
 
       const json = await res.json();
+      if (!json.data) throw new Error("The report came back empty");
       setData(json.data);
+      setLoadError(null);
     } catch (error) {
       toast.error("Error loading Balance Sheet");
+      setLoadError(error instanceof Error ? error.message : "Could not load the report");
       console.error(error);
     } finally {
       setLoading(false);
@@ -75,12 +82,30 @@ export default function BalanceSheetPage() {
     fetchReport();
   }, [date]);
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-KE", {
-      style: "currency",
-      currency: "KES",
-    }).format(amount);
+  // Downloads the statement on screen as a CSV file that opens in Excel
+  const exportCsv = () => {
+    if (!data) return;
+    const section = (title: string, items: AccountBalance[], total: number) => [
+      [title],
+      ["Code", "Account", "Balance (KSh)"],
+      ...items.map((a) => [a.account_code, a.account_name, a.balance]),
+      [`Total ${title}`, "", total],
+      [],
+    ];
+    downloadCsv(`balance-sheet_${format(date, "yyyy-MM-dd")}.csv`, [
+      ["Balance Sheet"],
+      [`As of ${format(date, "d MMM yyyy")}`],
+      [],
+      ...section("Assets", data.assets, data.totalAssets),
+      ...section("Liabilities", data.liabilities, data.totalLiabilities),
+      ...section("Equity", data.equity, data.totalEquity),
+    ]);
   };
+
+  // Assets should equal liabilities plus equity. A gap means something is wrong in the books.
+  const outOfBalanceBy = data
+    ? Math.abs(data.totalAssets - (data.totalLiabilities + data.totalEquity))
+    : 0;
 
   const AccountSection = ({
     title,
@@ -164,9 +189,9 @@ export default function BalanceSheetPage() {
             <RefreshCw className={cn("h-4 w-4 mr-2", loading && "animate-spin")} />
             Refresh
           </Button>
-          <Button variant="outline">
+          <Button variant="outline" onClick={exportCsv} disabled={!data || loading}>
             <Download className="h-4 w-4 mr-2" />
-            Export
+            Export CSV
           </Button>
         </div>
       </div>
@@ -177,6 +202,20 @@ export default function BalanceSheetPage() {
         </div>
       ) : data ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {loadError && (
+            <div className="lg:col-span-2">
+              <StaleNotice />
+            </div>
+          )}
+          {outOfBalanceBy >= 0.005 && (
+            <div
+              role="alert"
+              className="rounded-md border border-destructive-border bg-destructive-muted px-4 py-2.5 text-sm text-destructive-strong lg:col-span-2"
+            >
+              The balance sheet is out of balance by {formatCurrency(outOfBalanceBy)}. Assets do not
+              equal liabilities plus equity.
+            </div>
+          )}
           <Card className="lg:col-span-2">
             <CardHeader>
               <CardTitle>Total Assets = Liabilities + Equity</CardTitle>
@@ -221,6 +260,13 @@ export default function BalanceSheetPage() {
             </CardContent>
           </Card>
         </div>
+      ) : loadError ? (
+        <ErrorPanel
+          title="The Balance Sheet could not be loaded"
+          message={loadError}
+          onRetry={fetchReport}
+          loading={loading}
+        />
       ) : (
         <div className="text-center py-10 text-muted-foreground">No data available.</div>
       )}

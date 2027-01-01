@@ -4,12 +4,8 @@ import Link from "next/link";
 import {
   ArrowRight,
   BarChart3,
-  BookOpen,
-  FileSpreadsheet,
   Package,
   ShieldAlert,
-  ShoppingBag,
-  Users,
   Wallet,
 } from "lucide-react";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -60,7 +56,12 @@ export default function ExecutiveReportsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold tracking-tight">Executive Reports Hub</h2>
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          Executive Suite / Reports
+        </p>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+          Executive Reports Hub
+        </h1>
         <p className="text-sm text-muted-foreground">
           Direct links to authoritative ERP reports across finance, sales, inventory, procurement, risk, and people.
         </p>
@@ -71,10 +72,10 @@ export default function ExecutiveReportsPage() {
           const Icon = group.icon;
           return (
             <section key={group.title} className="space-y-3">
-              <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+              <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
                 <Icon className="h-4 w-4 text-primary" />
                 {group.title}
-              </h3>
+              </h2>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {group.items.map((item) => (
                   <Link key={item.href} href={item.href} className="group">

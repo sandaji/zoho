@@ -28,6 +28,8 @@ import { purchasingService } from "@/lib/purchasing.service";
 import { DataTableColumnHeader } from "@/components/ui/data-table-column-header";
 import { tableFeaturesConfig, type AppTableFeatures } from "@/lib/table/table-features";
 import { PageShell } from "@/components/ui/page-shell";
+import { plural } from "@/lib/plural";
+import { toast } from "sonner";
 
 type PurchaseOrderStatus = "DRAFT" | "SUBMITTED" | "ACKNOWLEDGED" | "APPROVED" | "PARTIALLY_RECEIVED" | "RECEIVED" | "CLOSED" | "CANCELLED";
 
@@ -110,7 +112,9 @@ const columns = columnHelper.columns([
   columnHelper.accessor((row) => row.items?.length || 0, {
     id: "items",
     header: ({ column }) => <DataTableColumnHeader column={column} title="Items" />,
-    cell: (ctx) => <span className="text-muted-foreground">{ctx.getValue()} items</span>,
+    cell: (ctx) => (
+      <span className="text-muted-foreground">{plural(ctx.getValue(), "item")}</span>
+    ),
     sortFn: "alphanumeric",
   }),
   columnHelper.accessor((row) => row.total, {
@@ -159,6 +163,8 @@ export default function PurchaseOrdersPage() {
   const { token } = useAuth();
   const [orders, setOrders] = useState<PurchaseOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  // A failed load must not read as "No purchase orders found"
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<PurchaseOrderStatus | "ALL">("ALL");
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -176,9 +182,13 @@ export default function PurchaseOrdersPage() {
       setLoading(true);
       const data = await purchasingService.getOrders(token);
       setOrders(data.orders || []);
+      setLoadError(null);
     } catch (error) {
       console.error("Failed to fetch purchase orders:", error);
-      setOrders([]);
+      // Keep any orders already on screen instead of blanking the list
+      const message = error instanceof Error ? error.message : "Failed to load purchase orders";
+      setLoadError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -277,6 +287,20 @@ export default function PurchaseOrdersPage() {
                 <TableCell colSpan={columns.length} className="h-24 text-center">
                   <div className="flex justify-center items-center">
                     <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : loadError && orders.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={columns.length} className="h-32 text-center">
+                  <div role="alert" className="flex flex-col items-center gap-3">
+                    <p className="text-sm font-medium text-destructive-strong">
+                      Purchase orders could not be loaded.
+                    </p>
+                    <p className="text-xs text-muted-foreground">{loadError}</p>
+                    <Button type="button" size="sm" variant="outline" onClick={fetchOrders}>
+                      Try again
+                    </Button>
                   </div>
                 </TableCell>
               </TableRow>

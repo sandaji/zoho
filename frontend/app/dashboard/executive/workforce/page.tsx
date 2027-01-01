@@ -29,15 +29,16 @@ import { plural } from "@/lib/plural";
 
 const kes = (n: number) => `KSh ${Math.round(n || 0).toLocaleString("en-KE")}`;
 
-const daysUntil = (d?: string | null) => {
+const daysUntil = (d: string | null | undefined, nowMs: number) => {
   if (!d) return null;
-  return Math.ceil((new Date(d).getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+  return Math.ceil((new Date(d).getTime() - nowMs) / (1000 * 60 * 60 * 24));
 };
 
 export default function ExecutiveWorkforcePage() {
   // null means "not loaded", which must never be shown as "0 staff"
   const [contracts, setContracts] = useState<Contract[] | null>(null);
   const [structures, setStructures] = useState<SalaryStructure[] | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,6 +49,7 @@ export default function ExecutiveWorkforcePage() {
         peopleService.contracts({}),
         peopleService.structures(),
       ]);
+      setNowMs(Date.now());
       if (c.status === "fulfilled") {
         setContracts(c.value);
         setError(null);
@@ -64,7 +66,10 @@ export default function ExecutiveWorkforcePage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const id = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [load]);
 
   const summary = useMemo(() => {
@@ -72,7 +77,7 @@ export default function ExecutiveWorkforcePage() {
     const active = list.filter((c) => c.status === "ACTIVE");
     const drafts = list.filter((c) => c.status === "DRAFT");
     const expiring = active.filter((c) => {
-      const d = daysUntil(c.endDate);
+      const d = daysUntil(c.endDate, nowMs);
       return d !== null && d >= 0 && d <= 60;
     });
     const monthlyBase = active.reduce((s, c) => s + Number(c.baseSalary || 0), 0);
@@ -102,7 +107,7 @@ export default function ExecutiveWorkforcePage() {
       branchData: Array.from(byBranch.values()).sort((a, b) => b.headcount - a.headcount),
       activeStructures: structures ? structures.filter((s) => s.isActive).length : null,
     };
-  }, [contracts, structures]);
+  }, [contracts, structures, nowMs]);
 
   if (loading && !contracts) return <LoadingPanel label="Loading workforce summary" />;
   if (!contracts) {
@@ -120,7 +125,12 @@ export default function ExecutiveWorkforcePage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Workforce Intelligence</h2>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Executive Suite / Workforce
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            Workforce Intelligence
+          </h1>
           <p className="text-sm text-muted-foreground">
             Aggregated headcount, contract mix, and base payroll commitments by branch.
           </p>
@@ -186,15 +196,26 @@ export default function ExecutiveWorkforcePage() {
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={summary.typeData} margin={{ top: 4, right: 16, left: 0, bottom: 4 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border" />
-                  <XAxis dataKey="type" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11 }} className="fill-muted-foreground" />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" />
+                  <XAxis
+                    dataKey="type"
+                    tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+                    axisLine={{ stroke: "var(--border)" }}
+                    tickLine={{ stroke: "var(--border)" }}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+                    axisLine={{ stroke: "var(--border)" }}
+                    tickLine={{ stroke: "var(--border)" }}
+                  />
                   <Tooltip
                     formatter={(val) => [Number(val), "Employees"]}
                     contentStyle={{
                       borderRadius: "0.5rem",
                       border: "1px solid var(--border)",
                       backgroundColor: "var(--card)",
+                      color: "var(--foreground)",
                       fontSize: "12px",
                     }}
                   />

@@ -120,7 +120,7 @@ function formatCurrency(value: number): string {
 }
 
 function formatCompactCurrency(value: number): string {
-  return "KES " + new Intl.NumberFormat("en-KE", {
+  return "KSh " + new Intl.NumberFormat("en-KE", {
     notation: "compact",
     maximumFractionDigits: 1,
   }).format(Number.isFinite(value) ? value : 0);
@@ -178,7 +178,7 @@ function csvCell(value: string | number): string {
 
 function downloadReportCsv(report: FinancialReport) {
   const rows: Array<Array<string | number>> = [
-    ["Report", "Period", "Revenue (KES)", "COGS (KES)", "Gross Profit (KES)", "Orders"],
+    ["Report", "Period", "Revenue (KSh)", "COGS (KSh)", "Gross Profit (KSh)", "Orders"],
     [
       "Summary",
       report.filters.startDate + " to " + report.filters.endDate,
@@ -196,7 +196,7 @@ function downloadReportCsv(report: FinancialReport) {
       channel.orderCount,
     ]),
     [],
-    ["Trend", "Revenue (KES)", "COGS (KES)", "Gross Profit (KES)", "Orders"],
+    ["Trend", "Revenue (KSh)", "COGS (KSh)", "Gross Profit (KSh)", "Orders"],
     ...report.trend.map((point) => [
       point.period,
       point.revenue,
@@ -205,7 +205,7 @@ function downloadReportCsv(report: FinancialReport) {
       point.orderCount,
     ]),
     [],
-    ["Top orders by profit", "Customer", "Revenue (KES)", "COGS (KES)", "Profit (KES)", "Margin %", "Cost basis"],
+    ["Top orders by profit", "Customer", "Revenue (KSh)", "COGS (KSh)", "Profit (KSh)", "Margin %", "Cost basis"],
     ...report.highMarginOrders.map((order) => [
       order.soNumber,
       order.customerName,

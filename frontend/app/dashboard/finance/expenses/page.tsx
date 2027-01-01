@@ -40,6 +40,8 @@ export default function ExpenseReportsPage() {
   const { user } = useAuth();
   const [reports, setReports] = useState<ExpenseReport[]>([]);
   const [loading, setLoading] = useState(true);
+  // A failed load must not read as "no expense reports"
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<Status | "ALL">("ALL");
 
@@ -54,9 +56,12 @@ export default function ExpenseReportsPage() {
       setLoading(true);
       const data = await expenseReportService.list();
       setReports(data.reports || []);
+      setLoadError(null);
     } catch (error) {
       console.error("Failed to fetch expense reports:", error);
-      toast.error("Failed to load expense reports");
+      const message = error instanceof Error ? error.message : "Failed to load expense reports";
+      setLoadError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -138,6 +143,20 @@ export default function ExpenseReportsPage() {
                   <Loader2 className="h-6 w-6 animate-spin text-emerald-500 mx-auto" />
                 </TableCell>
               </TableRow>
+            ) : loadError && reports.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={canViewAll ? 6 : 5} className="h-32 text-center">
+                  <div role="alert" className="flex flex-col items-center gap-3">
+                    <p className="text-sm font-medium text-destructive-strong">
+                      Expense reports could not be loaded.
+                    </p>
+                    <p className="text-xs text-slate-500">{loadError}</p>
+                    <Button type="button" size="sm" variant="outline" onClick={fetchReports}>
+                      Try again
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
             ) : filtered.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={canViewAll ? 6 : 5} className="h-24 text-center text-slate-500">
@@ -162,7 +181,7 @@ export default function ExpenseReportsPage() {
                   )}
                   <TableCell className="text-slate-700">{r.department?.name || "-"}</TableCell>
                   <TableCell className="text-right font-semibold text-slate-900">
-                    KES {r.totalAmount.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
+                    KSh {r.totalAmount.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
                   </TableCell>
                   <TableCell>
                     <Badge className={STATUS_COLOR_MAP[r.status]}>{r.status.replace(/_/g, " ")}</Badge>

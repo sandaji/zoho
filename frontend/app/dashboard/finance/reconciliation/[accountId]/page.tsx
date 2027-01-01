@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { authFetch } from "@/lib/api-client";
+import { ErrorPanel } from "@/components/common/load-state";
 
 interface BankTransaction {
   id: string;
@@ -24,6 +25,8 @@ export default function ReconciliationMatchingPage() {
   const accountId = params.accountId as string;
 
   const [loading, setLoading] = useState(true);
+  // A failed load must not read as "All caught up"
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [bankLines, setBankLines] = useState<BankTransaction[]>([]);
   const [ledgerEntries, setLedgerEntries] = useState<BankTransaction[]>([]);
 
@@ -41,12 +44,15 @@ export default function ReconciliationMatchingPage() {
       const res = await authFetch(getApiUrl(API_ENDPOINTS.BANK_RECONCILIATION_DATA(accountId)), {
         headers: getAuthHeaders(),
       });
-      if (!res.ok) throw new Error("Failed to fetch data");
+      if (!res.ok) throw new Error("Failed to fetch reconciliation data");
       const json = await res.json();
       setBankLines(json.data.bankLines);
       setLedgerEntries(json.data.ledgerEntries);
+      setLoadError(null);
     } catch (error) {
-      toast.error("Error loading reconciliation data");
+      const message = error instanceof Error ? error.message : "Error loading reconciliation data";
+      setLoadError(message);
+      toast.error(message);
       console.error(error);
     } finally {
       setLoading(false);
@@ -54,7 +60,7 @@ export default function ReconciliationMatchingPage() {
   };
 
   const handleMatch = async () => {
-    if (!selectedBankLine || !selectedLedgerEntry) return;
+    if (!selectedBankLine || !selectedLedgerEntry || reconciling) return;
 
     try {
       setReconciling(true);
@@ -70,7 +76,10 @@ export default function ReconciliationMatchingPage() {
         }),
       });
 
-      if (!res.ok) throw new Error("Match failed (Amount Mismatch?)");
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody?.message || "Match failed (amounts must match exactly)");
+      }
 
       toast.success("Transaction Matched!");
 
@@ -81,7 +90,7 @@ export default function ReconciliationMatchingPage() {
       setSelectedBankLine(null);
       setSelectedLedgerEntry(null);
     } catch (error) {
-      toast.error("Match Failed. Ensure amounts match exactly.");
+      toast.error(error instanceof Error ? error.message : "Match failed. Ensure amounts match exactly.");
     } finally {
       setReconciling(false);
     }
@@ -127,6 +136,13 @@ export default function ReconciliationMatchingPage() {
         <div className="flex justify-center items-center h-64">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
+      ) : loadError && bankLines.length === 0 && ledgerEntries.length === 0 ? (
+        <ErrorPanel
+          title="Reconciliation data could not be loaded"
+          message={loadError}
+          onRetry={fetchData}
+          loading={loading}
+        />
       ) : (
         <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
           {/* Bank Statement Side */}

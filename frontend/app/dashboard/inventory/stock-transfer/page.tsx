@@ -196,6 +196,8 @@ export default function TransfersPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [trucks, setTrucks] = useState<TruckType[]>([]);
   const [loading, setLoading] = useState(true);
+  // A failed load must not read as "No transfer orders found"
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [showNewTransfer, setShowNewTransfer] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [statusFilter, setStatusFilter] = useState<string>("all");
@@ -281,8 +283,11 @@ export default function TransfersPage() {
       setUsers(usersRes || []);
       setTrucks(trucksRes || []);
       setAnalytics(analyticsRes?.data || null);
+      setLoadError(null);
     } catch (error) {
-      toast.error("Failed to load transfers. The backend might be unavailable.");
+      const message = "Failed to load transfers. The backend might be unavailable.";
+      setLoadError(error instanceof Error && error.message ? error.message : message);
+      toast.error(message);
       console.error(error);
     } finally {
       setLoading(false);
@@ -472,8 +477,8 @@ export default function TransfersPage() {
 
   const filteredProducts = products.filter(
     (p) =>
-      p.name.toLowerCase().includes(itemSearch.toLowerCase()) ||
-      p.sku.toLowerCase().includes(itemSearch.toLowerCase())
+      p.name?.toLowerCase().includes(itemSearch.toLowerCase()) ||
+      p.sku?.toLowerCase().includes(itemSearch.toLowerCase())
   );
 
   const pendingItemColumns = useMemo(
@@ -574,7 +579,7 @@ export default function TransfersPage() {
                     onChange={(e) => { setItemSearch(e.target.value); setSelectedProduct(null); }}
                     className="h-12 border-border bg-background pl-10 text-foreground placeholder:text-muted-foreground"
                   />
-                  {itemSearch && filteredProducts.length > 0 && (
+                  {itemSearch && !selectedProduct && filteredProducts.length > 0 && (
                     <div className="absolute z-20 mt-2 max-h-64 w-full overflow-auto rounded-xl border border-border bg-popover py-2 text-popover-foreground shadow-xl">
                       {filteredProducts.slice(0, 10).map((product) => (
                         <button
@@ -728,9 +733,11 @@ export default function TransfersPage() {
                   Dispatch Split
                 </p>
                 <p className="text-lg font-bold text-slate-900 mt-1">
-                  🚛 {analytics.dispatchModeSplit?.truck || 0}{" "}
-                  <span className="text-slate-400 font-normal">|</span> 🛵{" "}
-                  {analytics.dispatchModeSplit?.rider || 0}
+                  {analytics.dispatchModeSplit?.truck || 0}{" "}
+                  <span className="text-xs font-medium text-slate-500">truck</span>
+                  <span className="mx-2 font-normal text-slate-400">|</span>
+                  {analytics.dispatchModeSplit?.rider || 0}{" "}
+                  <span className="text-xs font-medium text-slate-500">rider</span>
                 </p>
               </div>
               <div className="p-2 bg-cyan-50 rounded-lg text-cyan-600">
@@ -808,7 +815,17 @@ export default function TransfersPage() {
         </CardHeader>
         <CardContent className="p-0">
           <div className="divide-y divide-border">
-            {transfers.length === 0 ? (
+            {transfers.length === 0 && loadError ? (
+              <div role="alert" className="flex flex-col items-center gap-3 py-16 text-center">
+                <p className="text-sm font-medium text-destructive-strong">
+                  Stock transfers could not be loaded.
+                </p>
+                <p className="text-xs text-slate-500">{loadError}</p>
+                <Button type="button" size="sm" variant="outline" onClick={loadData}>
+                  Try again
+                </Button>
+              </div>
+            ) : transfers.length === 0 ? (
               <div className="text-center py-16 text-slate-500">
                 <TruckIcon size={48} className="mx-auto mb-4 opacity-20 text-emerald-600" />
                 <p className="font-medium text-slate-600">No transfer orders found</p>
@@ -825,6 +842,7 @@ export default function TransfersPage() {
                       <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-12 md:items-center md:gap-4">
                         <div className="min-w-0 md:col-span-3">
                           <button
+                            aria-expanded={isExpanded}
                             onClick={() => setExpandedRow(isExpanded ? null : transfer.id)}
                             className="flex items-center gap-1.5 font-bold text-foreground transition-colors hover:text-primary"
                           >
@@ -1713,7 +1731,22 @@ function ReceiveModal({ isOpen, onClose, transfer, onSuccess }: any) {
     }));
   };
 
+  // Negative or fractional quantities cannot be received
+  const badQty = form.items.some(
+    (i: any) =>
+      !Number.isInteger(i.received_qty) ||
+      !Number.isInteger(i.damaged_qty) ||
+      i.received_qty < 0 ||
+      i.damaged_qty < 0,
+  );
+  // Received plus damaged should add up to what was sent; if not, it becomes a discrepancy
+  const mismatch = form.items.some(
+    (i: any) =>
+      i.dispatched_qty != null && i.received_qty + i.damaged_qty !== i.dispatched_qty,
+  );
+
   const handleSubmit = async () => {
+    if (badQty) return;
     try {
       setSubmitting(true);
       await warehouseService.receiveTransfer(
@@ -1760,22 +1793,37 @@ function ReceiveModal({ isOpen, onClose, transfer, onSuccess }: any) {
               </div>
               <Input
                 type="number"
+                min={0}
+                aria-label={`${item.productName} received`}
                 value={item.received_qty}
                 onChange={(e) => handleItemChange(item.productId, "received_qty", +e.target.value)}
               />
               <Input
                 type="number"
+                min={0}
+                aria-label={`${item.productName} damaged`}
                 value={item.damaged_qty}
                 onChange={(e) => handleItemChange(item.productId, "damaged_qty", +e.target.value)}
               />
             </div>
           ))}
         </div>
+        {badQty && (
+          <p role="alert" className="text-sm text-destructive">
+            Quantities must be whole numbers, zero or more.
+          </p>
+        )}
+        {!badQty && mismatch && (
+          <p className="text-sm text-warning-strong">
+            Received plus damaged does not match what was dispatched, so this transfer will be
+            flagged as a discrepancy.
+          </p>
+        )}
         <div className="flex justify-end gap-2">
           <Button variant="outline" onClick={onClose}>
             Cancel
           </Button>
-          <Button onClick={handleSubmit} disabled={submitting}>
+          <Button onClick={handleSubmit} disabled={submitting || badQty}>
             {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Receive
           </Button>
@@ -1877,7 +1925,7 @@ function TransferTimeline({ transfer }: { transfer: any }) {
 
   return (
     <div className="px-5 pb-5 pt-1 bg-slate-50/70 border-t border-slate-100">
-      <div className="grid grid-cols-6 gap-4 mb-5 mt-4">
+      <div className="mb-5 mt-4 grid grid-cols-2 gap-4 md:grid-cols-6">
         {steps.map((step, idx) => (
           <div key={step.key} className="relative">
             <div className="flex items-center gap-2 mb-1">
@@ -1958,7 +2006,7 @@ function TransferTimeline({ transfer }: { transfer: any }) {
       {showAuditLogs && (
         <div className="mt-3 bg-slate-900 text-slate-100 rounded-lg p-4 font-mono text-xs space-y-2">
           <p className="font-bold text-emerald-400 uppercase tracking-wider mb-2">
-            📜 System Audit Log Records
+            System audit log
           </p>
           {loadingLogs ? (
             <div className="flex items-center gap-2 text-slate-400">
@@ -2018,7 +2066,7 @@ function TransferTimeline({ transfer }: { transfer: any }) {
                       {issue.status}
                     </span>
                     <span className="font-semibold text-xs text-slate-800 capitalize">
-                      {issue.category.replace("_", " ")}
+                      {issue.category.replace(/_/g, " ")}
                     </span>
                     {issue.raisedBy?.name && (
                       <span className="text-xs text-slate-500">
@@ -2172,7 +2220,7 @@ function ResolveIssueModal({ isOpen, onClose, transfer, issue, onSuccess }: any)
         <div className="space-y-4 py-3">
           {targetIssue && (
             <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-900 space-y-1">
-              <p className="font-semibold">Issue ({targetIssue.category.replace("_", " ")})</p>
+              <p className="font-semibold">Issue ({targetIssue.category.replace(/_/g, " ")})</p>
               <p>{targetIssue.description}</p>
               {targetIssue.raisedBy && (
                 <p className="text-amber-700">Raised by: {targetIssue.raisedBy.name}</p>

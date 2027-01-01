@@ -2,54 +2,70 @@ import type { ComponentType, ReactNode } from "react";
 import { KpiCard } from "@/components/dashboard/metrics-primitives";
 import { cn } from "@/lib/utils";
 
-// `description`, `breadcrumb` and `icon` are still accepted so existing callers
-// compile, but the header no longer renders them.
+type MetricTone = "default" | "good" | "warn" | "bad" | "info";
 
 /**
- * Standard page chrome, extracted from the Payroll page so every screen shares
- * the same header bar, content width, spacing and rhythm.
- *
- *   <PageShell
- *     icon={Wallet}
- *     breadcrumb="Human Resources / Payroll"
- *     title="Payroll"
- *     description="Prepare, review, approve, and record employee payments."
- *     actions={<Button>New payroll</Button>}
- *   >
- *     ...sections (spaced with space-y-6)...
- *   </PageShell>
+ * Standard ERP page chrome so every operational screen shares
+ * the same header band, hierarchy, container width, and spacing rhythm.
  */
 export interface PageShellProps {
   title: string;
   description?: string;
-  /** Small line above the title, e.g. "Finance / General Ledger". */
+  /** Small uppercase line above the title, e.g. "Finance / General Ledger". */
   breadcrumb?: string;
   icon?: ComponentType<{ className?: string }>;
   /** Buttons / filters aligned to the right of the header. */
   actions?: ReactNode;
   children: ReactNode;
-  /** Tailwind max-width class for the content area. Defaults to max-w-7xl. */
+  /** Tailwind max-width class for header inner & content area. Defaults to max-w-7xl. */
   maxWidth?: string;
   className?: string;
 }
 
 export function PageShell({
   title,
+  description,
+  breadcrumb,
+  icon: Icon,
   actions,
   children,
-  maxWidth = "max-w-none",
+  maxWidth = "max-w-7xl",
   className,
 }: PageShellProps) {
   return (
     <div className="bg-background">
-      <header className="border-b border-border bg-card px-4 py-3 sm:px-6 lg:px-8">
-        <div className={cn("mx-auto flex flex-wrap items-center justify-between gap-4", maxWidth)}>
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">{title}</h1>
-          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      <header className="border-b border-border bg-card px-4 py-4 sm:px-6 lg:px-8">
+        <div
+          className={cn(
+            "mx-auto flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between",
+            maxWidth,
+          )}
+        >
+          <div className="flex min-w-0 items-start gap-3">
+            {Icon && (
+              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/50 text-primary">
+                <Icon className="h-4 w-4" />
+              </div>
+            )}
+            <div className="min-w-0">
+              {breadcrumb && (
+                <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  {breadcrumb}
+                </p>
+              )}
+              <h1 className="truncate text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                {title}
+              </h1>
+              {description && (
+                <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{description}</p>
+              )}
+            </div>
+          </div>
+          {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
         </div>
       </header>
 
-      <div className={cn("mx-auto space-y-6 px-4 py-4 sm:px-6 lg:px-8", maxWidth, className)}>
+      <div className={cn("mx-auto space-y-6 px-4 py-5 sm:px-6 lg:px-8", maxWidth, className)}>
         {children}
       </div>
     </div>
@@ -62,17 +78,23 @@ export function MetricCard({
   value,
   detail,
   icon: Icon,
+  tone = "default",
+  onClick,
 }: {
   title: string;
   value: string;
   detail?: string;
   icon?: ComponentType<{ className?: string }>;
+  tone?: MetricTone;
+  onClick?: () => void;
 }) {
   return (
     <KpiCard
       label={title}
       value={value}
       sub={detail}
+      tone={tone}
+      onClick={onClick}
       icon={Icon ? <Icon className="h-4 w-4" /> : undefined}
     />
   );

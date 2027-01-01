@@ -27,6 +27,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { authFetch } from "@/lib/api-client";
+import { ErrorPanel, StaleNotice } from "@/components/common/load-state";
+import { downloadCsv } from "@/lib/csv-export";
 
 interface AccountItem {
   id: string;
@@ -50,8 +52,13 @@ export default function ProfitLossPage() {
 
   const [data, setData] = useState<ProfitLossData | null>(null);
   const [loading, setLoading] = useState(true);
+  // A failed load must not read as "No data available"
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const rangeInvalid = startDate > endDate;
 
   const fetchReport = async () => {
+    // Do not ask the server for a range that runs backwards
+    if (rangeInvalid) return;
     try {
       // Skip fetching during SSR or when no token is available
       if (!hasAuthToken()) {
@@ -69,9 +76,12 @@ export default function ProfitLossPage() {
       if (!res.ok) throw new Error("Failed to fetch report");
 
       const json = await res.json();
+      if (!json.data) throw new Error("The report came back empty");
       setData(json.data);
+      setLoadError(null);
     } catch (error) {
       toast.error("Error loading Profit & Loss");
+      setLoadError(error instanceof Error ? error.message : "Could not load the report");
       console.error(error);
     } finally {
       setLoading(false);
@@ -81,6 +91,30 @@ export default function ProfitLossPage() {
   useEffect(() => {
     fetchReport();
   }, [startDate, endDate]);
+
+  // Downloads the statement on screen as a CSV file that opens in Excel
+  const exportCsv = () => {
+    if (!data) return;
+    const section = (title: string, items: AccountItem[], total: number) => [
+      [title],
+      ["Code", "Account", "Amount (KSh)"],
+      ...items.map((a) => [a.account_code, a.account_name, a.amount]),
+      [`Total ${title}`, "", total],
+      [],
+    ];
+    const rows: (string | number)[][] = [
+      ["Profit & Loss"],
+      [`${format(startDate, "d MMM yyyy")} to ${format(endDate, "d MMM yyyy")}`],
+      [],
+      ...section("Revenue", data.revenueItems, data.totalRevenue),
+      ...section("Expenses", data.expenseItems, data.totalExpenses),
+      ["Net Income (Loss)", "", data.netIncome],
+    ];
+    downloadCsv(
+      `profit-and-loss_${format(startDate, "yyyy-MM-dd")}_to_${format(endDate, "yyyy-MM-dd")}.csv`,
+      rows,
+    );
+  };
 
   const AccountSection = ({
     title,
@@ -180,12 +214,18 @@ export default function ProfitLossPage() {
             <RefreshCw className={cn("h-4 w-4 mr-2", loading && "animate-spin")} />
             Refresh
           </Button>
-          <Button variant="outline">
+          <Button variant="outline" onClick={exportCsv} disabled={!data || loading}>
             <Download className="h-4 w-4 mr-2" />
-            Export
+            Export CSV
           </Button>
         </div>
       </div>
+
+      {rangeInvalid && (
+        <p role="alert" className="text-sm text-destructive">
+          The start date is after the end date.
+        </p>
+      )}
 
       {loading ? (
         <div className="flex justify-center items-center h-64">
@@ -193,6 +233,7 @@ export default function ProfitLossPage() {
         </div>
       ) : data ? (
         <div className="grid grid-cols-1 gap-6">
+          {loadError && <StaleNotice />}
           {/* Summary Cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Card>
@@ -265,6 +306,13 @@ export default function ProfitLossPage() {
             </CardContent>
           </Card>
         </div>
+      ) : loadError ? (
+        <ErrorPanel
+          title="The Profit & Loss could not be loaded"
+          message={loadError}
+          onRetry={fetchReport}
+          loading={loading}
+        />
       ) : (
         <div className="text-center py-10 text-muted-foreground">No data available.</div>
       )}

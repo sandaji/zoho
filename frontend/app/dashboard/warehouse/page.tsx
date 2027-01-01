@@ -1,213 +1,300 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useAuth } from "@/lib/auth-context";
-import { warehouseService } from "@/lib/warehouse.service";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Package, AlertTriangle, ArrowRight, PackagePlus, ArrowRightLeft, Layers, Truck, ClipboardList } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
+import {
+  AlertTriangle,
+  ArrowRight,
+  ArrowRightLeft,
+  ClipboardList,
+  Layers,
+  Package,
+  PackagePlus,
+  RefreshCw,
+  Truck,
+  Warehouse,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { MetricCard, MetricGrid, PageShell } from "@/components/ui/page-shell";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useAuth } from "@/lib/auth-context";
+import { warehouseService } from "@/lib/warehouse.service";
+
+interface WarehouseStats {
+  totalUnitsOnHand?: number;
+  unitsInTransit?: number;
+  pendingGRN?: number;
+  stockAlerts?: number;
+  outOfStockCount?: number;
+}
+
+interface StockMovementRow {
+  id: string;
+  type: string;
+  quantity: number;
+  createdAt: string;
+  product?: { name?: string; sku?: string } | null;
+  warehouse?: { name?: string } | null;
+  bin?: { code?: string } | null;
+}
+
+const MOVEMENT_BADGES: Record<string, string> = {
+  INBOUND: "bg-success-muted text-success-strong border-success-border",
+  TRANSFER_IN: "bg-success-muted text-success-strong border-success-border",
+  OUTBOUND: "bg-muted text-muted-foreground border-border",
+  TRANSFER_OUT: "bg-warning-muted text-warning-strong border-warning-border",
+  IN_TRANSIT: "bg-warning-muted text-warning-strong border-warning-border",
+  ADJUSTMENT: "bg-info-muted text-info-strong border-info-border",
+};
 
 export default function WarehouseDashboard() {
   const { token } = useAuth();
-  const [stats, setStats] = useState<any>(null);
-  const [movements, setMovements] = useState<any[]>([]);
+  const [stats, setStats] = useState<WarehouseStats | null>(null);
+  const [movements, setMovements] = useState<StockMovementRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
-  useEffect(() => {
-    if (token) {
-      loadData();
-    }
+  const fetchWarehouseData = useCallback(async () => {
+    if (!token) return null;
+    const [statsRes, movementsRes] = await Promise.all([
+      warehouseService.getWarehouseStats(undefined, token),
+      warehouseService.getStockMovements({ page: 1, limit: 10 }, token),
+    ]);
+    return {
+      stats: (statsRes.data ?? null) as WarehouseStats | null,
+      movements: (movementsRes.data ?? []) as StockMovementRow[],
+    };
   }, [token]);
 
-  const loadData = async () => {
-    try {
-      setLoading(true);
-      const [statsRes, movementsRes] = await Promise.all([
-        warehouseService.getWarehouseStats(undefined, token!),
-        warehouseService.getStockMovements({ page: 1, limit: 10 }, token!),
-      ]);
+  useEffect(() => {
+    if (!token) return;
+    let cancelled = false;
+    void fetchWarehouseData()
+      .then((res) => {
+        if (cancelled || !res) return;
+        setStats(res.stats);
+        setMovements(res.movements);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          toast.error("Failed to load warehouse data");
+          console.error(error);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, fetchWarehouseData]);
 
-      setStats(statsRes.data);
-      setMovements(movementsRes.data);
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      const res = await fetchWarehouseData();
+      if (!res) return;
+      setStats(res.stats);
+      setMovements(res.movements);
     } catch (error) {
       toast.error("Failed to load warehouse data");
       console.error(error);
     } finally {
-      setLoading(false);
+      setRefreshing(false);
     }
-  };
-
-  const getMovementTypeColor = (type: string) => {
-    const colors: Record<string, string> = {
-      INBOUND: "text-emerald-700 bg-emerald-100",
-      OUTBOUND: "text-slate-700 bg-slate-100",
-      TRANSFER_IN: "text-emerald-700 bg-emerald-100",
-      TRANSFER_OUT: "text-yellow-700 bg-yellow-100",
-      IN_TRANSIT: "text-yellow-700 bg-yellow-100",
-      ADJUSTMENT: "text-orange-700 bg-orange-100",
-    };
-    return colors[type] || "text-slate-600 bg-slate-100";
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-background mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-        <div className="animate-pulse">
-          <div className="h-8 bg-emerald-100 rounded w-1/4 mb-6"></div>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
-            {[...Array(4)].map((_, i) => (
-              <div key={i} className="h-32 bg-emerald-100 rounded"></div>
-            ))}
-          </div>
-        </div>
-      </div>
+      <PageShell
+        icon={Warehouse}
+        breadcrumb="Operations / Warehouse"
+        title="Warehouse Management"
+        description="Monitor multi-branch inventory, inbound receipts, bin allocations, and stock movements."
+      >
+        <MetricGrid>
+          {Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-24 w-full rounded-xl" />
+          ))}
+        </MetricGrid>
+        <Skeleton className="h-72 w-full rounded-xl" />
+      </PageShell>
     );
   }
 
+  const unitsInTransit = stats?.unitsInTransit || 0;
+  const pendingGrn = stats?.pendingGRN || 0;
+  const stockAlerts = stats?.stockAlerts || stats?.outOfStockCount || 0;
+
   return (
-    <div className="min-h-screen bg-background mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-      {/* Header */}
-      <div className="flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Warehouse Management</h1>
-          <p className="text-slate-600 mt-1">Monitor multi-branch inventory and stock movements</p>
-        </div>
-        <div className="flex gap-3">
-          <Link
-            href="/dashboard/inventory/stock-transfer"
-            className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-colors"
+    <PageShell
+      icon={Warehouse}
+      breadcrumb="Operations / Warehouse"
+      title="Warehouse Management"
+      description="Monitor multi-branch inventory, inbound receipts, bin allocations, and stock movements."
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void handleRefresh()}
+            disabled={refreshing}
           >
-            Manage Transfers
-          </Link>
+            <RefreshCw className={`mr-1.5 h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+          <Button asChild size="sm">
+            <Link href="/dashboard/inventory/stock-transfer">
+              <ArrowRightLeft className="mr-1.5 h-4 w-4" />
+              Manage Transfers
+            </Link>
+          </Button>
         </div>
-      </div>
+      }
+    >
+      <MetricGrid>
+        <MetricCard
+          title="Total Units on Hand"
+          value={Number(stats?.totalUnitsOnHand || 0).toLocaleString()}
+          detail="Available in active bins"
+          tone="good"
+          icon={Package}
+        />
+        <MetricCard
+          title="Units In-Transit"
+          value={Number(unitsInTransit).toLocaleString()}
+          detail="Pending arrival"
+          tone={unitsInTransit > 0 ? "warn" : "default"}
+          icon={Truck}
+        />
+        <MetricCard
+          title="Pending GRN"
+          value={Number(pendingGrn).toLocaleString()}
+          detail="Awaiting put-away"
+          tone={pendingGrn > 0 ? "info" : "default"}
+          icon={ClipboardList}
+        />
+        <MetricCard
+          title="Stock Alerts (OOS)"
+          value={Number(stockAlerts).toLocaleString()}
+          detail="Critical discrepancies / OOS"
+          tone={stockAlerts > 0 ? "bad" : "good"}
+          icon={AlertTriangle}
+        />
+      </MetricGrid>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <Card className="bg-white">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Total Units on Hand</CardTitle>
-            <Package className="h-5 w-5 text-emerald-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-emerald-600">{stats?.totalUnitsOnHand || 0}</div>
-            <p className="text-xs text-slate-500 mt-1">Available in active bins</p>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-white">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Units In-Transit</CardTitle>
-            <Truck className="h-5 w-5 text-yellow-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-yellow-600">{stats?.unitsInTransit || 0}</div>
-            <p className="text-xs text-slate-500 mt-1">Pending arrival</p>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-white">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Pending GRN</CardTitle>
-            <ClipboardList className="h-5 w-5 text-emerald-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-emerald-600">{stats?.pendingGRN || 0}</div>
-            <p className="text-xs text-slate-500 mt-1">Awaiting put-away</p>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-white">
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Stock Alerts (OOS)</CardTitle>
-            <AlertTriangle className="h-5 w-5 text-red-600" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-red-600">{stats?.stockAlerts || stats?.outOfStockCount || 0}</div>
-            <p className="text-xs text-slate-500 mt-1">Critical discrepancies/OOS</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Recent Movements */}
-      <Card className="bg-white">
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Recent Stock Movements</CardTitle>
-          <Link
-            href="/dashboard/inventory"
-            className="text-sm text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
-          >
-            View Ledger <ArrowRight size={16} />
-          </Link>
+      <Card className="border-border bg-card shadow-sm">
+        <CardHeader className="flex flex-row items-center justify-between border-b border-border pb-3">
+          <div>
+            <CardTitle className="text-base">Recent Stock Movements</CardTitle>
+            <CardDescription>Latest warehouse inbound, outbound, and transfer events.</CardDescription>
+          </div>
+          <Button asChild variant="ghost" size="sm" className="text-primary">
+            <Link href="/dashboard/inventory">
+              View Ledger <ArrowRight className="ml-1.5 h-4 w-4" />
+            </Link>
+          </Button>
         </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            {movements.length === 0 ? (
-              <p className="text-center text-slate-500 py-8">No recent movements</p>
-            ) : (
-              movements.map((movement) => (
+        <CardContent className="pt-4">
+          {movements.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-border bg-muted/20 py-10 text-center text-sm text-muted-foreground">
+              <Package className="mx-auto mb-2 h-7 w-7 opacity-40" />
+              No recent stock movements recorded.
+            </div>
+          ) : (
+            <div className="divide-y divide-border rounded-lg border border-border">
+              {movements.map((movement) => (
                 <div
                   key={movement.id}
-                  className="flex items-center justify-between p-4 border border-emerald-100 rounded-lg hover:bg-emerald-50 transition-colors"
+                  className="flex flex-col gap-3 p-4 transition-colors hover:bg-muted/30 sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div className="flex items-center gap-4">
-                    <span className={`px-3 py-1 rounded-full text-xs font-medium ${getMovementTypeColor(movement.type)}`}>
-                      {movement.type.replace("_", " ")}
-                    </span>
+                  <div className="flex items-start gap-3 sm:items-center">
+                    <Badge
+                      variant="outline"
+                      className={
+                        MOVEMENT_BADGES[movement.type] ??
+                        "bg-muted text-muted-foreground border-border"
+                      }
+                    >
+                      {movement.type.replace(/_/g, " ")}
+                    </Badge>
                     <div>
-                      <p className="font-medium text-slate-900">{movement.product?.name}</p>
-                      <p className="text-sm text-slate-500">
-                        {movement.warehouse?.name} • SKU: {movement.product?.sku}
-                        {movement.bin?.code && ` • Bin: ${movement.bin.code}`}
+                      <p className="font-medium text-foreground">
+                        {movement.product?.name ?? "Unknown product"}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {movement.warehouse?.name ?? "—"} · SKU: {movement.product?.sku ?? "—"}
+                        {movement.bin?.code ? ` · Bin: ${movement.bin.code}` : ""}
                       </p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <p className="font-semibold text-slate-900">{movement.quantity > 0 ? "+" : ""}{movement.quantity} units</p>
-                    <p className="text-xs text-slate-500">
+                  <div className="text-left sm:text-right">
+                    <p className="font-semibold tabular-nums text-foreground">
+                      {movement.quantity > 0 ? `+${movement.quantity}` : movement.quantity} units
+                    </p>
+                    <p className="text-xs text-muted-foreground">
                       {new Date(movement.createdAt).toLocaleString()}
                     </p>
                   </div>
                 </div>
-              ))
-            )}
-          </div>
+              ))}
+            </div>
+          )}
         </CardContent>
       </Card>
 
-      {/* Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Link href="/dashboard/warehouse/receipts">
-          <Card className="bg-white hover:shadow-md transition-shadow cursor-pointer border-emerald-100 hover:border-emerald-300">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <Link href="/dashboard/warehouse/receipts" className="group">
+          <Card className="h-full border-border bg-card shadow-sm transition-all hover:border-primary/40 hover:shadow-md">
             <CardContent className="pt-6">
-              <PackagePlus className="h-8 w-8 text-emerald-600 mb-3" />
-              <h3 className="font-semibold text-lg text-slate-900 mb-2">Receive Goods (GRN)</h3>
-              <p className="text-sm text-slate-600">Process incoming deliveries to staging</p>
+              <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <PackagePlus className="h-5 w-5" />
+              </div>
+              <h3 className="mb-1 text-base font-semibold text-foreground group-hover:text-primary">
+                Receive Goods (GRN)
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Process incoming supplier deliveries to warehouse staging.
+              </p>
             </CardContent>
           </Card>
         </Link>
 
-        <Link href="/dashboard/inventory/stock-transfer">
-          <Card className="bg-white hover:shadow-md transition-shadow cursor-pointer border-emerald-100 hover:border-emerald-300">
+        <Link href="/dashboard/inventory/stock-transfer" className="group">
+          <Card className="h-full border-border bg-card shadow-sm transition-all hover:border-primary/40 hover:shadow-md">
             <CardContent className="pt-6">
-              <ArrowRightLeft className="h-8 w-8 text-yellow-600 mb-3" />
-              <h3 className="font-semibold text-lg text-slate-900 mb-2">Transfer Stock</h3>
-              <p className="text-sm text-slate-600">Initiate inter-branch or zone transfers</p>
+              <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-warning-muted text-warning-strong">
+                <ArrowRightLeft className="h-5 w-5" />
+              </div>
+              <h3 className="mb-1 text-base font-semibold text-foreground group-hover:text-primary">
+                Transfer Stock
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Initiate inter-branch or zone inventory transfers.
+              </p>
             </CardContent>
           </Card>
         </Link>
 
-        <Link href="/dashboard/warehouse/bins">
-          <Card className="bg-white hover:shadow-md transition-shadow cursor-pointer border-emerald-100 hover:border-emerald-300">
+        <Link href="/dashboard/warehouse/bins" className="group">
+          <Card className="h-full border-border bg-card shadow-sm transition-all hover:border-primary/40 hover:shadow-md">
             <CardContent className="pt-6">
-              <Layers className="h-8 w-8 text-emerald-600 mb-3" />
-              <h3 className="font-semibold text-lg text-slate-900 mb-2">Bin Management & Put-away</h3>
-              <p className="text-sm text-slate-600">Move items from inbound to final storage</p>
+              <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-info-muted text-info-strong">
+                <Layers className="h-5 w-5" />
+              </div>
+              <h3 className="mb-1 text-base font-semibold text-foreground group-hover:text-primary">
+                Bin Management &amp; Put-away
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                Move received items from inbound staging to final storage bins.
+              </p>
             </CardContent>
           </Card>
         </Link>
       </div>
-    </div>
+    </PageShell>
   );
 }

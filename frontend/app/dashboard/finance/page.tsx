@@ -114,7 +114,10 @@ const FinanceDashboardPage = () => {
 
       {/* Error Alert */}
       {error && (
-        <div className="mb-6 flex items-center gap-2 rounded-lg bg-destructive/10 border border-destructive/30 p-4 text-destructive">
+        <div
+          role="alert"
+          className="mb-6 flex items-center gap-2 rounded-lg bg-destructive/10 border border-destructive/30 p-4 text-destructive"
+        >
           <AlertCircle className="h-5 w-5 shrink-0" />
           <p className="text-sm">{error}</p>
         </div>

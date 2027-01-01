@@ -24,6 +24,8 @@ export default function StockCountsPage() {
   const canManage = hasPermission("inventory.count.manage");
   const [rows, setRows] = useState<CountSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  // A failed load must not read as "No counts yet"
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
 
@@ -31,7 +33,9 @@ export default function StockCountsPage() {
     setLoading(true);
     try {
       setRows(await stockCountService.list());
+      setLoadError(null);
     } catch (e) {
+      setLoadError(err(e));
       toast.error(err(e));
     } finally {
       setLoading(false);
@@ -74,7 +78,22 @@ export default function StockCountsPage() {
                   </TableCell>
                 </TableRow>
               )}
-              {!loading && rows.length === 0 && (
+              {!loading && loadError && rows.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={5} className="py-8 text-center">
+                    <div role="alert" className="flex flex-col items-center gap-3">
+                      <p className="text-sm font-medium text-destructive-strong">
+                        Stock counts could not be loaded.
+                      </p>
+                      <p className="text-xs text-muted-foreground">{loadError}</p>
+                      <Button type="button" size="sm" variant="outline" onClick={load}>
+                        Try again
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )}
+              {!loading && !loadError && rows.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
                     No counts yet.
@@ -82,7 +101,21 @@ export default function StockCountsPage() {
                 </TableRow>
               )}
               {rows.map((r) => (
-                <TableRow key={r.id} className="cursor-pointer" onClick={() => setOpenId(r.id)}>
+                <TableRow
+                  key={r.id}
+                  className="cursor-pointer"
+                  onClick={() => setOpenId(r.id)}
+                  // Rows open a count, so they must work from the keyboard too
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`Open count ${r.countNumber}`}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      setOpenId(r.id);
+                    }
+                  }}
+                >
                   <TableCell>
                     <div className="font-medium">{r.countNumber}</div>
                     <div className="text-xs text-muted-foreground">
@@ -274,12 +307,15 @@ function CountDialog({ id, canManage, onClose, onChanged }: { id: string | null;
               {review && canManage && (
                 <Button
                   disabled={busy || (c.summary?.stale ?? 0) > 0}
-                  onClick={() =>
+                  onClick={() => {
+                    // Posting changes stock levels, so ask first
+                    const net = c.summary ? ` (net variance ${kes(c.summary.netValue)})` : "";
+                    if (!window.confirm(`Post the variances for ${c.countNumber}${net}? Stock levels will be adjusted.`)) return;
                     run(async () => {
                       const r = await stockCountService.post(c.id);
                       if (r.approval) toast.info(`Sent for approval (${r.approval.instanceNumber}). Decide it from Approvals.`);
-                    }, "Count posted")
-                  }
+                    }, "Count posted");
+                  }}
                 >
                   Post variances
                 </Button>
@@ -290,7 +326,15 @@ function CountDialog({ id, canManage, onClose, onChanged }: { id: string | null;
                 </Button>
               )}
               {canManage && !["POSTED", "CANCELLED"].includes(c.status) && (
-                <Button variant="ghost" disabled={busy} onClick={() => run(() => stockCountService.cancel(c.id, "Cancelled from count screen"), "Count cancelled")}>
+                <Button
+                  variant="ghost"
+                  disabled={busy}
+                  onClick={() => {
+                    // Cancelling throws away the counts entered so far
+                    if (!window.confirm(`Cancel ${c.countNumber}? The counts entered so far are discarded.`)) return;
+                    run(() => stockCountService.cancel(c.id, "Cancelled from count screen"), "Count cancelled");
+                  }}
+                >
                   Cancel count
                 </Button>
               )}

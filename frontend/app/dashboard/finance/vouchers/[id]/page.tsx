@@ -22,6 +22,16 @@ import {
   type PaymentVoucher,
 } from "@/lib/payment-voucher.service";
 import { toast } from "sonner";
+import { ErrorPanel } from "@/components/common/load-state";
+
+const VOUCHER_STATUS_LABELS: Record<string, string> = {
+  DRAFT: "Draft",
+  SUBMITTED: "Awaiting approval",
+  APPROVED: "Approved — to pay",
+  REJECTED: "Rejected",
+  PAID: "Paid",
+  CANCELLED: "Cancelled",
+};
 
 const who = (p?: { name?: string | null; email: string } | null) => p?.name || p?.email || "-";
 const fmt = (d?: string | null) => (d ? new Date(d).toLocaleString() : "-");
@@ -33,6 +43,8 @@ export default function PaymentVoucherDetailPage() {
 
   const [voucher, setVoucher] = useState<PaymentVoucher | null>(null);
   const [loading, setLoading] = useState(true);
+  // Kept apart from "not found": a failed load must not claim the voucher does not exist
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [acting, setActing] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -43,8 +55,11 @@ export default function PaymentVoucherDetailPage() {
     try {
       setLoading(true);
       setVoucher(await paymentVoucherService.getById(id));
+      setLoadError(null);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to load voucher");
+      const message = e instanceof Error ? e.message : "Failed to load voucher";
+      setLoadError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -77,6 +92,16 @@ export default function PaymentVoucherDetailPage() {
     );
   }
   if (!voucher) {
+    if (loadError) {
+      return (
+        <ErrorPanel
+          title="This voucher could not be loaded"
+          message={loadError}
+          onRetry={load}
+          loading={loading}
+        />
+      );
+    }
     return (
       <div className="p-6 max-w-3xl mx-auto">
         <p className="text-slate-500">Payment voucher not found.</p>
@@ -106,7 +131,9 @@ export default function PaymentVoucherDetailPage() {
             </Link>
             <div>
               <h1 className="text-2xl font-bold text-slate-900">{voucher.voucherNumber}</h1>
-              <Badge className={VOUCHER_STATUS_COLORS[voucher.status]}>{voucher.status}</Badge>
+              <Badge className={VOUCHER_STATUS_COLORS[voucher.status]}>
+                {VOUCHER_STATUS_LABELS[voucher.status] ?? voucher.status}
+              </Badge>
             </div>
           </div>
 
@@ -158,7 +185,7 @@ export default function PaymentVoucherDetailPage() {
                 onClick={() => {
                   if (
                     window.confirm(
-                      `Pay KES ${voucher.amount.toLocaleString()} to ${voucher.payeeName} via ${methodLabel}? This posts to the ledger.`,
+                      `Pay KSh ${voucher.amount.toLocaleString()} to ${voucher.payeeName} via ${methodLabel}? This posts to the ledger.`,
                     )
                   )
                     run(() => paymentVoucherService.pay(id), "Payment recorded and posted");
@@ -215,7 +242,7 @@ export default function PaymentVoucherDetailPage() {
             <div>
               <p className="text-slate-500">Amount</p>
               <p className="text-lg font-bold text-slate-900">
-                KES {voucher.amount.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
+                KSh {voucher.amount.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
               </p>
             </div>
             <div>

@@ -188,7 +188,8 @@ export function AdjustStockModal({
       );
 
       if (!response.ok) {
-        const error = await response.json();
+        // The error body is not always JSON (for example a gateway error page)
+        const error = await response.json().catch(() => ({}));
         throw new Error(error.message || "Failed to adjust stock");
       }
 
@@ -320,7 +321,7 @@ export function AdjustStockModal({
           {/* Unit Cost (increase only) */}
           {adjustmentType === "increase" && (
             <div className="space-y-2">
-              <Label htmlFor="unitCost">Unit Cost (Optional)</Label>
+              <Label htmlFor="unitCost">Unit Cost in KSh (Optional)</Label>
               <Input
                 id="unitCost"
                 type="number"
@@ -328,7 +329,7 @@ export function AdjustStockModal({
                 step="0.01"
                 placeholder={
                   productCostPrice != null
-                    ? `Defaults to current cost price: ${productCostPrice}`
+                    ? `Defaults to current cost price: KSh ${productCostPrice}`
                     : "Defaults to product's cost price"
                 }
                 value={unitCost}

@@ -86,7 +86,10 @@ export default function ExecutiveProcurementPage() {
   }, [token]);
 
   useEffect(() => {
-    load();
+    const id = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [load]);
 
   if (loading && !ordersLoaded) return <LoadingPanel label="Loading procurement overview" />;
@@ -116,7 +119,12 @@ export default function ExecutiveProcurementPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Procurement Oversight</h2>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Executive Suite / Procurement
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            Procurement Oversight
+          </h1>
           <p className="text-sm text-muted-foreground">
             Track open purchase commitments, submitted approvals, suppliers, and high-value orders.
           </p>

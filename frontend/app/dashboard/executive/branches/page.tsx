@@ -54,7 +54,10 @@ export default function ExecutiveBranchesPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const id = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [load]);
 
   if (loading && !data) return <LoadingPanel label="Loading branch performance" />;
@@ -77,7 +80,12 @@ export default function ExecutiveBranchesPage() {
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Branch Performance</h2>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Executive Suite / Branches
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            Branch Performance
+          </h1>
           <p className="text-sm text-muted-foreground">
             Compare revenue contribution across authorized branches and drill into branch operations.
           </p>
@@ -128,12 +136,13 @@ export default function ExecutiveBranchesPage() {
                 layout="vertical"
                 margin={{ top: 4, right: 24, left: 12, bottom: 4 }}
               >
-                <CartesianGrid strokeDasharray="3 3" horizontal={false} className="stroke-border" />
+                <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border)" />
                 <XAxis
                   type="number"
                   tickFormatter={kesShort}
-                  tick={{ fontSize: 11 }}
-                  className="fill-muted-foreground"
+                  tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+                  axisLine={{ stroke: "var(--border)" }}
+                  tickLine={{ stroke: "var(--border)" }}
                 />
                 <YAxis
                   type="category"

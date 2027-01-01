@@ -65,7 +65,10 @@ export default function ExecutiveApprovalsPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const id = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [load]);
 
   if (loading && !inbox) return <LoadingPanel label="Loading approvals" />;
@@ -86,7 +89,12 @@ export default function ExecutiveApprovalsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Executive Approvals Center</h2>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Executive Suite / Approvals
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            Executive Approvals Center
+          </h1>
           <p className="text-sm text-muted-foreground">
             Review decisions assigned to you and monitor organization-wide pending workflow requests.
           </p>

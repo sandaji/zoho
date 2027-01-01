@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Edit, Package, BarChart3, History } from "lucide-react";
+import { ArrowLeft, Package, History } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { toast } from "sonner";
 import { TraceabilityTab } from "./traceability-tab";
@@ -87,10 +87,6 @@ export default function ProductDetailsPage() {
             <p className="text-slate-600 dark:text-slate-400 font-mono text-sm">SKU: {product.sku}</p>
           </div>
         </div>
-        <Button>
-          <Edit className="h-4 w-4 mr-2" />
-          Edit Product
-        </Button>
       </div>
 
       <Tabs defaultValue="overview" className="space-y-4">
@@ -102,10 +98,6 @@ export default function ProductDetailsPage() {
           <TabsTrigger value="traceability">
             <History className="h-4 w-4 mr-2" />
             Traceability Report
-          </TabsTrigger>
-          <TabsTrigger value="analytics" disabled>
-            <BarChart3 className="h-4 w-4 mr-2" />
-            Analytics
           </TabsTrigger>
         </TabsList>
 

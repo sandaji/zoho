@@ -325,17 +325,17 @@ export default function RequisitionDetailPage() {
                     <TableCell>{item.description}</TableCell>
                     <TableCell className="text-right">{item.quantity}</TableCell>
                     <TableCell className="text-right">
-                      KES {item.estimatedUnitCost.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
+                      KSh {item.estimatedUnitCost.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
                     </TableCell>
                     <TableCell className="text-right font-semibold">
-                      KES {(item.estimatedSubtotal ?? item.quantity * item.estimatedUnitCost).toLocaleString("en-KE", { minimumFractionDigits: 2 })}
+                      KSh {(item.estimatedSubtotal ?? item.quantity * item.estimatedUnitCost).toLocaleString("en-KE", { minimumFractionDigits: 2 })}
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
             <div className="flex justify-end mt-4 text-lg font-bold text-slate-900">
-              Estimated Total: KES {requisition.estimatedTotal.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
+              Estimated Total: KSh {requisition.estimatedTotal.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
             </div>
           </CardContent>
         </Card>

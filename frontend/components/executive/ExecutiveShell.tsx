@@ -28,13 +28,13 @@ import { cn } from "@/lib/utils";
 const EXEC_NAV = [
   { label: "Overview", href: "/dashboard/executive", icon: LayoutDashboard, exact: true },
   { label: "Finance", href: "/dashboard/executive/finance", icon: Wallet },
-  { label: "Branches", href: "/dashboard/executive/branches", icon: Building2 },
   { label: "Sales & POS", href: "/dashboard/executive/sales", icon: TrendingUp },
   { label: "Inventory", href: "/dashboard/executive/inventory", icon: Package },
-  { label: "Procurement", href: "/dashboard/executive/procurement", icon: ShoppingBag },
+  { label: "Branches", href: "/dashboard/executive/branches", icon: Building2 },
   { label: "Approvals", href: "/dashboard/executive/approvals", icon: ClipboardCheck },
-  { label: "Risk & Audit", href: "/dashboard/executive/risks", icon: ShieldAlert },
+  { label: "Procurement", href: "/dashboard/executive/procurement", icon: ShoppingBag },
   { label: "Workforce", href: "/dashboard/executive/workforce", icon: Users },
+  { label: "Risk & Audit", href: "/dashboard/executive/risks", icon: ShieldAlert },
   { label: "Reports", href: "/dashboard/executive/reports", icon: FileBarChart2 },
 ];
 

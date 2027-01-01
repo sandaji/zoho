@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { API_ENDPOINTS, getAuthHeaders, getApiUrl } from "@/lib/api-config";
 import { Loader2, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { formatCurrency } from "@/lib/utils";
 import {
   Select,
   SelectContent,
@@ -30,6 +32,8 @@ export default function ReconciliationDashboard() {
   const { toast } = useToast();
   const [accounts, setAccounts] = useState<BankAccount[]>([]);
   const [loading, setLoading] = useState(true);
+  // A failed load must not read as "no bank accounts"
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedAccountId, setSelectedAccountId] = useState<string>("");
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -47,8 +51,10 @@ export default function ReconciliationDashboard() {
       if (!res.ok) throw new Error("Failed to fetch accounts");
       const json = await res.json();
       setAccounts(json.data.accounts);
+      setLoadError(null);
     } catch (error) {
       toast("Error loading bank accounts", "error");
+      setLoadError(error instanceof Error ? error.message : "Could not load bank accounts");
       console.error(error);
     } finally {
       setLoading(false);
@@ -88,7 +94,8 @@ export default function ReconciliationDashboard() {
       );
       router.push(`/dashboard/finance/reconciliation/${selectedAccountId}`);
     } catch (error) {
-      toast("Failed to upload statement", "error");
+      // Show the server's reason (e.g. a bad CSV row) instead of a generic failure
+      toast(error instanceof Error ? error.message : "Failed to upload statement", "error");
       console.error(error);
     } finally {
       setUploading(false);
@@ -112,9 +119,9 @@ export default function ReconciliationDashboard() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-                <label className="text-sm font-medium">Select Account</label>
+                <label htmlFor="recon-account" className="text-sm font-medium">Select Account</label>
                 <Select onValueChange={setSelectedAccountId} value={selectedAccountId}>
-                  <SelectTrigger>
+                  <SelectTrigger id="recon-account">
                     <SelectValue placeholder="Select Bank Account" />
                   </SelectTrigger>
                   <SelectContent>
@@ -128,8 +135,9 @@ export default function ReconciliationDashboard() {
             </div>
 
             <div className="space-y-2">
-                 <label className="text-sm font-medium">CSV File</label>
+                 <label htmlFor="recon-file" className="text-sm font-medium">CSV File</label>
                  <Input 
+                    id="recon-file"
                     type="file" 
                     accept=".csv"
                     onChange={(e) => setFile(e.target.files?.[0] || null)}
@@ -149,38 +157,60 @@ export default function ReconciliationDashboard() {
 
         <Card>
            <CardHeader>
-               <CardTitle>Recent Activity</CardTitle>
+               <CardTitle>How it works</CardTitle>
            </CardHeader>
            <CardContent>
-               <div className="text-sm text-muted-foreground text-center py-8">
-                   No recent reconciliations found.
-               </div>
+               <ol className="list-decimal space-y-2 pl-5 text-sm text-muted-foreground">
+                   <li>Choose the bank account and upload its CSV statement.</li>
+                   <li>Lines already imported are skipped, so re-uploading is safe.</li>
+                   <li>Lines are matched to ledger entries by amount and date.</li>
+                   <li>You then review and confirm the matches on the account's page.</li>
+               </ol>
            </CardContent>
         </Card>
       </div>
       
       {/* Existing Accounts List */}
       <h2 className="text-xl font-semibold mt-8">Accounts</h2>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {loading ? (
-             <Loader2 className="h-8 w-8 animate-spin" />
-          ) : (
-            accounts.map(acc => (
-                <Card key={acc.id} className="cursor-pointer hover:bg-muted/50 transition-colors" onClick={() => router.push(`/dashboard/finance/reconciliation/${acc.id}`)}>
-                    <CardHeader className="pb-2">
-                        <CardTitle className="text-lg">{acc.accountName}</CardTitle>
-                        <CardDescription>{acc.bankName}</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <div className="text-2xl font-bold">
-                            {new Intl.NumberFormat('en-KE', { style: 'currency', currency: acc.currency || 'KES' }).format(acc.balance)}
-                        </div>
-                        <div className="text-xs text-muted-foreground mt-1">Current Balance</div>
-                    </CardContent>
-                </Card>
-            ))
-          )}
-      </div>
+      {loading ? (
+        <Loader2 className="h-8 w-8 animate-spin" aria-label="Loading bank accounts" />
+      ) : loadError && accounts.length === 0 ? (
+        <div role="alert" className="flex flex-col items-start gap-2">
+          <p className="text-sm font-medium text-destructive-strong">
+            Bank accounts could not be loaded.
+          </p>
+          <p className="text-xs text-muted-foreground">{loadError}</p>
+          <Button type="button" size="sm" variant="outline" onClick={fetchAccounts}>
+            Try again
+          </Button>
+        </div>
+      ) : accounts.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No bank accounts have been set up yet.</p>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {accounts.map((acc) => (
+            // A link, so it works with the keyboard and opens in a new tab
+            <Link
+              key={acc.id}
+              href={`/dashboard/finance/reconciliation/${acc.id}`}
+              className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Card className="h-full transition-colors hover:bg-muted/50">
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-lg">{acc.accountName}</CardTitle>
+                  <CardDescription>{acc.bankName}</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">
+                    {formatCurrency(acc.balance, acc.currency || "KES")}
+                  </div>
+                  <div className="text-xs text-muted-foreground mt-1">Current Balance</div>
+                </CardContent>
+              </Card>
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

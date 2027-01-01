@@ -20,6 +20,9 @@ export default function SupplierScorecardsPage() {
   const [rows, setRows] = useState<{ id: string; code: string; name: string; score: VendorScore }[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
+  // A failed load must not read as "No suppliers found."
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -27,12 +30,19 @@ export default function SupplierScorecardsPage() {
     const t = setTimeout(() => {
       rfqService
         .scorecards(search.trim() || undefined)
-        .then(setRows)
-        .catch((e) => toast.error(err(e)))
+        .then((data) => {
+          setRows(data);
+          setLoadError(null);
+        })
+        .catch((e) => {
+          const message = err(e);
+          setLoadError(message);
+          toast.error(message);
+        })
         .finally(() => setLoading(false));
     }, 250);
     return () => clearTimeout(t);
-  }, [search]);
+  }, [search, reloadKey]);
 
   return (
     <div className="space-y-4 p-4 sm:p-6">
@@ -64,7 +74,27 @@ export default function SupplierScorecardsPage() {
                   </TableCell>
                 </TableRow>
               )}
-              {!loading && rows.length === 0 && (
+              {!loading && loadError && rows.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={6} className="py-8 text-center">
+                    <div role="alert" className="flex flex-col items-center gap-3">
+                      <p className="text-sm font-medium text-destructive-strong">
+                        Suppliers could not be loaded.
+                      </p>
+                      <p className="text-xs text-muted-foreground">{loadError}</p>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setReloadKey((k) => k + 1)}
+                      >
+                        Try again
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )}
+              {!loading && !loadError && rows.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
                     No suppliers found.

@@ -232,9 +232,9 @@ export default function CrmPipelinePage() {
             <CardTitle className="text-xs font-medium text-muted-foreground">Open Pipeline</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-xl font-bold">KES {fmtMoney(dashboard?.openValue ?? 0)}</div>
+            <div className="text-xl font-bold">KSh {fmtMoney(dashboard?.openValue ?? 0)}</div>
             <p className="text-xs text-muted-foreground">
-              Weighted: KES {fmtMoney(dashboard?.weightedValue ?? 0)}
+              Weighted: KSh {fmtMoney(dashboard?.weightedValue ?? 0)}
             </p>
           </CardContent>
         </Card>
@@ -244,7 +244,7 @@ export default function CrmPipelinePage() {
           </CardHeader>
           <CardContent>
             <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400">
-              KES {fmtMoney(dashboard?.wonThisMonth.value ?? 0)}
+              KSh {fmtMoney(dashboard?.wonThisMonth.value ?? 0)}
             </div>
             <p className="text-xs text-muted-foreground">
               {dashboard?.wonThisMonth.count ?? 0} deals closed
@@ -328,9 +328,9 @@ export default function CrmPipelinePage() {
                       <span className="text-xs font-medium text-muted-foreground">{p.stage}</span>
                       <Badge variant="outline">{p.count}</Badge>
                     </div>
-                    <div className="mt-1 text-lg font-semibold">KES {fmtMoney(p.value)}</div>
+                    <div className="mt-1 text-lg font-semibold">KSh {fmtMoney(p.value)}</div>
                     <div className="text-xs text-muted-foreground">
-                      Weighted: KES {fmtMoney(p.weighted)}
+                      Weighted: KSh {fmtMoney(p.weighted)}
                     </div>
                   </CardContent>
                 </Card>
@@ -398,7 +398,7 @@ export default function CrmPipelinePage() {
                             {o.stage} ({o.probability}%)
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-right font-medium">KES {fmtMoney(o.value)}</TableCell>
+                        <TableCell className="text-right font-medium">KSh {fmtMoney(o.value)}</TableCell>
                         <TableCell>{fmtDate(o.expectedCloseDate)}</TableCell>
                         <TableCell className="text-sm text-muted-foreground">
                           {o.owner?.name || o.owner?.email || "—"}
@@ -680,9 +680,9 @@ export default function CrmPipelinePage() {
                       <TableCell className="text-sm">
                         {fmtDate(t.periodStart)} – {fmtDate(t.periodEnd)}
                       </TableCell>
-                      <TableCell className="text-right">KES {fmtMoney(t.targetAmount)}</TableCell>
+                      <TableCell className="text-right">KSh {fmtMoney(t.targetAmount)}</TableCell>
                       <TableCell className="text-right">
-                        KES {fmtMoney(t.achieved)}
+                        KSh {fmtMoney(t.achieved)}
                         <div className="text-xs text-muted-foreground">{t.dealsWon} deal(s)</div>
                       </TableCell>
                       <TableCell className="text-right">
@@ -947,7 +947,7 @@ function CreateOppDialog({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label>Estimated Value (KES)</Label>
+              <Label>Estimated Value (KSh)</Label>
               <Input
                 type="number"
                 min="0"

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth-context";
 import { PendingApprovalsCard } from "@/components/purchasing/pending-approvals";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -10,24 +9,19 @@ import { hasAdminRole } from "@/lib/role-routing";
 
 export default function ApprovalsPage() {
   const { user } = useAuth();
-  const [hasPermission, setHasPermission] = useState(false);
 
-  useEffect(() => {
-    if (user) {
-      const approvalPermissions = [
-        "purchasing.order.approve_standard",
-        "purchasing.order.approve_high_value",
-        "purchasing.order.approve_executive",
-      ];
+  // Worked out directly, not in an effect: an effect left the page saying "you don't
+  // have permission" for a moment before it allowed people who do
+  if (!user) return null;
 
-      const userPermissions = user.permissions || [];
-      const canApprove =
-        hasAdminRole(user) ||
-        approvalPermissions.some((perm) => userPermissions.includes(perm));
-
-      setHasPermission(canApprove);
-    }
-  }, [user]);
+  const approvalPermissions = [
+    "purchasing.order.approve_standard",
+    "purchasing.order.approve_high_value",
+    "purchasing.order.approve_executive",
+  ];
+  const userPermissions = user.permissions || [];
+  const hasPermission =
+    hasAdminRole(user) || approvalPermissions.some((perm) => userPermissions.includes(perm));
 
   if (!hasPermission) {
     return (

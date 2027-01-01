@@ -272,17 +272,21 @@ export default function MyProfilePage() {
     <PageShell
       icon={UserCircle}
       breadcrumb="Employee Self-Service / My Profile"
-      title={profile.user.name}
-      description={subtitleParts.join(" · ") || "Manage your leave, payslips, contract, and contact details."}
+      title="My Profile"
+      description={subtitleParts.join(" · ") || "Manage your employment details, leave balances, and payslips."}
       actions={
         <>
-          <Button variant="outline" onClick={() => void refresh(true)} disabled={busy}>
-            <RefreshCw className="mr-2 h-4 w-4" />
+          <Button variant="outline" size="sm" onClick={() => void refresh(true)} disabled={busy}>
+            <RefreshCw className="mr-1.5 h-4 w-4" />
             Refresh
           </Button>
-          <Button variant="outline" onClick={() => setActiveTab("details")}>
-            <Phone className="mr-2 h-4 w-4" />
+          <Button variant="outline" size="sm" onClick={() => setActiveTab("details")}>
+            <Phone className="mr-1.5 h-4 w-4" />
             Update phone
+          </Button>
+          <Button size="sm" onClick={() => setActiveTab("leave")}>
+            <Calendar className="mr-1.5 h-4 w-4" />
+            Request leave
           </Button>
         </>
       }
@@ -355,6 +359,8 @@ export default function MyProfilePage() {
               ? `of ${summary.annual.allocated} allocated (${summary.annual.used} used)`
               : "No allocation this year"
           }
+          tone={summary.annual && summary.annual.remaining > 0 ? "good" : "warn"}
+          onClick={() => setActiveTab("leave")}
           icon={Calendar}
         />
         <MetricCard
@@ -365,6 +371,8 @@ export default function MyProfilePage() {
               ? `${summary.totalPendingDays} working day(s) awaiting HR`
               : "No requests awaiting review"
           }
+          tone={summary.pendingCount > 0 ? "warn" : "default"}
+          onClick={() => setActiveTab("leave")}
           icon={CalendarClock}
         />
         <MetricCard
@@ -377,6 +385,8 @@ export default function MyProfilePage() {
                 ? "Based on active salary structure"
                 : "No pay structure linked"
           }
+          tone="info"
+          onClick={() => setActiveTab("payslips")}
           icon={Wallet}
         />
         <MetricCard
@@ -390,6 +400,8 @@ export default function MyProfilePage() {
                   .join(", ")
               : "No active benefit plans"
           }
+          tone={profile.benefits.length > 0 ? "good" : "default"}
+          onClick={() => setActiveTab("contract")}
           icon={Gift}
         />
       </MetricGrid>

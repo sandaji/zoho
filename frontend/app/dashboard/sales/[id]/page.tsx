@@ -48,8 +48,13 @@ function getModeFromType(type: SalesDocumentType) {
   return modeMap[type] as "draft" | "quote" | "invoice" | "credit_note";
 }
 
-export default async function EditSalesDocumentPage({ params }: { params: { id: string } }) {
-  const document = await getDocument(params.id);
+export default async function EditSalesDocumentPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const document = await getDocument(id);
 
   if (!document) {
     return notFound();

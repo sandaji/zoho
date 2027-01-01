@@ -70,6 +70,8 @@ export default function HistoryPage() {
   // Data
   const [documents, setDocuments] = useState<SalesDocument[]>([]);
   const [loading, setLoading] = useState(false);
+  // A failed load must not read as "No documents found"
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [total, setTotal] = useState(0);
 
   // Get today's date in YYYY-MM-DD format
@@ -95,6 +97,10 @@ export default function HistoryPage() {
 
   const fetchDocuments = async () => {
     if (!user?.branchId) return;
+    if (fromDate && toDate && fromDate > toDate) {
+      setLoadError("The start date is after the end date.");
+      return;
+    }
 
     setLoading(true);
     try {
@@ -115,14 +121,19 @@ export default function HistoryPage() {
       }
 
       const response = await authFetch(`/api/sales/documents?${params.toString()}`);
-      const result = await response.json();
+      const result = await response.json().catch(() => ({}));
 
-      if (result.success) {
-        setDocuments(result.data.data || []);
-        setTotal(result.data.total || 0);
+      if (!response.ok || !result.success) {
+        setLoadError(result?.message || result?.error?.message || "Documents could not be loaded.");
+        return;
       }
+
+      setDocuments(result.data.data || []);
+      setTotal(result.data.total || 0);
+      setLoadError(null);
     } catch (error) {
       console.error("Error fetching documents:", error);
+      setLoadError(error instanceof Error ? error.message : "Documents could not be loaded.");
     } finally {
       setLoading(false);
     }
@@ -374,7 +385,17 @@ export default function HistoryPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {documents.length === 0 ? (
+            {loadError && documents.length === 0 ? (
+              <div role="alert" className="flex flex-col items-center gap-3 py-12 text-center">
+                <p className="text-sm font-medium text-destructive-strong">
+                  Documents could not be loaded.
+                </p>
+                <p className="text-xs text-muted-foreground">{loadError}</p>
+                <Button type="button" size="sm" variant="outline" onClick={fetchDocuments}>
+                  Try again
+                </Button>
+              </div>
+            ) : documents.length === 0 ? (
               <div className="text-center py-12">
                 <FileText className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
                 <h3 className="text-lg font-semibold mb-2">No documents found</h3>

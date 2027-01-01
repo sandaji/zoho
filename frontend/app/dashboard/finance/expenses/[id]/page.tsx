@@ -33,6 +33,7 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import { expenseReportService, type ExpenseReport } from "@/lib/expense-report.service";
 import { toast } from "sonner";
+import { ErrorPanel } from "@/components/common/load-state";
 
 const STATUS_COLOR_MAP: Record<ExpenseReport["status"], string> = {
   DRAFT: "bg-gray-100 text-gray-800",
@@ -50,6 +51,8 @@ export default function ExpenseReportDetailPage() {
 
   const [report, setReport] = useState<ExpenseReport | null>(null);
   const [loading, setLoading] = useState(true);
+  // Kept apart from "not found": a failed load must not claim the report does not exist
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [acting, setActing] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
@@ -73,9 +76,12 @@ export default function ExpenseReportDetailPage() {
       setLoading(true);
       const data = await expenseReportService.getById(id);
       setReport(data);
+      setLoadError(null);
     } catch (error) {
       console.error("Failed to fetch expense report:", error);
-      toast.error("Failed to load expense report");
+      const message = error instanceof Error ? error.message : "Failed to load expense report";
+      setLoadError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -124,6 +130,16 @@ export default function ExpenseReportDetailPage() {
   }
 
   if (!report) {
+    if (loadError) {
+      return (
+        <ErrorPanel
+          title="This expense report could not be loaded"
+          message={loadError}
+          onRetry={fetchReport}
+          loading={loading}
+        />
+      );
+    }
     return (
       <div className="p-6 max-w-5xl mx-auto">
         <p className="text-slate-500">Expense report not found.</p>
@@ -187,7 +203,19 @@ export default function ExpenseReportDetailPage() {
               </p>
             )}
             {report.status === "APPROVED" && canPost && (
-              <Button onClick={handlePost} disabled={acting} className="bg-emerald-600 hover:bg-emerald-700">
+              <Button
+                onClick={() => {
+                  // Posting writes to the ledger, so ask first, as the voucher page does for payment
+                  if (
+                    window.confirm(
+                      `Post KSh ${report.totalAmount.toLocaleString()} for ${report.expenseNumber} to the General Ledger?`,
+                    )
+                  )
+                    handlePost();
+                }}
+                disabled={acting}
+                className="bg-emerald-600 hover:bg-emerald-700"
+              >
                 <BookCheck className="h-4 w-4 mr-2" />
                 Post to GL
               </Button>
@@ -211,7 +239,7 @@ export default function ExpenseReportDetailPage() {
             <div>
               <p className="text-slate-500">Total Amount</p>
               <p className="font-medium text-slate-900">
-                KES {report.totalAmount.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
+                KSh {report.totalAmount.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
               </p>
             </div>
             {report.notes && (
@@ -253,7 +281,7 @@ export default function ExpenseReportDetailPage() {
                     <TableCell>{item.category}</TableCell>
                     <TableCell className="text-slate-600">{item.description || "-"}</TableCell>
                     <TableCell className="text-right font-semibold">
-                      KES {item.amount.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
+                      KSh {item.amount.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
                     </TableCell>
                     <TableCell className="text-center">
                       {item.receiptUrl ? (
@@ -274,7 +302,7 @@ export default function ExpenseReportDetailPage() {
               </TableBody>
             </Table>
             <div className="flex justify-end mt-4 text-lg font-bold text-slate-900">
-              Total: KES {report.totalAmount.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
+              Total: KSh {report.totalAmount.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
             </div>
           </CardContent>
         </Card>

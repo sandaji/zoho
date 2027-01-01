@@ -128,7 +128,10 @@ export default function ExecutiveSalesPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const id = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [load]);
 
   if (loading && !sales) {
@@ -178,7 +181,12 @@ export default function ExecutiveSalesPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Sales &amp; POS Intelligence</h2>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Executive Suite / Sales &amp; POS
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            Sales &amp; POS Intelligence
+          </h1>
           <p className="text-sm text-muted-foreground">
             Consolidated sales trend, top performers, CRM pipeline value, and overdue exceptions.
             <span className="ml-1 whitespace-nowrap">Updated {updatedAt}.</span>

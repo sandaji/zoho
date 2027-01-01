@@ -27,6 +27,8 @@ export default function RfqsPage() {
   const [rows, setRows] = useState<RfqRow[]>([]);
   const [status, setStatus] = useState("ALL");
   const [loading, setLoading] = useState(true);
+  // A failed load must not read as "No RFQs."
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
 
@@ -34,8 +36,11 @@ export default function RfqsPage() {
     setLoading(true);
     try {
       setRows(await rfqService.list(status === "ALL" ? undefined : status));
+      setLoadError(null);
     } catch (e) {
-      toast.error(err(e));
+      const message = err(e);
+      setLoadError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -95,7 +100,22 @@ export default function RfqsPage() {
                   </TableCell>
                 </TableRow>
               )}
-              {!loading && rows.length === 0 && (
+              {!loading && loadError && rows.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={5} className="py-8 text-center">
+                    <div role="alert" className="flex flex-col items-center gap-3">
+                      <p className="text-sm font-medium text-destructive-strong">
+                        RFQs could not be loaded.
+                      </p>
+                      <p className="text-xs text-muted-foreground">{loadError}</p>
+                      <Button type="button" size="sm" variant="outline" onClick={load}>
+                        Try again
+                      </Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              )}
+              {!loading && !loadError && rows.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
                     No RFQs.

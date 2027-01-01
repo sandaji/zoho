@@ -56,7 +56,10 @@ export default function ExecutiveInventoryPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const id = window.setTimeout(() => {
+      void load();
+    }, 0);
+    return () => window.clearTimeout(id);
   }, [load]);
 
   if (loading && !data) return <LoadingPanel label="Loading inventory overview" />;
@@ -76,7 +79,12 @@ export default function ExecutiveInventoryPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-2xl font-bold tracking-tight">Inventory &amp; Warehouse Intelligence</h2>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Executive Suite / Inventory
+          </p>
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+            Inventory &amp; Warehouse Intelligence
+          </h1>
           <p className="text-sm text-muted-foreground">
             Read-only stock valuation, shortages, warehouse distribution, and 7-day movement summary.
           </p>
@@ -182,14 +190,20 @@ export default function ExecutiveInventoryPage() {
                     layout="vertical"
                     margin={{ top: 4, right: 16, left: 4, bottom: 4 }}
                   >
-                    <CartesianGrid strokeDasharray="3 3" horizontal={false} className="stroke-border" />
-                    <XAxis type="number" tick={{ fontSize: 11 }} className="fill-muted-foreground" />
+                    <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="var(--border)" />
+                    <XAxis
+                      type="number"
+                      tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+                      axisLine={{ stroke: "var(--border)" }}
+                      tickLine={{ stroke: "var(--border)" }}
+                    />
                     <YAxis
                       type="category"
                       dataKey="warehouse"
                       width={100}
-                      tick={{ fontSize: 11 }}
-                      className="fill-foreground"
+                      tick={{ fill: "var(--foreground)", fontSize: 11 }}
+                      axisLine={{ stroke: "var(--border)" }}
+                      tickLine={false}
                     />
                     <Tooltip
                       formatter={(val) => [`${Number(val).toLocaleString()} units`, "Stock"]}
@@ -197,6 +211,7 @@ export default function ExecutiveInventoryPage() {
                         borderRadius: "0.5rem",
                         border: "1px solid var(--border)",
                         backgroundColor: "var(--card)",
+                        color: "var(--foreground)",
                         fontSize: "12px",
                       }}
                     />

@@ -30,10 +30,21 @@ import {
 } from "@/lib/payment-voucher.service";
 import { toast } from "sonner";
 
+const VOUCHER_STATUS_LABELS: Record<string, string> = {
+  DRAFT: "Draft",
+  SUBMITTED: "Awaiting approval",
+  APPROVED: "Approved — to pay",
+  REJECTED: "Rejected",
+  PAID: "Paid",
+  CANCELLED: "Cancelled",
+};
+
 export default function PaymentVouchersPage() {
   const { user } = useAuth();
   const [vouchers, setVouchers] = useState<PaymentVoucher[]>([]);
   const [loading, setLoading] = useState(true);
+  // A failed load must not read as "no payment vouchers"
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<VoucherStatus | "ALL">("ALL");
 
@@ -44,19 +55,24 @@ export default function PaymentVouchersPage() {
     perms.includes("finance.voucher.pay") ||
     perms.some((p) => p.startsWith("finance.voucher.approve_"));
 
+  const load = async () => {
+    try {
+      setLoading(true);
+      const data = await paymentVoucherService.list();
+      setVouchers(data.vouchers || []);
+      setLoadError(null);
+    } catch (error) {
+      console.error("Failed to fetch payment vouchers:", error);
+      const message = error instanceof Error ? error.message : "Failed to load payment vouchers";
+      setLoadError(message);
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    (async () => {
-      try {
-        setLoading(true);
-        const data = await paymentVoucherService.list();
-        setVouchers(data.vouchers || []);
-      } catch (error) {
-        console.error("Failed to fetch payment vouchers:", error);
-        toast.error("Failed to load payment vouchers");
-      } finally {
-        setLoading(false);
-      }
-    })();
+    load();
   }, []);
 
   const filtered = useMemo(
@@ -139,6 +155,20 @@ export default function PaymentVouchersPage() {
                   <Loader2 className="h-6 w-6 animate-spin text-emerald-500 mx-auto" />
                 </TableCell>
               </TableRow>
+            ) : loadError && vouchers.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={cols} className="h-32 text-center">
+                  <div role="alert" className="flex flex-col items-center gap-3">
+                    <p className="text-sm font-medium text-destructive-strong">
+                      Payment vouchers could not be loaded.
+                    </p>
+                    <p className="text-xs text-slate-500">{loadError}</p>
+                    <Button type="button" size="sm" variant="outline" onClick={load}>
+                      Try again
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
             ) : filtered.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={cols} className="h-24 text-center text-slate-500">
@@ -164,10 +194,12 @@ export default function PaymentVouchersPage() {
                     </TableCell>
                   )}
                   <TableCell className="text-right font-semibold text-slate-900">
-                    KES {v.amount.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
+                    KSh {v.amount.toLocaleString("en-KE", { minimumFractionDigits: 2 })}
                   </TableCell>
                   <TableCell>
-                    <Badge className={VOUCHER_STATUS_COLORS[v.status]}>{v.status}</Badge>
+                    <Badge className={VOUCHER_STATUS_COLORS[v.status]}>
+                      {VOUCHER_STATUS_LABELS[v.status] ?? v.status}
+                    </Badge>
                   </TableCell>
                   <TableCell className="text-right">
                     <Link href={`/dashboard/finance/vouchers/${v.id}`}>

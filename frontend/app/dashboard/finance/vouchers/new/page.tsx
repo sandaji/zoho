@@ -37,7 +37,10 @@ export default function NewPaymentVoucherPage() {
   const [submittingAs, setSubmittingAs] = useState<"DRAFT" | "SUBMITTED" | null>(null);
 
   useEffect(() => {
-    paymentVoucherService.expenseAccounts().then(setAccounts);
+    paymentVoucherService
+      .expenseAccounts()
+      .then(setAccounts)
+      .catch((error) => console.error("Failed to fetch expense accounts:", error));
   }, []);
 
   const handleSubmit = async (status: "DRAFT" | "SUBMITTED") => {
@@ -141,7 +144,7 @@ export default function NewPaymentVoucherPage() {
             />
           </div>
           <div className="space-y-1">
-            <label className="text-sm font-medium text-slate-700">Amount (KES)</label>
+            <label className="text-sm font-medium text-slate-700">Amount (KSh)</label>
             <Input
               type="number"
               min="0"
