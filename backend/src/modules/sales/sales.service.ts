@@ -90,8 +90,8 @@ export class SalesService {
       );
     }
 
-    // Calculate totals and verify all products exist
-    let subtotal = 0;
+    // Calculate totals and verify all products exist (prices are VAT-inclusive)
+    let grossTotal = 0;
     const validatedItems: Array<{
       productId: string;
       qtyRequested: number;
@@ -108,8 +108,8 @@ export class SalesService {
         );
       }
 
-      const lineSubtotal = multiply(item.qtyRequested, item.unitPrice);
-      subtotal = sum(subtotal, lineSubtotal);
+      const lineTotal = multiply(item.qtyRequested, item.unitPrice);
+      grossTotal = sum(grossTotal, lineTotal);
 
       validatedItems.push({
         productId: item.productId,
@@ -118,8 +118,9 @@ export class SalesService {
       });
     }
 
-    // Standard 16% VAT computation
-    const vatCalc = vat(subtotal, 16);
+    // All prices are inclusive of 16% VAT: extract net subtotal and tax from gross total
+    const vatCalc = vat(grossTotal, 16, true);
+    const subtotal = vatCalc.net;
     const tax = vatCalc.vat;
     const totalAmount = vatCalc.gross;
     const soNumber = `SO-${Date.now()}`;

@@ -224,7 +224,7 @@ export default function SalesOrderDispatchPage({
     return (
       <PageShell
         icon={Truck}
-        breadcrumb="Sales / Orderrr / Dispatch"
+        breadcrumb="Sales / Order / Dispatch"
         title="Dispatch Sales Order"
         description="Preparing fulfillment quantities and warehouse inventory sources."
       >
@@ -377,9 +377,9 @@ export default function SalesOrderDispatchPage({
   return (
     <PageShell
       icon={Truck}
-      breadcrumb={`Sales / Orders / ${salesOrder.soNumber} / Dispatch`}
-      title={`Dispatch — ${salesOrder.soNumber}`}
-      description={`Customer: ${salesOrder.customer.name} · Branch: ${salesOrder.branch.name}`}
+      breadcrumb="Sales / Orders"
+      title={`Dispatch ${salesOrder.soNumber}`}
+      description={salesOrder.customer.name}
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <Badge

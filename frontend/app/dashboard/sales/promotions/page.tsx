@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Loader2, Plus, X } from "lucide-react";
+import { Loader2, Plus, RefreshCw, Tag, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
+import { PageShell } from "@/components/ui/page-shell";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -16,7 +17,8 @@ import { describePromotion, promotionService, PROMO_STATUS_COLORS, type Promotio
 
 const err = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong");
 const day = (d: string) => new Date(d).toLocaleDateString();
-const kes = (n: number) => `KSh ${Math.round(n).toLocaleString()}`;
+const ksh = (n: number) => `KSh ${Math.round(n).toLocaleString()}`;
+const formatStatus = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
 
 export default function PromotionsPage() {
   const { hasPermission } = useHasPermission();
@@ -25,6 +27,8 @@ export default function PromotionsPage() {
   const [rows, setRows] = useState<Promotion[]>([]);
   const [status, setStatus] = useState("ALL");
   const [loading, setLoading] = useState(true);
+  // A failed load must not read as "No promotions."
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Promotion | "new" | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -32,17 +36,22 @@ export default function PromotionsPage() {
     setLoading(true);
     try {
       setRows(await promotionService.list(status === "ALL" ? undefined : status));
+      setLoadError(null);
     } catch (e) {
-      toast.error(err(e));
+      const message = err(e);
+      setLoadError(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
   }, [status]);
+
   useEffect(() => {
     load();
   }, [load]);
 
   const act = async (p: Promotion, fn: () => Promise<unknown>, ok: string) => {
+    if (busyId) return;
     setBusyId(p.id);
     try {
       await fn();
@@ -56,38 +65,45 @@ export default function PromotionsPage() {
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-bold">Promotions</h1>
-          <p className="text-sm text-muted-foreground">
-            Applied automatically at the till. One promotion per line (the best for the customer), never below cost unless allowed. A different person must activate each one.
-          </p>
-        </div>
-        {canManage && (
+    <PageShell
+      icon={Tag}
+      breadcrumb="Sales"
+      title="Promotions"
+      description="Automatic till discounts — best per line, never below cost unless allowed, activated by a second person."
+      actions={
+        canManage ? (
           <Button size="sm" onClick={() => setEditing("new")}>
-            <Plus className="mr-1 h-4 w-4" /> New promotion
+            <Plus className="mr-1.5 h-4 w-4" />
+            New promotion
           </Button>
-        )}
+        ) : undefined
+      }
+    >
+      <div className="flex flex-wrap items-center gap-2.5">
+        <Select value={status} onValueChange={setStatus}>
+          <SelectTrigger className="w-40" aria-label="Filter by status">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="ALL">All statuses</SelectItem>
+            {["DRAFT", "ACTIVE", "PAUSED", "ENDED"].map((s) => (
+              <SelectItem key={s} value={s}>
+                {formatStatus(s)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button size="sm" variant="outline" onClick={load} disabled={loading}>
+          <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+          Refresh
+        </Button>
       </div>
-      <Select value={status} onValueChange={setStatus}>
-        <SelectTrigger className="w-44">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="ALL">All statuses</SelectItem>
-          {["DRAFT", "ACTIVE", "PAUSED", "ENDED"].map((s) => (
-            <SelectItem key={s} value={s}>
-              {s}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <Card>
+
+      <Card className="overflow-hidden border-border bg-card shadow-sm">
         <CardContent className="p-0">
           <Table>
             <TableHeader>
-              <TableRow>
+              <TableRow className="bg-muted/50 hover:bg-muted/50">
                 <TableHead>Promotion</TableHead>
                 <TableHead>Offer</TableHead>
                 <TableHead>Applies to</TableHead>
@@ -95,78 +111,94 @@ export default function PromotionsPage() {
                 <TableHead className="text-right">Used</TableHead>
                 <TableHead className="text-right">Discount given</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead />
+                <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {loading && (
                 <TableRow>
-                  <TableCell colSpan={8} className="py-8 text-center">
-                    <Loader2 className="mx-auto h-5 w-5 animate-spin" />
+                  <TableCell colSpan={8} className="py-10 text-center">
+                    <Loader2 className="mx-auto h-5 w-5 animate-spin text-muted-foreground" />
                   </TableCell>
                 </TableRow>
               )}
-              {!loading && rows.length === 0 && (
+              {!loading && loadError && rows.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={8} className="py-8 text-center text-muted-foreground">
-                    No promotions.
+                  <TableCell colSpan={8} className="py-10 text-center">
+                    <div role="alert" className="flex flex-col items-center gap-3">
+                      <p className="text-sm font-medium text-destructive-strong">
+                        Promotions could not be loaded.
+                      </p>
+                      <p className="text-xs text-muted-foreground">{loadError}</p>
+                      <Button size="sm" variant="outline" onClick={load}>
+                        Try again
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               )}
-              {rows.map((p) => (
-                <TableRow key={p.id}>
-                  <TableCell>
-                    <div className="font-medium">{p.name}</div>
-                    <div className="text-xs text-muted-foreground">{p.code}</div>
-                  </TableCell>
-                  <TableCell>{describePromotion(p)}</TableCell>
-                  <TableCell className="text-sm">
-                    {p.scope === "ALL" ? "Everything" : p.scope === "CATEGORY" ? p.categories.join(", ") : `${p.productIds.length} product(s)`}
-                    {p.branchIds.length > 0 && <div className="text-xs text-muted-foreground">{p.branchIds.length} branch(es)</div>}
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-sm">
-                    {day(p.startsAt)} – {day(p.endsAt)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">{p.redemptions}</TableCell>
-                  <TableCell className="text-right tabular-nums">{kes(p.discountGiven)}</TableCell>
-                  <TableCell>
-                    <Badge className={PROMO_STATUS_COLORS[p.status]}>{p.status}</Badge>
-                  </TableCell>
-                  <TableCell className="space-x-1 whitespace-nowrap text-right">
-                    {canManage && ["DRAFT", "PAUSED"].includes(p.status) && (
-                      <Button size="sm" variant="outline" onClick={() => setEditing(p)}>
-                        Edit
-                      </Button>
-                    )}
-                    {canActivate && p.status === "DRAFT" && (
-                      <Button size="sm" disabled={busyId === p.id} onClick={() => act(p, () => promotionService.activate(p.id), "Promotion is live")}>
-                        Activate
-                      </Button>
-                    )}
-                    {canManage && p.status === "ACTIVE" && (
-                      <Button size="sm" variant="outline" disabled={busyId === p.id} onClick={() => act(p, () => promotionService.pause(p.id), "Paused")}>
-                        Pause
-                      </Button>
-                    )}
-                    {canManage && p.status === "PAUSED" && p.activatedById && (
-                      <Button size="sm" disabled={busyId === p.id} onClick={() => act(p, () => promotionService.resume(p.id), "Resumed")}>
-                        Resume
-                      </Button>
-                    )}
-                    {canManage && p.status !== "ENDED" && (
-                      <Button size="sm" variant="ghost" disabled={busyId === p.id} onClick={() => act(p, () => promotionService.end(p.id), "Ended")}>
-                        End
-                      </Button>
-                    )}
+              {!loading && !loadError && rows.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={8} className="py-10 text-center text-sm text-muted-foreground">
+                    No promotions found.
                   </TableCell>
                 </TableRow>
-              ))}
+              )}
+              {!loading &&
+                rows.map((p) => (
+                  <TableRow key={p.id}>
+                    <TableCell>
+                      <div className="font-medium text-foreground">{p.name}</div>
+                      <div className="text-xs text-muted-foreground">{p.code}</div>
+                    </TableCell>
+                    <TableCell>{describePromotion(p)}</TableCell>
+                    <TableCell className="text-sm">
+                      {p.scope === "ALL" ? "Everything" : p.scope === "CATEGORY" ? p.categories.join(", ") : `${p.productIds.length} product(s)`}
+                      {p.branchIds.length > 0 && <div className="text-xs text-muted-foreground">{p.branchIds.length} branch(es)</div>}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-sm tabular-nums">
+                      {day(p.startsAt)} – {day(p.endsAt)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{p.redemptions}</TableCell>
+                    <TableCell className="text-right tabular-nums">{ksh(p.discountGiven)}</TableCell>
+                    <TableCell>
+                      <Badge className={PROMO_STATUS_COLORS[p.status]}>{formatStatus(p.status)}</Badge>
+                    </TableCell>
+                    <TableCell className="space-x-1 whitespace-nowrap text-right">
+                      {canManage && ["DRAFT", "PAUSED"].includes(p.status) && (
+                        <Button size="sm" variant="outline" onClick={() => setEditing(p)}>
+                          Edit
+                        </Button>
+                      )}
+                      {canActivate && p.status === "DRAFT" && (
+                        <Button size="sm" disabled={busyId === p.id} onClick={() => act(p, () => promotionService.activate(p.id), "Promotion is live")}>
+                          Activate
+                        </Button>
+                      )}
+                      {canManage && p.status === "ACTIVE" && (
+                        <Button size="sm" variant="outline" disabled={busyId === p.id} onClick={() => act(p, () => promotionService.pause(p.id), "Paused")}>
+                          Pause
+                        </Button>
+                      )}
+                      {canManage && p.status === "PAUSED" && p.activatedById && (
+                        <Button size="sm" disabled={busyId === p.id} onClick={() => act(p, () => promotionService.resume(p.id), "Resumed")}>
+                          Resume
+                        </Button>
+                      )}
+                      {canManage && p.status !== "ENDED" && (
+                        <Button size="sm" variant="ghost" disabled={busyId === p.id} onClick={() => act(p, () => promotionService.end(p.id), "Ended")}>
+                          End
+                        </Button>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
       <PromotionDialog target={editing} onClose={() => setEditing(null)} onSaved={load} />
-    </div>
+    </PageShell>
   );
 }
 
@@ -233,6 +265,7 @@ function PromotionDialog({ target, onClose, onSaved }: { target: Promotion | "ne
   const toggle = (list: string[], setList: (l: string[]) => void, v: string, on: boolean) => setList(on ? [...list, v] : list.filter((x) => x !== v));
 
   const save = async () => {
+    if (busy) return;
     setBusy(true);
     try {
       const body = {
@@ -263,6 +296,7 @@ function PromotionDialog({ target, onClose, onSaved }: { target: Promotion | "ne
     f.name.trim().length >= 3 &&
     f.startsAt &&
     f.endsAt &&
+    f.endsAt >= f.startsAt &&
     (f.type === "BUY_X_GET_Y" ? Number(f.buyQty) >= 1 && Number(f.getQty) >= 1 : Number(f.value) > 0) &&
     (f.scope !== "CATEGORY" || categories.length > 0) &&
     (f.scope !== "PRODUCT" || products.length > 0);

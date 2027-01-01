@@ -47,20 +47,26 @@ export const DocumentItemTable: React.FC<DocumentItemTableProps> = ({
       const currentQty = form.getValues(`items.${existingIndex}.quantity`);
       form.setValue(`items.${existingIndex}.quantity`, currentQty + 1);
       
-      // Recalculate total
+      // Recalculate total (prices are VAT-inclusive)
       const unitPrice = form.getValues(`items.${existingIndex}.unitPrice`);
-      const taxRate = form.getValues(`items.${existingIndex}.taxRate`);
+      const taxRate = form.getValues(`items.${existingIndex}.taxRate`) || 0;
+      const discount = form.getValues(`items.${existingIndex}.discount`) || 0;
       const newQuantity = currentQty + 1;
-      const subtotal = newQuantity * unitPrice;
-      const taxAmount = subtotal * taxRate;
-      const total = subtotal + taxAmount;
-      
+      const gross = newQuantity * unitPrice;
+      const total = Math.max(0, gross - discount);
+      const net = total / (1 + taxRate);
+      const taxAmount = total - net;
+
+      form.setValue(`items.${existingIndex}.subtotal`, gross - taxAmount);
+      form.setValue(`items.${existingIndex}.taxAmount`, taxAmount);
       form.setValue(`items.${existingIndex}.total`, total);
     } else {
-      // Add new product
-      const subtotal = product.unit_price;
-      const taxAmount = subtotal * product.tax_rate;
-      const total = subtotal + taxAmount;
+      // Add new product (unit_price is already VAT-inclusive)
+      const taxRate = product.tax_rate || 0;
+      const total = product.unit_price;
+      const net = total / (1 + taxRate);
+      const taxAmount = total - net;
+      const subtotal = total - taxAmount;
 
       append({
         productId: product.id,
@@ -84,9 +90,11 @@ export const DocumentItemTable: React.FC<DocumentItemTableProps> = ({
     const taxRate = form.watch(`items.${index}.taxRate`) || 0;
     const discount = form.watch(`items.${index}.discount`) || 0;
 
-    const subtotal = quantity * unitPrice;
-    const taxAmount = subtotal * taxRate;
-    const total = subtotal + taxAmount - discount;
+    const gross = quantity * unitPrice;
+    const total = Math.max(0, gross - discount);
+    const net = total / (1 + taxRate);
+    const taxAmount = total - net;
+    const subtotal = gross - taxAmount;
 
     return {
       subtotal,

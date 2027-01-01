@@ -227,13 +227,24 @@ function SalesOrderDetailContent() {
   const totalDispatched = order.items.reduce((sum, item) => sum + item.qtyDispatched, 0);
   const fulfillmentPct =
     totalRequested > 0 ? Math.min(100, Math.round((totalDispatched / totalRequested) * 100)) : 0;
+  const rawLinesTotal = order.items.reduce(
+    (sum, item) => sum + Number(item.unitPrice) * item.qtyRequested,
+    0,
+  );
+  // Older orders stored ex-VAT unit prices (sum of lines matches subtotal); scale them for VAT-inclusive display.
+  const isLegacyExVat =
+    Number(order.tax) > 0 &&
+    Number(order.subtotal) > 0 &&
+    Math.abs(rawLinesTotal - Number(order.subtotal)) < 0.05 &&
+    Math.abs(Number(order.totalAmount) - (Number(order.subtotal) + Number(order.tax))) < 0.05;
+  const vatFactor = isLegacyExVat ? 1 + Number(order.tax) / Number(order.subtotal) : 1;
 
   return (
     <PageShell
       icon={Package}
-      breadcrumb={`Sales / Orderrr / ${order.soNumber}`}
+      breadcrumb="Sales / Orders"
       title={order.soNumber}
-      description={`${order.customer?.name ?? "—"} -  ${order.branch?.name ?? "—"}`}
+      description={order.customer?.name ?? undefined}
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline" className={statusClass(order.status)}>
@@ -264,7 +275,11 @@ function SalesOrderDetailContent() {
         <MetricCard
           title="Order total"
           value={formatCurrency(order.totalAmount)}
-          detail={`${order.items.length} line item${order.items.length === 1 ? "" : "s"}`}
+          detail={
+            Number(order.tax) > 0
+              ? `${order.items.length} line item${order.items.length === 1 ? "" : "s"} (incl. ${formatCurrency(order.tax)} VAT)`
+              : `${order.items.length} line item${order.items.length === 1 ? "" : "s"}`
+          }
           icon={Package}
         />
         <MetricCard
@@ -347,10 +362,10 @@ function SalesOrderDetailContent() {
                         )}
                       </TableCell>
                       <TableCell className="text-right tabular-nums">
-                        {formatCurrency(item.unitPrice)}
+                        {formatCurrency(Number(item.unitPrice) * vatFactor)}
                       </TableCell>
                       <TableCell className="text-right font-semibold tabular-nums">
-                        {formatCurrency(item.unitPrice * item.qtyRequested)}
+                        {formatCurrency(Number(item.unitPrice) * item.qtyRequested * vatFactor)}
                       </TableCell>
                     </TableRow>
                   );

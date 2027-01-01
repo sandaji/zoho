@@ -153,9 +153,9 @@ export default function CreateSalesOrderPage() {
     };
   }, [token, router, fetchFormOptions, showToast]);
 
-  const subtotal = lineItems.reduce((sum, item) => sum + item.subtotal, 0);
-  const tax = subtotal * 0.16;
-  const total = subtotal + tax;
+  const total = lineItems.reduce((sum, item) => sum + item.subtotal, 0);
+  const subtotal = Math.round((total / 1.16) * 100) / 100;
+  const tax = Math.round((total - subtotal) * 100) / 100;
   const totalUnits = lineItems.reduce((sum, item) => sum + item.qtyRequested, 0);
 
   const addLineItem = () => {

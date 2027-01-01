@@ -196,35 +196,7 @@ export default function CrmPipelinePage() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Sales Pipeline</h2>
-          <p className="text-sm text-muted-foreground">
-            Track leads, opportunities, follow-ups, territories, and targets.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={loadAll} disabled={loading}>
-            <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            Refresh
-          </Button>
-          {canManage && (
-            <>
-              <Button size="sm" variant="outline" onClick={() => setNewLeadOpen(true)}>
-                <UserPlus className="mr-2 h-4 w-4" />
-                New Lead
-              </Button>
-              <Button size="sm" onClick={() => setNewOppOpen(true)}>
-                <Plus className="mr-2 h-4 w-4" />
-                New Opportunity
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
-
+    <div className="space-y-4">
       {/* KPI Strip */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
         <Card>
@@ -294,7 +266,8 @@ export default function CrmPipelinePage() {
 
       {/* Main Tabs */}
       <Tabs defaultValue="opportunities" className="space-y-4">
-        <TabsList>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <TabsList>
           <TabsTrigger value="opportunities">
             <Briefcase className="mr-2 h-4 w-4" />
             Opportunities ({opps.length})
@@ -315,7 +288,26 @@ export default function CrmPipelinePage() {
             <Target className="mr-2 h-4 w-4" />
             Targets ({targets.length})
           </TabsTrigger>
-        </TabsList>
+          </TabsList>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={loadAll} disabled={loading}>
+              <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+              Refresh
+            </Button>
+            {canManage && (
+              <>
+                <Button size="sm" variant="outline" onClick={() => setNewLeadOpen(true)}>
+                  <UserPlus className="mr-1.5 h-4 w-4" />
+                  New Lead
+                </Button>
+                <Button size="sm" onClick={() => setNewOppOpen(true)}>
+                  <Plus className="mr-1.5 h-4 w-4" />
+                  New Opportunity
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
 
         {/* Opportunities Tab */}
         <TabsContent value="opportunities" className="space-y-4">

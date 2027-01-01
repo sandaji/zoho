@@ -55,10 +55,10 @@ export const promotionService = {
 };
 
 export const PROMO_STATUS_COLORS: Record<string, string> = {
-  DRAFT: "bg-slate-100 text-slate-700",
-  ACTIVE: "bg-emerald-100 text-emerald-700",
-  PAUSED: "bg-amber-100 text-amber-700",
-  ENDED: "bg-slate-100 text-slate-500",
+  DRAFT: "bg-muted text-muted-foreground border border-border",
+  ACTIVE: "bg-success-muted text-success-strong border border-success-border",
+  PAUSED: "bg-warning-muted text-warning-strong border border-warning-border",
+  ENDED: "bg-muted text-muted-foreground/80 border border-border",
 };
 
 export function describePromotion(p: Pick<Promotion, "type" | "value" | "buyQty" | "getQty" | "minQuantity">) {

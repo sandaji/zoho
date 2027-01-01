@@ -206,10 +206,11 @@ export function calculateTax(
   }>,
 ): number {
   return Math.floor(items.reduce((sum, i) => {
-    const sub = i.quantity * i.unitPrice;
-    const disc = i.discount ?? 0;
-    const taxable = sub - disc;
+    const gross = i.quantity * i.unitPrice;
+    const disc = Math.max(0, Math.min(i.discount ?? 0, gross));
+    const total = gross - disc;
     const rate = i.taxRate ?? 0.16;
-    return sum + taxable * rate;
+    const net = total / (1 + rate);
+    return sum + (total - net);
   }, 0));
 }

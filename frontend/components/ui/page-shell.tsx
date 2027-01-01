@@ -34,30 +34,33 @@ export function PageShell({
 }: PageShellProps) {
   return (
     <div className="bg-background">
-      <header className="border-b border-border bg-card px-4 py-4 sm:px-6 lg:px-8">
+      <header className="border-b border-border/60 px-4 py-2.5 sm:px-6 sm:py-3 lg:px-8">
         <div
           className={cn(
-            "mx-auto flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between",
+            "mx-auto flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4",
             maxWidth,
           )}
         >
-          <div className="flex min-w-0 items-start gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
             {Icon && (
-              <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/50 text-primary">
-                <Icon className="h-4 w-4" />
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted/60 text-primary">
+                <Icon className="h-4 w-4" aria-hidden="true" />
               </div>
             )}
             <div className="min-w-0">
-              {breadcrumb && (
-                <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                  {breadcrumb}
-                </p>
-              )}
-              <h1 className="truncate text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-                {title}
-              </h1>
+              <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                {breadcrumb && (
+                  <span className="truncate text-xs text-muted-foreground">
+                    {breadcrumb}
+                    <span className="ml-2 text-border" aria-hidden="true">/</span>
+                  </span>
+                )}
+                <h1 className="truncate text-lg font-semibold tracking-tight text-foreground">
+                  {title}
+                </h1>
+              </div>
               {description && (
-                <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{description}</p>
+                <p className="truncate text-xs text-muted-foreground">{description}</p>
               )}
             </div>
           </div>
@@ -65,7 +68,7 @@ export function PageShell({
         </div>
       </header>
 
-      <div className={cn("mx-auto space-y-6 px-4 py-5 sm:px-6 lg:px-8", maxWidth, className)}>
+      <div className={cn("mx-auto space-y-5 px-4 py-4 sm:px-6 lg:px-8", maxWidth, className)}>
         {children}
       </div>
     </div>

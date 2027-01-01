@@ -88,28 +88,35 @@ export default function CRMLayout({ children }: { children: React.ReactNode }) {
     pathname.includes(section.href)
   )?.[0] as keyof typeof CRM_SECTIONS | undefined;
 
+  const sectionTitle: Record<keyof typeof CRM_SECTIONS, string> = {
+    pipeline: "CRM Sales Pipeline",
+    customers: "CRM Customers",
+    vendors: "CRM Vendors",
+  };
+  const headerTitle = currentSection ? sectionTitle[currentSection] : "CRM";
+
   return (
     <div className="flex flex-col min-h-screen bg-background text-foreground">
       {/* ── Navigation Header ──────────────────────────────────────────────────── */}
-      <div className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur-sm px-6 py-3 shadow-sm">
-        <div className="flex items-center justify-between">
+      <div className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur-sm px-6 py-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Back Button & Title */}
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
             <Link
               href="/dashboard"
-              className="inline-flex items-center justify-center rounded-lg p-2 transition-colors hover:bg-accent"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent"
               title="Back to Dashboard"
+              aria-label="Back to Dashboard"
             >
-              <ArrowLeft className="h-5 w-5 text-muted-foreground" />
+              <ArrowLeft className="h-4 w-4 text-muted-foreground" />
             </Link>
-            <div>
-              <h1 className="text-base font-bold text-foreground">CRM Module</h1>
-              <p className="text-xs text-muted-foreground">Pipeline, Customers &amp; Vendors Management</p>
-            </div>
+            <h1 className="truncate text-lg font-semibold tracking-tight text-foreground">
+              {headerTitle}
+            </h1>
           </div>
 
           {/* Section Tabs */}
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-1.5">
             {availableSections.map(([key, sectionConfig]) => {
               const Icon = sectionConfig.icon;
               const isActive = pathname.includes(sectionConfig.href) || key === currentSection;
@@ -118,10 +125,11 @@ export default function CRMLayout({ children }: { children: React.ReactNode }) {
                 <Link
                   key={key}
                   href={sectionConfig.href}
+                  aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition-all",
+                    "flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
                     isActive
-                      ? "bg-primary text-primary-foreground shadow-md"
+                      ? "bg-primary text-primary-foreground"
                       : "bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground"
                   )}
                 >
@@ -135,7 +143,7 @@ export default function CRMLayout({ children }: { children: React.ReactNode }) {
       </div>
 
       {/* ── Content ────────────────────────────────────────────────────────────── */}
-      <div className="flex-1 p-6">{children}</div>
+      <div className="flex-1 px-6 py-4">{children}</div>
     </div>
   );
 }
