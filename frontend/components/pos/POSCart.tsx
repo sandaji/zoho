@@ -36,20 +36,12 @@ export const POSCart: React.FC<POSCartProps> = ({
   onRequestOverride,
 }) => {
   return (
-    <div className="space-y-2">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        {/* {docMode !== "SALE" && (
-          <div className="text-lg text-primary">
-            <span className="font-semibold">
-              Sales {docMode === "DRAFT" ? "Draft" : "Quotation"}
-            </span>
-             {editingDocId && ` - Editting: ${editingDocId}`} 
-          </div>
-        )} */}
-        <div className="flex items-baseline gap-3">
-          <h3 className="font-semibold text-foreground">Cart</h3>
-          <span className="text-sm text-muted-foreground">
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+      {/* Integrated Cart Header */}
+      <div className="flex items-center justify-between border-b border-border/70 bg-muted/30 px-4 py-2.5">
+        <div className="flex items-center gap-2.5">
+          <h3 className="text-sm font-semibold text-foreground">Cart</h3>
+          <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium tabular-nums text-muted-foreground">
             {cart.length} {cart.length === 1 ? "item" : "items"}
           </span>
         </div>
@@ -59,9 +51,9 @@ export const POSCart: React.FC<POSCartProps> = ({
             variant="ghost"
             size="sm"
             onClick={onClear}
-            className="text-destructive hover:bg-destructive/10"
+            className="h-7 px-2 text-xs text-destructive hover:bg-destructive/10 hover:text-destructive"
           >
-            <Trash2 className="h-4 w-4 mr-2" />
+            <Trash2 className="mr-1.5 h-3.5 w-3.5" />
             Clear cart
           </Button>
         )}
@@ -69,19 +61,24 @@ export const POSCart: React.FC<POSCartProps> = ({
 
       {/* Cart Content */}
       {cart.length === 0 ? (
-        <p className="py-10 text-center text-sm text-muted-foreground">Cart is empty</p>
+        <div className="flex flex-col items-center justify-center px-4 py-14 text-center">
+          <p className="text-sm font-medium text-foreground">Cart is empty</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Search a product by name or SKU, or scan a barcode to add items.
+          </p>
+        </div>
       ) : (
-        <div className="max-h-[500px] overflow-auto table-auto">
+        <div className="max-h-[calc(100vh-260px)] min-h-[260px] overflow-auto">
           <Table>
-            <TableHeader className="sticky top-0 z-10 bg-muted/80 backdrop-blur-sm">
-              <TableRow>
-                <TableHead className="w-[20%]">Item code</TableHead>
-                <TableHead className="w-[30%]">Name</TableHead>
-                <TableHead className="text-center w-[10%]">Qty</TableHead>
-                <TableHead className="text-right">Price</TableHead>
-                <TableHead className="text-right w-[5%]">Discount</TableHead>
-                <TableHead className="text-right w-[20%]">Total</TableHead>
-                <TableHead className="w-[5%]">
+            <TableHeader className="sticky top-0 z-10 bg-muted/60 backdrop-blur-sm">
+              <TableRow className="hover:bg-transparent">
+                <TableHead className="w-[18%] pl-4 text-xs">Item code</TableHead>
+                <TableHead className="w-[32%] text-xs">Name</TableHead>
+                <TableHead className="w-[12%] text-center text-xs">Qty</TableHead>
+                <TableHead className="text-right text-xs">Price</TableHead>
+                <TableHead className="w-[10%] text-right text-xs">Discount</TableHead>
+                <TableHead className="w-[16%] text-right text-xs">Total</TableHead>
+                <TableHead className="w-[6%] pr-4">
                   <span className="sr-only">Remove</span>
                 </TableHead>
               </TableRow>

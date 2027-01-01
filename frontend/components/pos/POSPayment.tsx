@@ -124,29 +124,31 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
   ];
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2.5">
       {/* Order summary */}
-      <div className="space-y-1 border-b border-border/50 pb-3">
-        <div className="flex justify-between text-sm">
+      <div className="space-y-1 border-b border-border/60 pb-2.5">
+        <div className="flex justify-between text-xs">
           <span className="text-muted-foreground">Subtotal (excl. VAT)</span>
-          <span className="font-medium text-foreground">{formatCurrency(subtotal)}</span>
+          <span className="font-medium tabular-nums text-foreground">{formatCurrency(subtotal)}</span>
         </div>
-        <div className="flex justify-between text-sm">
-          <span className="text-muted-foreground">VAT</span>
-          <span className="font-medium text-foreground">{formatCurrency(tax)}</span>
+        <div className="flex justify-between text-xs">
+          <span className="text-muted-foreground">VAT (16%)</span>
+          <span className="font-medium tabular-nums text-foreground">{formatCurrency(tax)}</span>
         </div>
         {/* Always shown, 0 unless an item, order or promotion discount applies. */}
-        <div className="flex justify-between text-sm">
+        <div className="flex justify-between text-xs">
           <span className="text-muted-foreground">Discount</span>
-          <span className="font-medium text-foreground">
+          <span className="font-medium tabular-nums text-foreground">
             {totalDiscount + orderDiscount > 0 ? "-" : ""}
             {formatCurrency(totalDiscount + orderDiscount)}
           </span>
         </div>
-        {showPaymentControls && <Separator className="my-2 bg-primary/20" />}
-        <div className="flex justify-between text-lg font-bold">
-          <span className="text-foreground">Total</span>
-          <span className="text-2xl text-primary">{formatCurrency(grandTotal)}</span>
+        {showPaymentControls && <Separator className="my-1.5 bg-border/70" />}
+        <div className="flex items-baseline justify-between">
+          <span className="text-sm font-semibold text-foreground">Total</span>
+          <span className="text-2xl font-bold tabular-nums tracking-tight text-primary">
+            {formatCurrency(grandTotal)}
+          </span>
         </div>
       </div>
 
@@ -167,7 +169,7 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
           step="1"
         />
         {orderDiscountStatus === "needed" && (
-          <p className="text-xs text-amber-700">
+          <p className="text-xs text-warning-strong">
             Discounts need approval.{" "}
             <button type="button" className="text-primary underline" onClick={onRequestOrderDiscount}>
               Request approval
@@ -175,9 +177,9 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
           </p>
         )}
         {orderDiscountStatus === "pending" && (
-          <p className="text-xs text-amber-700">Awaiting approval. It will unlock here once approved.</p>
+          <p className="text-xs text-warning-strong">Awaiting approval. It will unlock here once approved.</p>
         )}
-        {orderDiscountStatus === "approved" && <p className="text-xs text-success">Discount approved.</p>}
+        {orderDiscountStatus === "approved" && <p className="text-xs text-success-strong">Discount approved.</p>}
       </div>
 
       {/* Payment method */}
@@ -223,7 +225,7 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
       </div>}
 
       {showPaymentControls && needsExternalConfirmation && (
-        <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4">
+        <div className="space-y-3 rounded-xl border border-warning-border bg-warning-muted p-4">
           <div>
             <Label htmlFor="paymentReference" className="text-sm font-semibold text-foreground">
               Payment reference
@@ -287,19 +289,19 @@ export const POSPayment: React.FC<POSPaymentProps> = ({
 
           {/* Change Amount */}
           {amountTendered > 0 && (
-            <div className="rounded-lg border border-border/50 bg-card p-3">
-              <div className="flex justify-between items-center">
-                <span className="text-sm font-medium text-muted-foreground">Change due</span>
+            <div className="rounded-lg border border-border/60 bg-muted/30 px-3 py-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted-foreground">Change due</span>
                 <span
-                  className={`text-2xl font-bold ${
-                    changeAmount < 0 ? "text-destructive" : "text-success"
+                  className={`text-xl font-bold tabular-nums ${
+                    changeAmount < 0 ? "text-destructive-strong" : "text-success-strong"
                   }`}
                 >
                   {formatCurrency(changeAmount)}
                 </span>
               </div>
               {amountTendered < grandTotal && (
-                <p className="text-xs text-destructive mt-1">Amount received is less than the total</p>
+                <p className="mt-0.5 text-xs text-destructive-strong">Amount received is less than the total</p>
               )}
             </div>
           )}

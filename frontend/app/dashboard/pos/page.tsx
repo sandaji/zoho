@@ -896,7 +896,7 @@ export default function POSPage() {
   if (!user) return null;
 
   return (
-    <div className="min-h-screen bg-muted/30 px-3 py-2">
+    <div className="min-h-screen bg-muted/30 px-4 py-3 sm:px-6">
       <div className="mx-auto max-w-[1700px] space-y-4">
         {/* ================= MENU BAR ================= */}
         <Suspense fallback={null}>
@@ -907,6 +907,8 @@ export default function POSPage() {
             onNewDraft={onNewDraft}
             onNewQuote={onNewQuote}
             onEditDocument={onEditDocument}
+            hasOpenSession={!sessionLoading && !!session}
+            onCloseSession={() => setShowCloseDialog(true)}
           />
         </Suspense>
 
@@ -924,26 +926,36 @@ export default function POSPage() {
         )}
 
         {/* ================= MAIN RESPONSIVE GRID LAYOUT ================= */}
-        <div className="grid grid-cols-1 lg:grid-cols-10  gap-4 items-start">
-          {/* ================= LEFT SIDE (70% - 7 Cols out of 10) ================= */}
-          <div className="lg:col-span-7 space-y-4">
-            {/* Customer and product search */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-4">
-                {docMode !== "SALE" && (
-                  <div className="flex items-center gap-3">
-                    <h2 className="text-lg font-semibold text-foreground">
-                      {docMode === "DRAFT" ? "Draft" : "Quotation"}
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={handleCancelDocumentMode}
-                      className="rounded-md border border-border px-3 py-1 text-sm text-muted-foreground hover:bg-accent"
-                    >
-                      Cancel {docMode === "DRAFT" ? "draft" : "quotation"}
-                    </button>
-                  </div>
-                )}
+        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+          {/* ================= LEFT SIDE (8 Cols) ================= */}
+          <div className="space-y-3 lg:col-span-8">
+            {docMode !== "SALE" && (
+              <div className="flex items-center justify-between rounded-lg border border-border bg-card px-3.5 py-2">
+                <h2 className="text-sm font-semibold text-foreground">
+                  {docMode === "DRAFT" ? "Draft mode" : "Quotation mode"}
+                </h2>
+                <button
+                  type="button"
+                  onClick={handleCancelDocumentMode}
+                  className="rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground hover:bg-accent"
+                >
+                  Cancel {docMode === "DRAFT" ? "draft" : "quotation"}
+                </button>
+              </div>
+            )}
+
+            {/* Search & Customer selector on one compact row */}
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="min-w-0 flex-1">
+                <AutocompleteProductSearch
+                  branchId={user.branchId || ""}
+                  token={token || ""}
+                  searchInputRef={searchInputRef}
+                  onSelect={addToCart}
+                  enableGlobalShortcuts
+                />
+              </div>
+              <div className="shrink-0 rounded-lg border border-border bg-card px-3 py-1.5 shadow-sm">
                 <POSCustomerSelect
                   ref={customerSelectRef}
                   token={token || ""}
@@ -951,17 +963,10 @@ export default function POSPage() {
                   onCustomerSelect={setSelectedCustomer}
                 />
               </div>
-              <AutocompleteProductSearch
-                branchId={user.branchId || ""}
-                token={token || ""}
-                searchInputRef={searchInputRef}
-                onSelect={addToCart}
-                enableGlobalShortcuts
-              />
             </div>
 
             {promoTotal > 0 && (
-              <div className="rounded-xl border border-emerald-300/60 bg-emerald-50 px-4 py-2 text-sm text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200">
+              <div className="rounded-xl border border-success-border bg-success-muted px-4 py-2 text-sm text-success-strong">
                 <div className="font-medium">Promotions applied: -KSh {promoTotal.toLocaleString()}</div>
                 <ul className="mt-1 space-y-0.5 text-xs">
                   {cart
@@ -1001,10 +1006,9 @@ export default function POSPage() {
             </div>
           </div>
 
-          {/* ================= RIGHT SIDE (30% - 3 Cols out of 10) ================= */}
-          <div className="lg:col-span-3 space-y-4">
-            {/* Payment - Emerald tint */}
-            <div className="space-y-4 rounded-xl border border-primary/15 bg-card p-4 shadow-sm">
+          {/* ================= RIGHT SIDE (4 Cols — sticky checkout) ================= */}
+          <div className="space-y-4 lg:sticky lg:top-4 lg:col-span-4">
+            <div className="space-y-3 rounded-xl border border-primary/20 bg-card p-4 shadow-sm">
               {paymentMethod === "mpesa" && docMode === "SALE" && cart.length > 0 && (
                 <POSMpesaStk
                   amount={grandTotal}
@@ -1049,16 +1053,6 @@ export default function POSPage() {
                 onRequestOrderDiscount={() => setOrderRequestAmount(orderDiscountWanted)}
               />
             </div>
-            {!sessionLoading && session && (
-              <div className="flex justify-end">
-                <button
-                  onClick={() => setShowCloseDialog(true)}
-                  className="rounded-md border border-border bg-card px-3 py-1.5 text-sm text-muted-foreground hover:bg-muted"
-                >
-                  Close cashier session
-                </button>
-              </div>
-            )}
             {/* <POSCashier user={user} /> */}
           </div>
         </div>

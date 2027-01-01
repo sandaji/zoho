@@ -112,6 +112,8 @@ interface POSMenuBarProps {
   onNewDraft: () => void;
   onNewQuote: () => void;
   onEditDocument: (id: string) => void;
+  hasOpenSession?: boolean;
+  onCloseSession?: () => void;
 }
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -230,6 +232,8 @@ export function POSMenuBar({
   onNewDraft,
   onNewQuote,
   onEditDocument,
+  hasOpenSession,
+  onCloseSession,
 }: POSMenuBarProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -819,12 +823,29 @@ export function POSMenuBar({
           </div>
         </div>
 
-        {/* 5- user */}
-        <div className="flex flex-2 items-center justify-center">
-          <p className="text-sm text-muted-foreground">{user?.name}</p>
-        </div>
-
-        <div className="flex flex-1 justify-end gap-2">
+        {/* 5 — Cashier session & new document */}
+        <div className="flex flex-1 flex-wrap items-center justify-end gap-2">
+          <div className="hidden items-center gap-2 rounded-md border border-border/70 bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground sm:flex">
+            <span
+              className={cn(
+                "h-1.5 w-1.5 rounded-full",
+                hasOpenSession ? "bg-success" : "bg-muted-foreground/50"
+              )}
+              aria-hidden="true"
+            />
+            <span className="max-w-[140px] truncate font-medium text-foreground">
+              {user?.name}
+            </span>
+            {hasOpenSession && onCloseSession && (
+              <button
+                type="button"
+                onClick={onCloseSession}
+                className="ml-1 border-l border-border/70 pl-2 text-xs text-muted-foreground transition-colors hover:text-destructive-strong"
+              >
+                Close session
+              </button>
+            )}
+          </div>
           {/* 6 — New document: choose Draft / Quote / Credit Note */}
           <Button size="sm" variant="outline" onClick={openNewDocument}>
             <FilePlus2 className="mr-1.5 h-3.5 w-3.5" />
@@ -841,9 +862,9 @@ export function POSMenuBar({
             onClick={(e) => e.stopPropagation()}
           >
             {/* Panel header */}
-            <div className="flex items-center justify-between border-b px-5 py-3 bg-slate-50">
+            <div className="flex items-center justify-between border-b border-border bg-muted/50 px-5 py-3">
               <div className="flex items-center gap-3">
-                <h2 className="text-sm font-semibold text-slate-800">Transactions</h2>
+                <h2 className="text-sm font-semibold text-foreground">Transactions</h2>
                 <Badge variant="secondary">{DOC_TYPE_LABELS[activeDocType]}</Badge>
                 {(fromDate || toDate) && (
                   <Badge variant="outline" className="text-xs">
